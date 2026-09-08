@@ -1,0 +1,32 @@
+# Contributor instructions
+
+## Scope and authority
+
+- Read the current checkout, working tree, and relevant files before relying on chat history.
+- The normative contract is `docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md`, revision 2026-09-08. Follow `docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md` at the same revision.
+- Implement one small, user-authorized increment at a time. The full plan is not permission to complete all stages. Explain each increment in plain English and stop at its agreed boundary.
+- Update README.md to describe actual implemented behavior, commands, verification, and pending work. Grow this file with useful lasting rules as implementation advances; do not document imagined infrastructure.
+- Leave changes uncommitted for user review. Commit, push, and merge require explicit authorization.
+
+## Current implementation boundary
+
+- Only the Stage 1 application skeleton exists. Configuration, domain contracts, runtime behavior, adapters, vehicle views, and delivery acceptance remain pending.
+- New application code belongs in `src/`. Add folders and abstractions when they have an implemented responsibility.
+- Preserve historical `prototype/`, `deliverables/`, prototype scripts, tests, artwork provenance, and QA records. Historical test passes do not establish revised M1 correctness.
+- M1 is Customer Demo only: no authoring, backend, persistence, vehicle integration, or general rule engine.
+
+## Development and verification
+
+- Use Node 24.14+ within major 24 and npm 11. Use `npm ci` with the committed/reviewed lockfile. For deliberate dependency changes, update package.json and package-lock.json together and verify compatibility.
+- Never repair or change ownership of the user's npm cache. If needed, use a task-owned temporary cache via `npm_config_cache`.
+- Run `npm run typecheck` and `npm run build` for source/tooling changes. Build failures must propagate a nonzero exit code.
+- `npm test` runs only M1 tests under `tests/config`, `tests/runtime`, `tests/adapters`, and `tests/presentation`. Remove temporary `passWithNoTests` in vitest.config.ts when introducing the first suite. Do not report an empty suite as passing behavior tests.
+- Keep historical Node tests separate via `npm run test:prototype`. Future packaging tests must also have a separate build-dependent command.
+- Add meaningful failing tests before implementing the next configuration/runtime behavior. Keep expected output fixtures independent from production maps.
+- Inspect the final status and diff, including newly created files; run `git diff --check`. Report checks actually run and any remaining limitations.
+
+## Boundaries for upcoming increments
+
+- Preserve selection versus activation. Use the revised specification for twelve explicit bindings, eighteen legal activations, three independent doors, and one active request.
+- The future reducer and projections must remain pure. Clocks, timers, audio, and browser effects belong in narrow adapters.
+- The customer build must eventually run from an extracted single HTML without external assets or a server. Preserve the root-before-script order and local/embedded assets. The current build alone is not offline ZIP or Windows acceptance evidence.

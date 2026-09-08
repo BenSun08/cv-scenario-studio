@@ -43,6 +43,8 @@ Use one `VehicleView` parameterized by `side`/`top` when their rendering logic i
 
 ## Stage 1 — Application skeleton and configuration contract
 
+**Increment tracking (2026-09-09):** The first implementation increment is limited to project tooling, a minimal startup page, README.md, and AGENTS.md. Domain/configuration contracts, assets, validation, and their tests remain pending. Do not mark Stage 1 complete after the skeleton. See the root README for current commands and verification limits.
+
 **Depends on:** implementation authorization and a fresh repository inspection.
 
 **Covers:** REQ-01/02/03/04/14/16/22; establishes the build boundary for REQ-19.
@@ -62,8 +64,8 @@ Use one `VehicleView` parameterized by `side`/`top` when their rendering logic i
 
 Define commands once in `src/domain/commands.ts`. `RuntimeCommandInput` is the six public UI commands in REQ-06; `RuntimeCommand` adds `elapsedMs` to each union member and includes the internal timeout command. `PRESS_TRIGGER` requires `direction`; never leave a directionless overload. Use a discriminated `RuntimeState` union to enforce READY/SELECTED/ACTIVE selection/direction invariants where practical.
 
-- [ ] Inspect current files and official dependency compatibility; create tooling with a lockfile. Do not change the user's npm cache; a temporary cache may be used if permissions prevent installation.
-- [ ] Configure `npm test` as `vitest run` for M1 config/runtime/adapters/presentation suites only. Exclude legacy prototype `node:test` suites and build-dependent packaging suites from this default pass.
+- [x] Inspect current files and official dependency compatibility; create tooling with a lockfile. Do not change the user's npm cache; a temporary cache may be used if permissions prevent installation.
+- [x] Configure `npm test` as `vitest run` for M1 config/runtime/adapters/presentation suites only. Exclude legacy prototype `node:test` suites and build-dependent packaging suites from this default pass.
 - [ ] Write independent fixture expectations from spec REQ-03/04: twelve explicit binding rows, six allowed direction cases per order, exact enum outputs, all initial doors CLOSED and 1500 ms duration. Do not import production output maps into expected values.
 - [ ] Add invalid cases for each REQ-16 validation rule. Assert diagnostic code and owning path; avoid freezing entire prose messages. Confirm these tests fail because the required validator/config behavior is missing before implementing it.
 - [ ] Implement the minimal types, direction function, explicit package and validators. Copy only referenced v4 raster assets and retain provenance attribution. Derive mask/anchor definitions from the inspected registration metadata; do not regenerate artwork here.
