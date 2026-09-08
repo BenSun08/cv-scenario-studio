@@ -1,0 +1,25 @@
+/* Scoped v4 correction: use aligned raster door states, not status-only labels. */
+.v4-side-view { cursor: default; }
+.v4-side-view .vehicle-art { width: min(100%, 850px); }
+.vehicle-art { position: relative; width: 100%; overflow: hidden; flex: 0 0 auto; }
+.vehicle-art .vehicle-raster,
+.side-view .vehicle-art .vehicle-raster,
+.side-view:hover .vehicle-art .vehicle-raster {
+  display: block; position: absolute; left: 0; top: 0; width: 100%; height: auto;
+  max-height: none; object-fit: fill; filter: none; transform: none; transition: none;
+  pointer-events: none; user-select: none;
+}
+.door-image-layer { position: absolute; inset: 0; pointer-events: none; }
+.door-image-layer[hidden] { display: none; }
+.vehicle-door-label {
+  position: absolute; transform: translateX(-50%); display: flex; align-items: center;
+  gap: 5px; padding: 3px 6px; border: 1px solid var(--cyan); border-radius: 4px;
+  color: var(--cyan); background: #04131ef5; font-size: 11px; white-space: nowrap;
+  line-height: 1.25; pointer-events: none;
+}
+.vehicle-door-label small { font-size: 9px; }
+.vehicle-door-label.is-open { color: var(--amber); border-color: var(--amber); }
+.vehicle-art-top .vehicle-door-label { gap: 3px; padding: 2px 3px; font-size: 9px; transform: translate(-50%, -100%); }
+.vehicle-art-top .vehicle-door-label small { font-size: 8px; }
+.v4-top-view { cursor: default; }
+.passenger-trigger-grid.single { grid-template-columns: minmax(0, 132px); justify-content: center; }

@@ -1,0 +1,28 @@
+{
+  "side": {
+    "file": "v4-bus-side-sheet.png",
+    "width": 1536,
+    "height": 1024,
+    "cellHeight": 512,
+    "openOffsetY": 437,
+    "labelY": 12,
+    "doors": [
+      {"number": 1, "labelX": 87.04, "box": [83.072917, 35.9375, 91.015625, 83.59375]},
+      {"number": 2, "labelX": 50.72, "box": [45.963542, 35.9375, 55.46875, 83.59375]},
+      {"number": 3, "labelX": 20.18, "box": [16.015625, 35.9375, 24.348958, 83.59375]}
+    ]
+  },
+  "top": {
+    "file": "v4-bus-top-sheet-final.png",
+    "width": 1536,
+    "height": 1024,
+    "cellHeight": 536,
+    "openOffsetY": 400,
+    "labelY": 99,
+    "doors": [
+      {"number": 1, "labelX": 81.25, "box": [78.385417, 69.776119, 84.114583, 83.955224]},
+      {"number": 2, "labelX": 51.5, "box": [48.307292, 69.776119, 54.817708, 84.88806]},
+      {"number": 3, "labelX": 24.35, "box": [21.09375, 69.776119, 27.539063, 83.955224]}
+    ]
+  }
+}
