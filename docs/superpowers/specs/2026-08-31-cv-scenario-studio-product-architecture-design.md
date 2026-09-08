@@ -4,7 +4,7 @@ Revision: 2026-09-08, approved documentation optimization following prototype v3
 
 Status: implementation requirements; this revision does not certify the existing prototype or authorize implementation, commit, or push.
 
-Authority: this English Markdown file is normative. The Chinese Markdown is a translation; Markdown copies in `deliverables/` must match their corresponding source. Existing DOCX files are earlier exports and are not updated by this revision. Paths retain their original date to preserve existing links.
+Authority: this English Markdown file is normative. The Chinese Markdown is a translation. Duplicate deliverable Markdown and generated DOCX exports were removed in the user-authorized repository cleanup; use the source documents here. Earlier exports remain available in Git history. Paths retain their original date to preserve existing links.
 
 ## 1. Purpose, scope, and evidence
 

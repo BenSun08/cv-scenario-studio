@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Use `superpowers:executing-plans` for implementation after separate implementation authorization. Steps use checkbox (`- [ ]`) syntax for tracking. This revision plans the work; it does not execute it or authorize delegation, commit, or push.
 
-**Revision:** 2026-09-08. Supersedes the earlier nine-task plan; retains the path for existing links. Existing Chinese DOCX is an earlier export, not this revision.
+**Revision:** 2026-09-08. Supersedes the earlier nine-task plan; retains the path for existing links. Generated Chinese DOCX exports were removed during the user-authorized repository cleanup; use this Markdown plan as the current source.
 
 **Goal:** Deliver the approved M1 as a maintainable offline application with twelve bindings, direction-aware activation, three independent doors, synchronized views and evidence-backed acceptance.
 
@@ -20,7 +20,7 @@
 - Use the normative A/B/C matrix, including Order C Driver Alert clearing on Door 2 OPEN. Do not copy v4's reversed alert rule or its Normal-specific output exception.
 - Keep pure state transitions, shared projections, narrow timer/audio effects and extracted-file offline verification.
 - Keep implementation work uncommitted until the user reviews the diff. Commit/push require separate authorization; there are no per-task commit commands.
-- Preserve existing v2/v3/v4 prototype artifacts, scripts, tests and QA records. Use them as references, not as revised M1 acceptance evidence.
+- Preserve retained v2/v3/v4 prototype HTML/README files, scripts, tests and QA records. Duplicate ZIP/DOCX exports and rejected artwork were removed in the user-authorized cleanup. Use retained prototypes as references, not as revised M1 acceptance evidence.
 
 ## Repository baseline and responsibility map
 

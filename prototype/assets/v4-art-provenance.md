@@ -18,7 +18,9 @@ Built-in ImageGen was used (not the API/CLI fallback). All selected PNGs are cop
 - Main agent inspected the sheet. Actual approximate door centers are x1248/791/374; clip boxes follow actual pixels, not requested coordinates. Registration is 400 px vertically, also supported by image-pixel comparison on unchanged bodywork. Top logical crop height536 leaves room for labels while excluding the next bus.
 - Visual limitations: the generated overhead view has some side-wall perspective and approximate rather than CAD-identical longitudinal proportions relative to the side view. Both clearly have front/middle/rear entrances with clear doorways, but exact engineering-layout equivalence is not claimed. Browser inspection of mask edges and perceived door positions is still required.
 
-## Rejected iterations retained for traceability
+## Rejected iterations archived in Git history
+
+The following unused PNGs were removed from the current checkout during repository cleanup. Their original files remain recoverable from commit `a7875d9`; neither is referenced by the manifest or embedded by the build.
 
 - `v4-bus-top-sheet.png`: open doorways clear but locations too centralized compared with side view.
 - `v4-bus-top-sheet-aligned.png`: targeted edit did not sufficiently correct those positions; not embedded.

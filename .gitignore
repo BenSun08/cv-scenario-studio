@@ -4,3 +4,12 @@ coverage/
 playwright-report/
 test-results/
 .DS_Store
+
+# Python-generated files from document tooling.
+__pycache__/
+*.py[cod]
+
+# Generated document exports and delivery archives; keep source Markdown/HTML.
+/docs/**/*.docx
+/deliverables/*.docx
+/deliverables/*.zip

@@ -80,6 +80,37 @@ After each agreed increment, update this README with what works, how to run it, 
 - [Implementation plan](docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md), revision 2026-09-08.
 - [Chinese specification translation](docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md).
 
-The English specification governs M1 behavior. Older DOCX exports and prototype behavior can differ from this revision. In particular, do not copy v4's reversed Order C Driver Alert rule or its Normal-specific output exception.
+The English specification governs M1 behavior. Older DOCX exports (retained in Git history) and prototype behavior can differ from this revision. In particular, do not copy v4's reversed Order C Driver Alert rule or its Normal-specific output exception.
 
 Compatibility references: [Vite setup requirements](https://vite.dev/guide/), [Vitest requirements](https://vitest.dev/guide/), and official npm package metadata. The local toolchain was selected against Node 24.14.0 and npm 11.9.0; installed dependencies are pinned in the lockfile.
+
+## Repository housekeeping
+
+The user-authorized cleanup keeps the current English/Chinese Markdown specification, implementation plan, selected design/vehicle artwork, and historical QA records. Prototype v2/v3/v4 HTML and README files remain: the v3 build reads v2, the v4 build reads v3, and historical tests read v3/v4.
+
+Removed from the current checkout:
+
+- Five generated DOCX exports and two duplicate Markdown copies; authoritative documents remain under `docs/`.
+- Three prototype ZIPs containing copies of the retained prototype folders. Open the retained HTML directly; the historical README extraction instructions apply when using an archived ZIP.
+- Two rejected top-view images and the unused earlier design option. Selected artwork and provenance remain.
+- Four tracked macOS `.DS_Store` files and one Python bytecode cache were removed from Git's index; local cache files may still exist.
+
+This reduced tracked file content from about **23.91 MiB to 12.46 MiB (48%)**. Removed material is recoverable from commit `a7875d9`. Git history was not rewritten, so existing `.git` storage and full-history clone size do not shrink by that amount. `node_modules/` and `dist/` also remain local and are not part of these tracked-size totals.
+
+`.gitignore` excludes dependencies, build/test output, macOS/Python caches, generated DOCX files under `docs/` and at the top of `deliverables/`, and ZIP archives at the top of `deliverables/`. Source files, selected assets, LICENSE, and the lockfile stay tracked. Git ignore rules do not automatically untrack previously committed files.
+
+To check for that problem, run:
+
+```sh
+git ls-files -ci --exclude-standard
+```
+
+Expected: no output. To see the rule responsible for ignoring a particular path:
+
+```sh
+git check-ignore -v node_modules/react/package.json dist/index.html
+```
+
+## License
+
+This project is licensed under the [MIT License](LICENSE), copyright 2026 BenSun08. Third-party dependencies retain their own licenses; generated vehicle artwork provenance is documented in [the asset notes](prototype/assets/v4-art-provenance.md).
