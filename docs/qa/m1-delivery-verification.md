@@ -9,8 +9,8 @@
 | 项目 | 结论 | 证据或边界 |
 |---|---|---|
 | Engineering Implementation Complete | PASS | F00–F14 已集成，范围见下表 |
-| Automated Verification Passed | IN_PROGRESS | 新包 38 项包测试通过，整套验证重跑中 |
-| Browser Verification Passed | IN_PROGRESS | 新包 32 幅单栏及两栏画面专项、688 次尺寸检查通过 |
+| Automated Verification Passed | PASS | 修复版 `7c33d49` 对应的新包已通过干净安装和完整 `verify`，退出 0 |
+| Browser Verification Passed | PASS | 53 项真实浏览器测试，另验 688 次平面图尺寸、交付目录正常和禁用 WebGL 两种打开方式 |
 | Independent Review Passed | IN_REVIEW | 各功能复审完毕，F15 跨模块复核中 |
 | M1 Release Candidate Ready | PENDING | 需完成跨模块复核和最终集成提交的干净验证 |
 | Windows Target Rehearsal Passed | PENDING | 尚缺目标机 Edge 和 Chrome 的实测记录及扬声器反馈 |
@@ -43,7 +43,7 @@
 - 正式业务替代样例。原型的 `Diagram.tsx` 与 `vehicle.ts` 已分别由配准栅格、车型契约及统一运行时替代。历史 v2/v3/v4、脚本、既有图稿、原型 QA 和 `dd33461` 可单独追溯。
 - 技术顺序调整为先定车型和产出同源图，再做完整配置校验。生命周期与输出矩阵、三视图与降级、四项界面工作分别合并为三个审查单元。包测试走独立 Node 测试进程。React 开发模式单独用回环服务，客户 HTML 不需要它。
 - [任务记录](../superpowers/tasks/m1-tasks.md)给出各批依赖与提交，[审查表](m1-feature-reviews.md)给出固定范围、发现、处理和复验，[浏览器记录](m1-browser-qa.md)给出操作、截图、故障注入和警告。
-- 基于 `e4125e0` 集成版，按 `88eb75f` 审查意见修正两栏显示。后续审查或记录提交须以同一 ZIP 摘要复验。最终集成提交在 `codex/m1-integration` 上以 `git rev-parse HEAD` 读取，确切 SHA 和该次结果随最终交接单记录。本次交付的本地证据目录为 `test-results/m1-final/`。
+- 基于 `e4125e0` 集成版，按 `88eb75f` 审查意见修正两栏显示。后续审查或记录提交须以同一 ZIP 摘要复验。最终集成提交在 `codex/m1-integration` 上以 `git rev-parse HEAD` 读取，确切 SHA 和该次结果随最终交接单记录。本次交付的本地证据目录为 `test-results/m1-final/`。`verification.json` 记录最终 SHA、实包身份、测试数量及环境，`verify.log` 保存安装和完整命令输出。
 
 ## 分层证据
 
@@ -54,7 +54,7 @@
 | 运行时 | REQ-03–10、14、15、18、20 | 682 项。独立预期 18 × (4 + 8 + 8 + 16) = 648 激活，余下 34 项包含拒绝、改选、复位、门变化和过期回调 |
 | 音频与计时 | REQ-07–10、15、17、18 | 14 项适配器测试。另验浏览器原生播放与计时、拒播、静音、回退、清理。实际扬声器待验 |
 | 展示 | REQ-11–15、18、23、24 | 94 项。四路输出、车门、触发、信号及事件取自同一状态。逐门和跨视图实际画面另验 |
-| 浏览器 | REQ-01、03–13、16–21、23、24 | 共 53 项，包含两项损坏启动样本。全套待复验。18 个合法激活、四次 Order C 联动、三视图各 36 组、12 个门特写、13 个主要视口及两栏专项、离线和 WebGL 故障检查 |
+| 浏览器 | REQ-01、03–13、16–21、23、24 | 共 53 项，包含两项损坏启动样本。18 个合法激活、四次 Order C 联动、三视图各 36 组、12 个门特写、13 个主要视口及两栏专项、离线和 WebGL 故障检查 |
 | 归档 | REQ-16、19–21 | 38 项。资源解析、八张图和一段音频内嵌、入口顺序、许可、结构、CRC、SHA-256、三文件与输入逐字节一致，异常退出可传播 |
 | 历史 | 独立保留 | 16 项，仅说明原型回归结果 |
 
@@ -71,6 +71,12 @@ git status --short --branch --untracked-files=all
 ```
 
 `verify` 分别运行 `npm test`、`npm run test:prototype`、`npm run package:offline`（含 `npm run build`、`npm run typecheck`）、`npm run verify:package`、`npm run test:package`、`npm run test:dev`、`npm run test:browser`。任何一步失败均退出。开发环境可能显示两个 macOS 可选依赖的 fsevents 脚本策略提示。不需要变更脚本策略。附带的说明与表单内容未变。首个包因两栏视图问题弃用，详见 [F15-R2](m1-feature-reviews.md)。
+
+### 已知限制
+
+- 设备与图形后端会影响 WebGL 支持和抗锯齿。3D 故障仍可使用 Side 和 Top。Top 为去顶、约 15° 倾斜的正交图，便于看清门叶。车辆、座椅和门位均为演示模型，不能替代工程图。
+- 1366×768、1920×1080 是浏览器内容区宽高。工具栏或系统缩放会减少内容高度，较矮窗口和单、双栏可能需要纵向滚动。可按 F11。
+- `Available` 只表示浏览器允许播放。1.5 秒为逻辑间隔，实际回调受事件循环影响。只使用浏览器异步计时器，外部同步重入调度器未获支持。图形库弃用提示及后续候选见 [Backlog](../backlog/next-version.md)。
 
 ### Windows 验收仍需完成
 
