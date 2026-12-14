@@ -4,6 +4,15 @@ import { activations, freeze, idle, masks } from '../fixtures/m1-expectations';
 import { init, select, step, pkg } from '../runtime/helpers';
 import type { DoorId } from '../../src/domain/types';
 
+const labels = {
+  Normal: '普通乘客 / Normal', Wheelchair: '轮椅 / Wheelchair',
+  Stroller: '婴儿车 / Stroller', PriorityArea: '优先区 / Priority Area',
+};
+const doorLabels = {
+  'solo-2': ['前门', '后门'], 'solo-3': ['前门', '中门', '后门'],
+  'artic-3': ['前节前门', '前节后门', '后节门'],
+  'artic-4': ['前节前门', '前节后门', '后节前门', '后节后门'],
+};
 const inputs = ['INPUT_NORMAL_REQUEST', 'INPUT_WHEELCHAIR_REQUEST', 'INPUT_STROLLER_REQUEST', 'INPUT_PRIORITY_AREA_REQUEST'];
 const outputIds = ['STOP_LAMP', 'BUZZER', 'CLUSTER_INDICATION', 'DRIVER_ALERT'];
 
@@ -31,13 +40,19 @@ for (const row of activations) {
     expect(before.selected?.requestKind).toBe(row.requestKind);
     expect(before.palette.filter(item => item.selected).map(x => x.id)).toEqual([row.id]);
     expect(before.palette.some(x => x.active)).toBe(false);
-    expect(before.actions.map(a => a.direction)).toEqual(row.directions);
-    expect(before.actions.every(a => a.enabled)).toBe(true);
+    const expectedActions = (enabled: boolean) => row.directions.map(direction => ({
+      direction, label: direction === 'boarding' ? '上车' : '下车', enabled,
+    }));
+    expect(before.lifecycle).toBe('SELECTED');
+    expect(before.selected?.label).toBe(labels[row.requestKind]);
+    expect(before.actions).toEqual(expectedActions(true));
     expect(before.outputs).toEqual(idle);
     expect(before.signals.slice(0, 4).map(s => s.value)).toEqual(['OFF', 'OFF', 'OFF', 'OFF']);
     const state = freeze(step(selected, { type: 'PRESS_TRIGGER', direction: row.direction }).state);
     const active = projectRuntime(pkg, state);
-    expect(active.actions.every(a => !a.enabled)).toBe(true);
+    expect(active.lifecycle).toBe('ACTIVE');
+    expect(active.selected?.label).toBe(labels[row.requestKind]);
+    expect(active.actions).toEqual(expectedActions(false));
     expect(active.direction).toBe(row.direction);
     expect(active.directionLabel).toBe(row.direction === 'boarding' ? '上车' : '下车');
     expect(active.palette.filter(item => item.active).map(x => x.id)).toEqual([row.id]);
@@ -63,7 +78,7 @@ for (const { layoutId, doors, mask } of masks) {
     expect(p.vehicle.doors.map(d => [d.id, d.open])).toEqual(Object.entries(doors).map(([id, value]) => [id, value === 'OPEN']));
     expect(p.vehicle.doors.map(d => d.section)).toEqual(
       Object.keys(doors).map((_, i) => layoutId.startsWith('artic') && i >= 2 ? 2 : 1));
-    if (layoutId === 'solo-2') expect(p.vehicle.doors[1]!.caption).toBe('后门');
+    expect(p.vehicle.doors.map(d => d.caption)).toEqual(doorLabels[layoutId]);
     expect(p.signals.map(s => s.id)).toEqual([...inputs, ...Object.keys(doors), ...outputIds]);
     expect(p.signals.map(s => s.value)).toEqual([
       'OFF', 'ON', 'OFF', 'OFF', ...Object.values(doors), 'ON', mask & 2 ? 'OFF' : 'ON', 'WHEELCHAIR',
