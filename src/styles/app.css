@@ -168,7 +168,10 @@ h2 span, .models i, .doors span, summary svg:last-child { margin-left: auto; }
   height: auto;
   left: 50%;
   top: 52%;
-  width: min(93%, calc((100cqh - 180px) * 3));
+  /* An auto-sized grid row can report 0cqh even with a visible stage.
+     At desktop/tablet sizes the smallest content box is 390 - 2 × (14 + 1).
+     Reserve space for the labels and toolbars, and always respect the width. */
+  width: min(93%, calc((max(360px, 100cqh) - 180px) * 3));
   transform: translate(-50%, -50%);
 }
 .raster canvas { display: block; width: 100%; }

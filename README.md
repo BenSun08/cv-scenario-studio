@@ -52,7 +52,8 @@ The [historical verification](docs/qa/visual-3d.md) and `node e2e/visual-prototy
 - `src/config` validates twelve explicit bindings, directions, output maps and layout registration at build and startup. `src/main.tsx` checks every embedded image before controls appear.
 - `src/runtime` is the pure lifecycle, matrix, event and timer-identity implementation. `src/adapters` handles elapsed time, cancellable callbacks, playback attempts and immutable snapshots. The local half-second 16 kHz mono PCM loop in `src/assets/buzzer.wav` was synthesized for this project from 800 Hz and 1200 Hz tones.
 - `src/presentation/project-runtime.ts` derives every display from the same session. `src/visual/App.tsx` subscribes to the controller. `VehicleStage.tsx` handles view selection, camera and fallback. `Scene.tsx` renders the geometry with React Three Fiber. `VehicleView.tsx` paints the registered sheets independently of WebGL.
-- Current checks include 880 M1 unit tests, typecheck, single-file build, React development lifecycle checks and [Chrome interaction and layout](docs/qa/m1-browser-qa.md). Local Chrome testing includes 51 offline and isolated startup cases. [See the rendered views and QA results](docs/qa/m1-browser-qa.md). Windows target rehearsal and owner acceptance remain pending.
+- The local suite covers 880 M1 tests, 16 historical tests, typecheck, the single-file build, 38 packaging checks, React development lifecycle checks and [53 Chrome cases](docs/qa/m1-browser-qa.md). These include 51 cases on the verified archive and two intentionally damaged startup fixtures.
+- See the [delivery report](docs/qa/m1-delivery-verification.md) for the exact ZIP and HTML digests, tested environment and outstanding Windows and product-owner decisions. The ZIP, external checksum and local extracted copy are generated files. After a rebuild, verify the new archive and extract it into a fresh directory before using it.
 
 ## Source of truth
 

@@ -1,5 +1,8 @@
 import type { TimerToken } from '../domain/commands';
 
+// Match browser timer semantics. A callback can run only after schedule returns.
+// Registration and cancellation must never synchronously re-enter the controller
+// (dispatch, mute, or dispose) while it is applying a command's effects.
 export interface TimerAdapter {
   schedule(token: TimerToken, delayMs: number, callback: () => void): void;
   cancel(token: TimerToken): void;
