@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-`codex/m1-f14-browser` 基于 866d8d4。已验证 `deliverables/CV-Scenario-Studio-M1.zip`，F14 待独立审查。下一项 F15。Windows 和产品验收 PENDING。
+`codex/m1-f14-browser` 的 246456a 审查意见已处理。验证与复审中。下一项 F15 集成审查。Windows 和产品验收 PENDING。
 
 恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](../../qa/m1-feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
 
@@ -30,6 +30,8 @@
 | F15 | 集成与交付 01–24 | F14 | 固定提交 → 独立跨模块审查、干净安装、完整 verify、可追溯候选包 | f15-delivery | TODO |
 
 ## 执行记录
+
+- F14 · 246456a 审查 1 P2 和 1 P3。隐藏车辆和异常子窗口的隔离测试原先通过，改用门洞像素和浏览器上下文监听后均按预期失败。正常包 12 门位、类型、构建和 38 项打包检查重跑通过，完整套件与独立复审继续。
 
 - F14 · 首次入口检查明确识别旧 dist 路径。首轮完整验证 50/51，悬停区差异影响特写还原。修正指针和过渡后，npm run verify 退出 0，880 项、历史 16、打包 38、开发模式、Chrome 51（实包 49、隔离 2）通过。已目视 36 组三视图、两档桌面全屏和按钮，见[浏览器 QA](../../qa/m1-browser-qa.md)。阻断回环请求反例退出 1。
 

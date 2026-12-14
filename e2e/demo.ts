@@ -28,8 +28,11 @@ export const test = base.extend<{ isolatedStartup: boolean }>({
       if (!accepted) errors.push('Unexpected request ' + url.slice(0, 300));
     });
     context.on('requestfailed', req => errors.push('Failed request ' + req.url().slice(0, 300)));
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => {
+    context.on('page', child => {
+      if (child !== page) errors.push('Unexpected additional page');
+    });
+    context.on('weberror', event => errors.push(event.error().message));
+    context.on('console', message => {
       if (message.type() === 'error') errors.push(message.text());
       if (message.type() === 'warning') warnings.push(message.text());
     });

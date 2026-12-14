@@ -83,7 +83,26 @@ test('each installed door has a working closed and open close-up on its own layo
       await expect(label).toHaveText([door + ' · 开']);
       await settle(page);
       const after = await focus.screenshot({ animations: 'disabled', path: info.outputPath('focus-' + layout + '-' + number + '.png') });
-      expect(before.equals(after)).toBe(false);
+      // A canvas screenshot also includes the overlaid door number. Inspect
+      // the actual doorway well below that label and above the camera controls.
+      const changed = await page.evaluate(async images => {
+        const sample = async (data: string) => {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))]));
+          const w = image.width, h = image.height;
+          const ctx = new OffscreenCanvas(w, h).getContext('2d')!;
+          ctx.drawImage(image, 0, 0);
+          image.close();
+          return ctx.getImageData(w * .44, h * .36, w * .12, h * .35).data;
+        };
+        const [closed, open] = await Promise.all([sample(images.closed), sample(images.open)]);
+        let changes = 0;
+        for (let i = 0; i < closed.length; i += 4) {
+          const delta = (channel: number) => Math.abs(closed[i + channel]! - open[i + channel]!);
+          if (delta(0) + delta(1) + delta(2) > 30) changes++;
+        }
+        return changes * 4 / closed.length;
+      }, { closed: before.toString('base64'), open: after.toString('base64') });
+      expect(changed, layout + ' ' + door + ' aperture').toBeGreaterThan(.1);
       await click(page, door);
       await settle(page);
       expect(before.equals(await focus.screenshot({ animations: 'disabled' }))).toBe(true);
