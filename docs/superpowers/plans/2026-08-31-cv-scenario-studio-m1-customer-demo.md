@@ -188,7 +188,7 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 - [ ] Add the Order C Wheelchair flow on each layout. Select Order C, then run Demo Reset → select Wheelchair → alighting while Door 2 CLOSED → alert ON → Door 2 OPEN → alert NONE and buzzer OFF → Door 2 CLOSED → alert ON and fresh buzzer → Functional Reset → Demo Reset. Match the revised spec, not v4 test expectations.
 - [ ] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
 - [ ] Verify startup validation errors with a deliberately invalid test fixture through the app's normal validation entry point. Keep the invalid fixture out of the deliverable and verify the final package contains only the approved data.
-- [ ] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px, and overflow at 767 px width. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
+- [ ] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px. Inspect column counts, readability, primary controls and overflow at those sizes and widths of 320, 767, 768, 1199 and 1200 CSS px. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
 - [ ] If browser access or visual inspection is blocked, record the missing evidence and leave browser acceptance pending. Do not convert handler/static success into a visual pass.
 
 Stage checks:
@@ -204,7 +204,7 @@ Expected: package checks and actual browser flows pass. A Chromium automation ru
 
 ## Stage 5 — Target rehearsal and delivery decision
 
-**Depends on:** Stage 4 archive and browser evidence; access to the actual target environment and a presenter/product owner.
+**Depends on:** Stage 4 archive and browser evidence for local verification and candidate delivery. Only target rehearsal and the owner decision require the actual Windows machine and the respective people.
 
 **Covers:** REQ-01/21/22 and final REQ-19 evidence attribution.
 
