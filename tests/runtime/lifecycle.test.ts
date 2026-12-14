@@ -141,3 +141,20 @@ it('replaces SELECTED and clears ACTIVE atomically without losing door history',
     expect(step(state, { type: 'PRESS_TRIGGER', direction: 'alighting' }).state.activeDirection).toBe('alighting');
   }
 });
+
+it('only logs a selection when choosing or replacing an inactive request', () => {
+  let before = withDoor(init());
+  for (const bindingId of ['order-c-normal', 'order-c-wheelchair', 'order-c-stroller', 'order-c-priority-area'] as const) {
+    const result = step(before, { type: 'SELECT_REQUEST', bindingId });
+    expect(result.effects).toEqual([]);
+    expect(result.feedback).toBeUndefined();
+    expect(result.state.lifecycle).toBe('SELECTED');
+    expect(result.state.doorStates).toEqual(before.doorStates);
+    expect(result.state.outputs).toEqual(idle);
+    expect(result.state.pendingTimer).toBeUndefined();
+    expect(result.state.events.slice(before.events.length)).toEqual([
+      expect.objectContaining({ type: 'REQUEST_SELECTED', bindingId }),
+    ]);
+    before = result.state;
+  }
+});

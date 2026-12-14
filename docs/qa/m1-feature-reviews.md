@@ -12,6 +12,8 @@
 
 每项按 ID、等级、Feature、位置、证据和复现、预期与实际、建议、处理和验证记录。未完成审查不得推断通过。
 
+- F03-01 · P3 · fc36ea0 tests/runtime/helpers.ts 的 select 仅返回状态。临时在 reducer 第 97 行让未激活的选人操作返回 START_AUDIO 旧测试仍绿。补测从 READY 和 SELECTED 选人仅新增 REQUEST_SELECTED、无反馈和副作用。变异副本失败，原实现全套 810 项和构建通过。
+
 - F01-01 · P1 · c7eb644 validate-package.ts 第 65–68 行仅比对同源快照。Top anchorY 改为 1.91 再重写快照会绕过校验。保留匹配并增加独立几何、门号、双帧尺寸、门框、锚点与裁区约束，15 项同源错误测试先失败后通过。
 - F01-02 · P3 · c7eb644 m1-package.test.ts 第 23 行只比较标签值的顺序，互换 Normal/Wheelchair 的键仍有效。改为按键检查，补车型、订单和乘客错误标签 3 项红绿测试。
 - F01-03 · P3 · c7eb644 raster-images.ts 第 11–16 行损坏的 PNG 只有浏览器解码消息。补图像路径、文件名、原因和 RASTER 错误码。离线测试损坏 artic-4-top 的内嵌数据。
