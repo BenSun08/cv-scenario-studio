@@ -1,3 +1,4 @@
+import { checkRasters } from './raster-fit';
 import { expect } from '@playwright/test';
 import { button, click, demoUrl, settle, test } from './demo';
 
@@ -108,4 +109,15 @@ test('narrow whole-bus open markers stay readable when rotating', async ({ page 
       }
     }
   }
+});
+
+test('two-column Side and Top stay painted on each layout at both breakpoints', async ({ page }, info) => {
+  test.setTimeout(65_000);
+  await page.setViewportSize({ width: 768, height: 768 });
+  await page.goto(demoUrl);
+  await expect(page.locator('.scene canvas[data-ready]')).toBeVisible();
+  await checkRasters(page, info);
+  await page.setViewportSize({ width: 1199, height: 614 });
+  await click(page, '3D 视图');
+  await checkRasters(page, info);
 });
