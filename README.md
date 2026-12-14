@@ -4,16 +4,19 @@ An offline customer demo for explaining how passenger requests and door states a
 
 ## Current progress
 
-**Step 1: project skeleton.** This is the first small part of Stage 1 in the [implementation plan](docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md), revision 2026-09-08. Stage 1 is not complete.
+**3D visual feasibility prototype · 2026-12-15.** This separately authorized experiment runs on the React, TypeScript and Vite skeleton. Stage 1 of the [implementation plan](docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md) remains incomplete. The files under `deliverables/` remain historical.
 
-Implemented in this step:
+Build with `npm run build` after installation, then open **`dist/index.html`** directly in Chrome. This single file includes the application, styling and procedural vehicle geometry. It needs no model downloads, server, account or storage. The UI is in Chinese.
 
-- A minimal React startup page with TypeScript.
-- Vite development server and single-file production build.
-- Strict type checking and a scoped Vitest configuration.
-- Initial contributor instructions in [AGENTS.md](AGENTS.md).
+### Presenter walkthrough
 
-There are no passenger controls, configuration validation, runtime transitions, timers, audio, or vehicle views yet. Existing files in `deliverables/` are historical prototypes and documentation, not builds of this new application.
+1. Start on **单节三门** with all doors closed. Use **车型选择** to compare single-section two- and three-door buses with articulated three- and four-door buses. The articulated split is 2+1 or 2+2. Vehicle dimensions and door positions are illustrative.
+2. Toggle individual doors under **车门控制**. Amber marks open doorways. Drag to orbit, scroll to zoom, or use the arrow and zoom buttons. Choose a numbered camera for a close-up. **全车** and the framing icon restore the full view. Clicking the bus never operates a door.
+3. Switch to **2D 状态图** and back. Both views use the same installed doors. When WebGL 2 is unavailable at startup or the running context is lost, the diagram remains operable. Reloading starts a fresh session and retries 3D.
+4. Under **乘客请求 · 示例**, select **轮椅** and press **下车**. Only Wheelchair and Stroller also offer boarding. Selection alone does not activate a request. The sample dashboard shows a fixed zero speed, STOP and the active request. Opening Door 2 clears the sample driver reminder. Closing it restores the reminder while the request remains active. Other doors only affect their own state, image and operation record.
+5. **清除请求** keeps the selected passenger and doors. Changing passenger clears the request. **重置演示** clears the doors, selection, request and recent operations on the same bus. Choosing a different bus also starts fresh. **技术详情** expands or collapses the door signals and last three operations.
+
+The dashboard and requests illustrate presentation only. No A/B/C runtime, validated configuration, buzzer, audio, vehicle connection, passenger self-service or stroller ON/OFF logic is implemented. The emergency diagram does not meet M1 Side/Top raster requirements.
 
 ## Run the project
 
@@ -26,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. You should see **CV Scenario Studio** and **Project foundation**. Stop the development server with Ctrl+C.
+Open the local address printed by Vite. You should see **CV Scenario Studio** and the single-section three-door vehicle. Stop the development server with Ctrl+C.
 
 `npm ci` installs the dependency versions recorded in `package-lock.json`. After the initial installation, you can normally start directly with `npm run dev`.
 
@@ -35,14 +38,23 @@ Open the local address printed by Vite. You should see **CV Scenario Studio** an
 | Command | What it does |
 | --- | --- |
 | `npm run typecheck` | Checks TypeScript without generating files. |
-| `npm test` | Runs only the future M1 config, runtime, adapter, and presentation suites. |
+| `npm test` | Runs the scoped Vitest suites. The first presentation suite covers the visual vehicle state. |
 | `npm run test:prototype` | Runs the existing historical prototype tests separately. |
-| `npm run build` | Checks types, then bundles the skeleton into `dist/index.html`. |
+| `npm run build` | Checks types, then bundles the prototype into `dist/index.html`. |
 | `npm run preview` | Serves the production build locally after building. |
 
-**There are currently zero M1 tests.** During this skeleton step, Vitest explicitly allows an empty suite and prints “No test files found.” A zero exit status here is only a runner setup check, not behavior coverage. Remove `passWithNoTests` when adding the first configuration tests.
+### Visual verification
 
-The single-file build is the starting point for offline delivery. You can open `dist/index.html` directly in a browser. An extracted ZIP, resource-monitoring checks, and Windows Edge/Chrome acceptance belong to later stages and are not completed by this build.
+The direct-file check runs separately from Vitest. It uses an installed Google Chrome and Playwright available to Node. For example, on macOS with Node 24 and npm 11, use an isolated test-tool directory if Playwright is missing. These optional tools are only used for verification.
+
+```sh
+npm run build
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" --no-audit --no-fund playwright@1.62.1
+NODE_PATH="$tools_dir/node_modules" node e2e/visual-prototype.cjs
+```
+
+The script copies the built HTML to `test-results/visual-3d/CV-Scenario-Studio-3D.html`, opens that file offline, checks interactions, captures PNGs and writes `verification.json` on success. Both output directories are Git-ignored. See the [visual verification record](docs/qa/visual-3d.md) for the tested build, actual checks, warnings and pending work.
 
 ### Step 1 verification — 2026-09-09
 
@@ -59,18 +71,18 @@ The installation used a temporary npm cache. When registry connections reset, pr
 
 1. **`package.json`** names the tools and commands. **`package-lock.json`** records their exact resolved versions so another developer can reproduce the installation.
 2. **`index.html`** provides the empty `root` element. The startup script appears after that element.
-3. **`src/main.tsx`** finds `root` and asks React to render the startup page. It contains no simulation logic.
-4. **`src/styles/app.css`** supplies the small amount of styling for this page, using local system fonts.
+3. **`src/main.tsx`** mounts `src/visual/App.tsx`. The app owns the shared display state. `vehicle.ts` supplies geometry anchors and independent door updates. `VehicleStage.tsx` owns view selection and fallback. `Scene.tsx` renders the Three.js geometry from `bus.ts` and `geometry.ts` through React Three Fiber. `Diagram.tsx` draws the matching schematic.
+4. **`src/styles/app.css`** defines the responsive three-, two- and one-column layouts, using local system fonts.
 5. **`tsconfig.json`** catches type mistakes. **`vite.config.ts`** controls the development server and embeds the production JavaScript/CSS in one HTML file.
-6. **`vitest.config.ts`** keeps future M1 tests separate from historical prototype and build-dependent packaging tests.
+6. **`vitest.config.ts`** keeps the presentation tests and future M1 suites separate from historical prototype and build-dependent packaging tests.
 
 Conceptually: `index.html` → `src/main.tsx` → visible page. During a build, Vite gathers the page, React, and styles into `dist/index.html`.
 
 Create domain, configuration, runtime, adapter, and component folders only when their first real files are implemented. Avoid empty placeholder modules.
 
-## Next small increment
+## Pending after prototype review
 
-Continue Stage 1 with the domain/configuration contract: independent expected values, twelve explicit bindings, shared allowed directions, and package validation. Write the failing configuration tests first. Vehicle registration and startup/build validation remain Stage 1 work; runtime transitions belong to Stage 2.
+Wait for separate authorization before continuing Stage 1 with independent expectations for the four layouts, twelve explicit bindings, shared allowed directions and package validation. Write failing configuration tests first. Vehicle registration and startup/build validation remain Stage 1 work. Runtime transitions belong to Stage 2.
 
 After each agreed increment, update this README with what works, how to run it, what checks were performed, and what is still pending. Update AGENTS.md only when implementation introduces a useful lasting instruction.
 

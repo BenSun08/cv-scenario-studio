@@ -10,7 +10,7 @@
 
 ## Current implementation boundary
 
-- Only the Stage 1 application skeleton exists. Configuration, domain contracts, runtime behavior, adapters, vehicle views, and delivery acceptance remain pending.
+- The Stage 1 skeleton hosts a separately authorized 3D visual prototype under `src/visual/`. Its sample controls and 2D diagram do not establish M1 configuration, runtime, adapters, registered Side/Top views or delivery acceptance.
 - New application code belongs in `src/`. Add folders and abstractions when they have an implemented responsibility.
 - Preserve the retained prototype HTML/README files, scripts, tests, selected artwork, provenance, and QA records: they are still referenced by the build chain and tests. The user-authorized cleanup removed duplicate exports/archives and rejected artwork; do not restore those generated or unused files by default. Historical test passes do not establish revised M1 correctness.
 - Keep generated DOCX/ZIP exports and Python/macOS caches out of Git. Check `git ls-files -ci --exclude-standard` after changing ignore rules; it must be empty. `.gitignore` does not untrack previously committed files.
@@ -22,7 +22,7 @@
 - Use Node 24.14+ within major 24 and npm 11. Use `npm ci` with the committed/reviewed lockfile. For deliberate dependency changes, update package.json and package-lock.json together and verify compatibility.
 - Never repair or change ownership of the user's npm cache. If needed, use a task-owned temporary cache via `npm_config_cache`.
 - Run `npm run typecheck` and `npm run build` for source/tooling changes. Build failures must propagate a nonzero exit code.
-- `npm test` runs only M1 tests under `tests/config`, `tests/runtime`, `tests/adapters`, and `tests/presentation`. Remove temporary `passWithNoTests` in vitest.config.ts when introducing the first suite. Do not report an empty suite as passing behavior tests.
+- `npm test` runs only M1 tests under `tests/config`, `tests/runtime`, `tests/adapters`, and `tests/presentation`. Keep the direct-file browser check (`node e2e/visual-prototype.cjs` after a build, prerequisites in README) separate from Vitest. Do not report an empty suite as passing behavior tests.
 - Keep historical Node tests separate via `npm run test:prototype`. Future packaging tests must also have a separate build-dependent command.
 - Add meaningful failing tests before implementing the next configuration/runtime behavior. Keep expected output fixtures independent from production maps.
 - Inspect the final status and diff, including newly created files; run `git diff --check`. Report checks actually run and any remaining limitations.
@@ -30,5 +30,6 @@
 ## Boundaries for upcoming increments
 
 - Preserve selection versus activation. Use the revised specification for twelve explicit bindings, eighteen legal activations, three independent doors, and one active request.
+- Keep 3D and 2D on a shared display state. A WebGL failure must not reset the session.
 - The future reducer and projections must remain pure. Clocks, timers, audio, and browser effects belong in narrow adapters.
 - The customer build must eventually run from an extracted single HTML without external assets or a server. Preserve the root-before-script order and local/embedded assets. The current build alone is not offline ZIP or Windows acceptance evidence.
