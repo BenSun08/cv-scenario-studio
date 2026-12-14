@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { chromium } from '@playwright/test';
 import { build } from 'vite';
+import { layouts } from '../src/assets/vehicle-layout.ts';
 
 const bundle = await build({
   configFile: false,
@@ -25,6 +26,8 @@ try {
     await writeFile(`${dest}/${file}`, image);
   }
   await writeFile(`${dest}/hashes.json`, JSON.stringify(hashes, null, 2) + '\n');
+  const registration = layouts.map(({ layoutId, sections, views }) => ({ layoutId, sections, views }));
+  await writeFile(`${dest}/registration.json`, JSON.stringify(registration, null, 2) + '\n');
   console.log('Produced with', browser.version());
 } finally {
   await browser.close();

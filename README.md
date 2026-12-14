@@ -4,7 +4,7 @@ An offline customer demo for explaining how passenger requests and door states a
 
 ## Current progress
 
-**Approved 3D baseline · 2026-12-15.** The owner accepted `dd33461` as the visual and interaction baseline for M1. See [ADR-002](docs/decisions/002-m1-vehicle-views.md) and the [task tracker](docs/superpowers/tasks/m1-tasks.md). Stage 1 of the [implementation plan](docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md) remains incomplete. The files under `deliverables/` remain historical.
+**Approved 3D baseline · 2026-12-15.** The owner accepted `dd33461` as the visual and interaction baseline for M1. See [ADR-002](docs/decisions/002-m1-vehicle-views.md) and the [task tracker](docs/superpowers/tasks/m1-tasks.md). Stage 1 now includes the fixed M1 configuration, four registered vehicle layouts and startup/build guards. The files under `deliverables/` remain historical.
 
 Build with `npm run build` after installation, then open **`dist/index.html`** directly in Chrome. This single file includes the application, styling and procedural vehicle geometry. It needs no model downloads, server, account or storage. The UI is in Chinese.
 
@@ -16,7 +16,7 @@ Build with `npm run build` after installation, then open **`dist/index.html`** d
 4. Under **乘客请求 · 示例**, select **轮椅** and press **下车**. Only Wheelchair and Stroller also offer boarding. Selection alone does not activate a request. The sample dashboard shows a fixed zero speed, STOP and the active request. Opening Door 2 clears the sample driver reminder. Closing it restores the reminder while the request remains active. Other doors only affect their own state, image and operation record.
 5. **清除请求** keeps the selected passenger and doors. Changing passenger clears the request. **重置演示** clears the doors, selection, request and recent operations on the same bus. Choosing a different bus also starts fresh. **技术详情** expands or collapses the door signals and last three operations.
 
-The dashboard and requests illustrate presentation only. No A/B/C runtime, validated configuration, buzzer, audio, vehicle connection, passenger self-service or stroller ON/OFF logic is implemented. The emergency diagram does not meet M1 Side/Top raster requirements.
+The dashboard and requests illustrate presentation only. No A/B/C runtime, buzzer, audio, vehicle connection, passenger self-service or stroller ON/OFF logic is implemented. The emergency diagram does not meet M1 Side/Top raster requirements.
 
 ## M1 scope — 2026-12-15
 
@@ -93,7 +93,7 @@ Create domain, configuration, runtime, adapter, and component folders only when 
 
 ## Pending after prototype review
 
-Continue Stage 1 with independent expectations for the four layouts, twelve explicit bindings, shared allowed directions and package validation. Write failing configuration tests first. Vehicle registration and startup/build validation remain Stage 1 work. Runtime transitions belong to Stage 2.
+The fixed package validates all bindings, directions, vehicle registration and output maps. `npm run build` checks the package and PNG hashes. `npx playwright test --project=chromium e2e/startup.spec.ts` verifies that an invalid isolated bundle cannot enter the UI. Runtime transitions belong to Stage 2.
 
 After each feature, update this README with what works, how to run it, what checks were performed, and what is still pending. Update AGENTS.md only when implementation introduces a useful lasting instruction.
 

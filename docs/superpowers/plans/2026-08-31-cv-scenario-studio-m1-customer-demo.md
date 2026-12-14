@@ -69,12 +69,12 @@ Define commands once in `src/domain/commands.ts`. `RuntimeCommandInput` is the s
 
 - [x] Inspect current files and official dependency compatibility; create tooling with a lockfile. Do not change the user's npm cache; a temporary cache may be used if permissions prevent installation.
 - [x] Configure `npm test` as `vitest run` for M1 config/runtime/adapters/presentation suites only. Exclude legacy prototype `node:test` suites and build-dependent packaging suites from this default pass.
-- [ ] Write independent fixture expectations from spec REQ-03/04/23: twelve explicit binding rows, six allowed direction cases per order, exact enum outputs, four layouts with all installed doors CLOSED and 1500 ms duration. Do not import production output maps into expected values.
-- [ ] Add invalid cases for each REQ-16 validation rule. Assert diagnostic code and owning path; avoid freezing entire prose messages. Confirm these tests fail because the required validator/config behavior is missing before implementing it.
-- [ ] Implement the minimal types, explicit package, shared direction function and validators. Keep `initialDoorStates` on the layout. Test missing, duplicate, extra and misassigned sections or doors, including confusing the two three-door bodies.
+- [x] Write independent fixture expectations from spec REQ-03/04/23: twelve explicit binding rows, six allowed direction cases per order, exact enum outputs, four layouts with all installed doors CLOSED and 1500 ms duration. Do not import production output maps into expected values.
+- [x] Add invalid cases for each REQ-16 validation rule. Assert diagnostic code and owning path; avoid freezing entire prose messages. Confirm these tests fail because the required validator/config behavior is missing before implementing it.
+- [x] Implement the minimal types, explicit package, shared direction function and validators. Keep `initialDoorStates` on the layout. Test missing, duplicate, extra and misassigned sections or doors, including confusing the two three-door bodies.
 - [x] Produce orthographic Side and cutaway Top images from the same geometry for all four layouts. Commit the rasters, masks, anchors, provenance and a reproducible production command. Validate them against the installed doors. Keep the v4 reference artwork intact.
-- [ ] Implement a startup error boundary that disables interaction on validation failure. Make the production build run config validation before bundling; a test/build error must propagate a nonzero exit status.
-- [ ] Run focused checks and a skeleton single-file build. Verify all actual assets are embedded and script execution occurs after `#root` exists.
+- [x] Implement a startup error boundary that disables interaction on validation failure. Make the production build run config validation before bundling; a test/build error must propagate a nonzero exit status.
+- [x] Run focused checks and a skeleton single-file build. Verify all actual assets are embedded and script execution occurs after `#root` exists.
 
 Stage checks:
 
@@ -187,7 +187,8 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 - [ ] Add direct-file Playwright cases for eighteen legal activations on `solo-3`, READY/SELECTED/ACTIVE distinction, different-type switching, same-type no-op, forbidden direction/button absence, both resets and mute feedback. Keep exact 648-case output coverage in runtime tests.
 - [ ] Add the Order C Wheelchair flow on each layout. Select Order C, then run Demo Reset → select Wheelchair → alighting while Door 2 CLOSED → alert ON → Door 2 OPEN → alert NONE and buzzer OFF → Door 2 CLOSED → alert ON and fresh buzzer → Functional Reset → Demo Reset. Match the revised spec, not v4 test expectations.
 - [ ] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
-- [ ] Verify startup validation errors with a deliberately invalid test fixture through the app's normal validation entry point. Keep the invalid fixture out of the deliverable and verify the final package contains only the approved data.
+- [x] Verify startup validation errors with a deliberately invalid test fixture through the app's normal validation entry point. Keep the invalid fixture isolated.
+- [ ] Verify the final package contains only the approved data.
 - [ ] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px. Inspect column counts, readability, primary controls and overflow at those sizes and widths of 320, 767, 768, 1199 and 1200 CSS px. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
 - [ ] If browser access or visual inspection is blocked, record the missing evidence and leave browser acceptance pending. Do not convert handler/static success into a visual pass.
 
