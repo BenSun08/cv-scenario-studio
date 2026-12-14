@@ -22,7 +22,7 @@ The dashboard and requests illustrate presentation only. No A/B/C runtime, valid
 
 M1 lets a presenter choose a vehicle separately from Order A/B/C. The four presets are single-section two-door, single-section three-door (default), articulated three-door and articulated four-door. Number doors from the front across both sections. Each preset exposes only its installed doors. The twelve shared sample bindings still react to Door 2. Changing the vehicle restarts the current order with all installed doors closed. Changing the view preserves the demonstration.
 
-Side and Top must work offline for all four layouts. The approved 3D model supplies the geometry for both views. The baseline diagram will be replaced by registered rasters.
+Side and Top must work offline for all four layouts. The approved 3D model supplies the geometry for both views. Eight registered two-frame sheets now exist. See [asset production](src/assets/vehicle/README.md). Integration into the running views is pending.
 
 M1 includes Stroller boarding and alighting. Passenger door release, self-opening buttons and stroller ON/OFF are separate candidates for M2 discovery. Confirm each against a specific operator and order before assigning behavior. See [ADR-001 — 车型与市场控制取舍](docs/decisions/001-vehicle-layouts-and-market-controls.md).
 
@@ -47,6 +47,7 @@ Open the local address printed by Vite. You should see **CV Scenario Studio** an
 
 | Command | What it does |
 | --- | --- |
+| `npm run assets:vehicle` | Regenerates Side and Top sources using a WebGL 2 capable Chrome. Ordinary builds use the checked-in files. |
 | `npm run typecheck` | Checks TypeScript without generating files. |
 | `npm test` | Runs the scoped Vitest suites. The first presentation suite covers the visual vehicle state. |
 | `npm run test:prototype` | Runs the existing historical prototype tests separately. |

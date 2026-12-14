@@ -72,7 +72,7 @@ Define commands once in `src/domain/commands.ts`. `RuntimeCommandInput` is the s
 - [ ] Write independent fixture expectations from spec REQ-03/04/23: twelve explicit binding rows, six allowed direction cases per order, exact enum outputs, four layouts with all installed doors CLOSED and 1500 ms duration. Do not import production output maps into expected values.
 - [ ] Add invalid cases for each REQ-16 validation rule. Assert diagnostic code and owning path; avoid freezing entire prose messages. Confirm these tests fail because the required validator/config behavior is missing before implementing it.
 - [ ] Implement the minimal types, explicit package, shared direction function and validators. Keep `initialDoorStates` on the layout. Test missing, duplicate, extra and misassigned sections or doors, including confusing the two three-door bodies.
-- [ ] Produce orthographic Side and cutaway Top images from the same geometry for all four layouts. Commit the rasters, masks, anchors, provenance and a reproducible production command. Validate them against the installed doors. Keep the v4 reference artwork intact.
+- [x] Produce orthographic Side and cutaway Top images from the same geometry for all four layouts. Commit the rasters, masks, anchors, provenance and a reproducible production command. Validate them against the installed doors. Keep the v4 reference artwork intact.
 - [ ] Implement a startup error boundary that disables interaction on validation failure. Make the production build run config validation before bundling; a test/build error must propagate a nonzero exit status.
 - [ ] Run focused checks and a skeleton single-file build. Verify all actual assets are embedded and script execution occurs after `#root` exists.
 

@@ -54,12 +54,12 @@ export function App() {
   const request = selected && direction ? selected.name + direction : '';
 
   function reset(id?: LayoutId) {
-    const next = id ? changeLayout(vehicle, id) : createVehicle(vehicle.layout.id);
+    const next = id ? changeLayout(vehicle, id) : createVehicle(vehicle.layout.layoutId);
     if (next === vehicle) return;
     setVehicle(next);
     select(undefined);
     setDirection('');
-    setLog([id ? '已切换至' + next.layout.label : '已重置演示']);
+    setLog([id ? '已切换至' + next.layout.displayName : '已重置演示']);
   }
 
   return <>
@@ -71,9 +71,9 @@ export function App() {
       <aside className="column controls">
         <section className="panel models">
           <h2><Icon name="bus"/>车型选择</h2>
-          {layouts.map(layout => <button key={layout.id} aria-pressed={vehicle.layout.id === layout.id}
-            onClick={() => reset(layout.id)}>
-            <Profile layout={layout}/>{layout.label}<i/>
+          {layouts.map(layout => <button key={layout.layoutId} aria-pressed={vehicle.layout.layoutId === layout.layoutId}
+            onClick={() => reset(layout.layoutId)}>
+            <Profile layout={layout}/>{layout.displayName}<i/>
           </button>)}
           <p><Icon name="info" size={15}/>切换车型将重置车门和请求</p>
         </section>

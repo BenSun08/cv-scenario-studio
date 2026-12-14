@@ -9,8 +9,8 @@ const cases = [
 ] as const;
 
 it('starts with the single-section three-door vehicle and offers exactly four presets', () => {
-  expect(createVehicle().layout.id).toBe('solo-3');
-  expect(layouts.map(layout => layout.id)).toEqual(cases.map(([id]) => id));
+  expect(createVehicle().layout.layoutId).toBe('solo-3');
+  expect(layouts.map(layout => layout.layoutId)).toEqual(cases.map(([id]) => id));
 });
 
 for (const [id, sections] of cases) {
