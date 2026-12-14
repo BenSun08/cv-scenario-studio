@@ -1,3 +1,4 @@
+import type { RasterSheet, View } from '../assets/vehicle-layout.ts';
 import registeredLayouts from '../assets/vehicle/registration.json' with { type: 'json' };
 import type { DoorId, LayoutId, Indication, M1Package, Order, OrderScenarioBinding, OutputState, RequestKind, VehicleLayout } from '../domain/types.ts';
 
@@ -26,8 +27,58 @@ function exactSet(actual: readonly string[], expected: readonly string[]) {
   return actual.length === expected.length && expected.every(id => actual.includes(id));
 }
 
-function label(value: unknown) {
-  return typeof value === 'string' && !!value.trim();
+const names: Record<LayoutId, string> = {
+  'solo-2': '单节两门', 'solo-3': '单节三门', 'artic-3': '两节三门', 'artic-4': '两节四门',
+};
+const labels: Record<RequestKind, string> = {
+  Normal: '普通乘客 / Normal', Wheelchair: '轮椅 / Wheelchair',
+  Stroller: '婴儿车 / Stroller', PriorityArea: '优先区 / Priority Area',
+};
+
+function validSections(layout: VehicleLayout) {
+  const expected = installed[layout.layoutId];
+  if (!Array.isArray(layout.sections) || layout.sections.length !== expected.length) return false;
+  let number = 0;
+  let end = 0;
+  for (const [index, section] of layout.sections.entries()) {
+    if (!section || !Number.isFinite(section.start) || !Number.isFinite(section.end) ||
+        (index === 0 ? section.start !== 0 : section.start <= end) || section.end <= section.start ||
+        !Array.isArray(section.doors) || section.doors.length !== expected[index]!.length ||
+        !Array.isArray(section.wheels) || !section.wheels.length) return false;
+    end = section.end;
+    let previousEdge = section.start;
+    for (const [i, door] of section.doors.entries()) {
+      if (!door || door.id !== expected[index]![i] || door.number !== ++number ||
+          !Number.isFinite(door.x) || door.x - .68 < previousEdge || door.x + .68 > end) return false;
+      for (const wheel of section.wheels) {
+        if (!Number.isFinite(wheel) || wheel <= section.start || wheel >= end || Math.abs(wheel - door.x) < 1.34) return false;
+      }
+      previousEdge = door.x + .68;
+    }
+  }
+  return true;
+}
+
+function validSheet(layout: VehicleLayout, view: View, sheet: RasterSheet) {
+  if (!sheet || sheet.file !== layout.layoutId + '-' + view + '.png' ||
+      !Number.isInteger(sheet.width) || !Number.isInteger(sheet.cropHeight) ||
+      sheet.width <= 0 || sheet.cropHeight <= 0 || sheet.height !== sheet.cropHeight * 2) return false;
+  const span = layout.sections.at(-1)!.end + 1;
+  const doors = layout.sections.flatMap(s => s.doors);
+  if (!Array.isArray(sheet.doors) || sheet.doors.length !== doors.length) return false;
+  let previousRight = 0;
+  for (const [i, region] of sheet.doors.entries()) {
+    const door = doors[i]!;
+    if (!region || region.id !== door.id || !region.mask) return false;
+    const { anchorX, anchorY, mask: { left, right, top, bottom } } = region;
+    const center = (door.x + .5) / span;
+    if (![anchorX, anchorY, left, right, top, bottom].every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+        Math.abs(anchorX - center) * sheet.width > .5 || left < previousRight ||
+        left > center - .68 / span || right < center + .68 / span || top >= bottom ||
+        (view === 'side' ? anchorY > top : anchorY < .8)) return false;
+    previousRight = right;
+  }
+  return true;
 }
 
 // Fixed geometry and crop coordinates belong to the source sheets, including their order.
@@ -46,15 +97,14 @@ export function validateVehicleLayout(layout: VehicleLayout, path = 'layout'): r
   const issues: ValidationIssue[] = [];
   const fixed = registeredLayouts.find(l => l.layoutId === layout?.layoutId);
   if (!fixed) return [{ code: 'LAYOUT_SET', path, message: 'Choose a supported vehicle ID.' }];
-  if (!label(layout.displayName)) {
+  if (layout.displayName !== names[layout.layoutId]) {
     issues.push({ code: 'LABEL', path: path + '.displayName', message: 'Supply a vehicle name.' });
   }
-  const sections = installed[layout.layoutId];
-  if (!sameRegistration(layout.sections, fixed.sections) ||
-      !sameRegistration(layout.sections.map(s => s.doors.map(d => d.id)), sections)) {
+  const validBody = validSections(layout);
+  if (!validBody || !sameRegistration(layout.sections, fixed.sections)) {
     issues.push({ code: 'SECTIONS', path: path + '.sections', message: 'Restore the registered sections, wheels and door positions.' });
   }
-  const expected = sections.flat();
+  const expected = installed[layout.layoutId].flat();
   if (!exactSet(Object.keys(layout.initialDoorStates ?? {}), expected) ||
       expected.some(id => layout.initialDoorStates[id] !== 'CLOSED')) {
     issues.push({ code: 'DOOR_DEFAULTS', path: path + '.initialDoorStates', message: 'Close exactly the installed doors.' });
@@ -63,7 +113,8 @@ export function validateVehicleLayout(layout: VehicleLayout, path = 'layout'): r
     issues.push({ code: 'RASTER', path: path + '.views', message: 'Provide exactly Side and Top.' });
   }
   for (const view of ['side', 'top'] as const) {
-    if (!sameRegistration(layout.views?.[view], fixed.views[view])) {
+    if (!sameRegistration(layout.views?.[view], fixed.views[view]) ||
+        (validBody && !validSheet(layout, view, layout.views[view]))) {
       issues.push({ code: 'RASTER', path: path + '.views.' + view, message: 'Restore the matching source, crop, masks and anchors.' });
     }
   }
@@ -94,7 +145,7 @@ export function validatePackage(pkg: M1Package): readonly ValidationIssue[] {
   if (!exactSet(Object.keys(pkg.labels ?? {}), kinds)) issue('LABEL', 'labels', 'Label exactly four passenger types.');
   if (!exactSet(Object.keys(pkg.directions ?? {}), kinds)) issue('DIRECTIONS', 'directions', 'Define exactly four passenger types.');
   for (const kind of kinds) {
-    if (!label(pkg.labels?.[kind])) issue('LABEL', 'labels.' + kind, 'Supply a bilingual passenger label.');
+    if (pkg.labels?.[kind] !== labels[kind]) issue('LABEL', 'labels.' + kind, 'Supply a bilingual passenger label.');
     const dirs = pkg.directions?.[kind];
     const expected = kind === 'Wheelchair' || kind === 'Stroller' ? ['boarding', 'alighting'] : ['alighting'];
     if (!Array.isArray(dirs) || dirs.length !== expected.length || expected.some((d, i) => dirs[i] !== d)) {
@@ -104,7 +155,7 @@ export function validatePackage(pkg: M1Package): readonly ValidationIssue[] {
   orders.forEach((o, i) => {
     if (!o) return;
     const path = `orders[${i}]`;
-    if (!label(o.displayName)) issue('LABEL', path + '.displayName', 'Supply an order name.');
+    if (o.displayName !== 'Order ' + String(o.id).slice(-1).toUpperCase()) issue('LABEL', path + '.displayName', 'Supply an order name.');
     if (!Array.isArray(o.scenarioBindingIds) || !exactSet(o.scenarioBindingIds, bindingIds(o.id))) {
       issue('ORDER_LINKS', path + '.scenarioBindingIds', 'Reference each of this order’s four bindings once.');
     }

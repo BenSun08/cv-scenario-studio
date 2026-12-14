@@ -20,5 +20,8 @@ it('covers the complete matrix once and permits only the six actions per order',
       expect(allowedPassengerDirections(pkg, row.requestKind)).toEqual(directions);
     }
   }
-  expect(Object.values(pkg.labels)).toEqual(['普通乘客 / Normal', '轮椅 / Wheelchair', '婴儿车 / Stroller', '优先区 / Priority Area']);
+  expect(pkg.labels).toEqual({
+    Normal: '普通乘客 / Normal', Wheelchair: '轮椅 / Wheelchair',
+    Stroller: '婴儿车 / Stroller', PriorityArea: '优先区 / Priority Area',
+  });
 });

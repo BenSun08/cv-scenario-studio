@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-`codex/m1-f01-config` 从 47ffd2a 建立，F00/F02 完成。F01 待独立复核，下一项 F03/F04 纯运行时。Windows 和产品验收 PENDING。
+F01 审查变更已在 `codex/m1-f01-config` 修正，待复审后合入。F00/F02 已完成。下一项 F03/F04。Windows 和产品验收 PENDING。
 
 恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](../../qa/m1-feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
 
@@ -30,6 +30,8 @@
 | F15 | 集成与交付 01–24 | F14 | 固定提交 → 独立跨模块审查、干净安装、完整 verify、可追溯候选包 | f15-delivery | TODO |
 
 ## 执行记录
+
+- F01 · c7eb644 经审查发现 1 P1、3 P3。增加独立配准校验、按键标签验证和可定位的图像解码失败反馈。复验 128/128 单元、2/2 离线 Chrome 错误场景含 320px、类型和构建通过。
 
 - F01 · 订单空集与 66 个变异分别先失败，显式绑定包和校验实现后共 110 项绿。生成时保存配准快照。临时改变门位 0.30 m 的副本原能构建，现由 SECTIONS 和两条 RASTER 以退出码 1 拒绝。类型和正常构建通过，单 HTML 内含八图，root 先于脚本。Playwright 离线 Chrome 在独立错误包上显示 DURATION 字段，0 按钮和画布。有效包 UI 仍待运行时接线。
 
