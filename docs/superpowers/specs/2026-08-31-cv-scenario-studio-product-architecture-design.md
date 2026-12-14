@@ -1,8 +1,8 @@
 # CV Scenario Studio — M1 Customer Demo Specification
 
-Revision: 2026-12-14. Four selectable layouts replace the single layout in the 2026-09-08 revision. The order output matrix is unchanged.
+Revision 2026-12-15 adopts the approved 3D presentation and retains the four layouts and output matrix of 2026-12-14.
 
-Status: implementation requirements; this revision does not certify the existing prototype or authorize implementation, commit, or push.
+The product owner approved the visual prototype at `dd33461` as the M1 interaction and design baseline. See [ADR-002](../../decisions/002-m1-vehicle-views.md). M1 acceptance requires separate evidence under REQ-21.
 
 Authority: this English Markdown file is normative. The Chinese Markdown is a translation. Duplicate deliverable Markdown and generated DOCX exports were removed in the user-authorized repository cleanup; use the source documents here. Earlier exports remain available in Git history. Paths retain their original date to preserve existing links.
 
@@ -12,7 +12,7 @@ Authority: this English Markdown file is normative. The Chinese Markdown is a tr
 
 The presenter selects a vehicle layout and order, selects a passenger type, sets doors as needed, presses an allowed boarding/alighting button, observes synchronized outputs, then changes doors, resets or switches passenger type.
 
-M1 combines four vehicle presets with Orders A/B/C, four passenger types per order, one active request, Side/Top views, Driver Dashboard, Signal/I/O, Event Log, logical buzzer and optional playback. It illustrates sample behavior offline without connecting to a vehicle.
+M1 combines four vehicle presets with Orders A/B/C, four passenger types per order, one active request, 3D/Side/Top views, Driver Dashboard, Signal/I/O, Event Log, logical buzzer and optional playback. It illustrates sample behavior offline without connecting to a vehicle.
 
 The target is a Windows company laptop or external display running modern Microsoft Edge and Google Chrome. Delivery must work offline without installation, administrator privileges, or a server. Record the exact browser versions used for acceptance; mobile is not a primary delivery target.
 
@@ -22,6 +22,7 @@ Repository-relative references:
 
 | Reference | Role |
 |---|---|
+| `docs/qa/visual-3d.md` | Accepted silver/blue geometry, orbit and camera controls, dark three-column presentation and collapsible technical details. Replace the sample logic and emergency diagram. |
 | `docs/qa/prototype-v3-design-qa.md` | Recorded direct-switching, direction-button and independent-door changes |
 | `design-qa.md` | Recorded v4 imagery and allowed-direction corrections; pending visual/browser acceptance |
 | `deliverables/CV-Scenario-Studio-Offline-Prototype-v4/README.txt` | Prototype operation and limitations |
@@ -29,7 +30,7 @@ Repository-relative references:
 | `prototype/assets/v4-vehicle-art.json`, `prototype/assets/v4-art-provenance.md` | Raster registration and art provenance |
 | `.design-references/selected-revised-option-1.png` | Visual direction; revised v4 controls take precedence over old controls |
 
-The prototype demonstrates interaction intent; its minified HTML and string-replacement build scripts are not the maintainable M1 application source. Reuse suitable assets and view logic after inspection. Build typed M1 source separately.
+The historical v4 prototype demonstrates interaction intent, and its minified HTML and string-replacement build scripts are not the maintainable M1 application source. Reuse suitable assets and view logic after inspection. Build typed M1 source separately.
 
 ### 1.2 Decisions incorporated in this revision
 
@@ -162,21 +163,21 @@ Event numbering may restart on initialization; timer identity must not. Disposal
 
 ## 4. Controls and synchronized presentation
 
-**REQ-11 — Shared projections.** Side, Top, Driver Dashboard, Signal/I/O and Event Log are read-only projections of the same state. Rendering does not dispatch commands or own functional state. UI callbacks route commands to one controller.
+**REQ-11 — Shared projections.** 3D, Side, Top, Driver Dashboard, Signal/I/O and Event Log are read-only projections of the same state. Rendering does not dispatch commands or own functional state. UI callbacks route commands to one controller.
 
-**REQ-12 — Layout-specific views.** Provide silver/blue Side and Top raster views for every preset, independent of WebGL. Show the correct section count, articulation where applicable, numbered apertures and discrete door leaves for all 36 layout/door combinations. Controls, views and signals must agree. The existing v4 artwork covers only `solo-3`. Supply matching embedded views for the other three before acceptance. Never hide a door label to simulate a different body.
+**REQ-12 — Layout-specific views.** Provide silver/blue Side and Top raster views for every preset, independent of WebGL. Show the correct section count, articulation where applicable, numbered apertures and discrete door leaves for all 36 layout/door combinations. Controls, views and signals must agree. Register both embedded views to the approved geometry of each layout. Use the same front-to-rear orientation and door positions across the two rasters. Never hide a door label to simulate a different body.
 
-Use suitable existing raster assets and registration metadata; image changes outside the operated door must not jump. Inspect frame seams, crop, visible door leaves, aspect ratio and cross-view position correspondence. Exact CAD geometry is not required. Door state is discrete, not continuous mechanical animation. Vehicle images must not toggle doors when clicked. Do not replace the vehicle with an unrelated generic SVG/CSS illustration.
+Generate and register all four raster pairs from the approved geometry. Retain v4 artwork for historical reference. Image changes outside the operated door must not jump. Inspect frame seams, crop, visible door leaves, aspect ratio and cross-view position correspondence. Exact CAD geometry is not required. Door state is discrete, not continuous mechanical animation. Vehicle images must not toggle doors when clicked. Do not replace the vehicle with an unrelated generic SVG/CSS illustration.
 
-The proposed 3D prototype needs separate authorization. Use local geometric primitives without downloaded models. Read the same layout and doors as Side/Top. Switching camera/view or falling back on WebGL failure must preserve the session, timer, audio and event history. A status diagram can aid recovery but cannot satisfy Side/Top acceptance.
+Open in 3D when available. Retain the approved local Three.js and React Three Fiber model, whole bus, individual installed-door close-ups, drag rotation, wheel zoom, keyboard-operable controls and camera reset. Use no remote models. On WebGL initialization or runtime failure, automatically show an operable registered raster view and explain the fallback. Keep both Side and Top usable. Camera, view and fallback changes preserve the order, layout, doors, selection, direction, outputs, timer deadline, sound and log without replay. A status diagram cannot satisfy Side/Top acceptance.
 
-**REQ-13 — Presenter-facing controls.** Display selected order, READY/SELECTED/ACTIVE, selected type and active direction. Distinguish selection from activation using text and icons as well as color. Preserve distinct passenger-kind styling; boarding uses an outlined/dashed treatment and alighting a filled treatment. Single alighting buttons are centered.
+**REQ-13 — Presenter-facing controls.** Retain the dark navy, cyan and silver-blue visual baseline. Identify the product, M1 Customer Demo version, offline operation and absence of a vehicle connection. Use Chinese controls with the English passenger names and technical labels. Display selected order, READY/SELECTED/ACTIVE, selected type and active direction. Distinguish selection from activation using text and icons as well as color. Preserve distinct passenger-kind styling; boarding uses an outlined/dashed treatment and alighting a filled treatment. Single alighting buttons are centered.
 
 Place the layout selector beside the order selector. Explain that changing layout restarts the current demonstration. Provide one labeled control per installed door, Functional Reset, Demo Reset and app mute. Distinguish the resets visibly. Keep Signal/I/O and Event Log in collapsible Technical Details. Driver Dashboard shows authoritative STOP, buzzer, indication and driver alert independently of door badges.
 
 Use accessible names that include passenger type and direction; native buttons support Tab/Enter/Space, visible focus, pressed/disabled states and non-color status text. Rejection feedback uses a polite live region. Signal/I/O uses table semantics and Event Log uses an ordered list.
 
-Avoid a fixed desktop minimum width. Use a readable three-column layout at ≥1200 CSS px, two columns at 768–1199 and one column below 768. Verify the presentation at a normal laptop viewport and an external-display viewport, plus a narrow-width overflow check. Responsive behavior does not add mobile authoring scope.
+Avoid a fixed desktop minimum width. Use a readable three-column layout at ≥1200 CSS px, two columns at 768–1199 and one column below 768. Check primary controls, readability and fit at 1366×768 and 1920×1080, both sides of the breakpoints and narrow widths. Responsive behavior does not add mobile authoring scope.
 
 ## 5. Minimum model and module boundaries
 
@@ -234,7 +235,7 @@ Verify ZIP integrity, expected entries, hash and equality between the extracted 
 | Transitions/effects | Cross-type switch while ACTIVE; same-type no-op; allowed/forbidden direction; repeat activation rejection; unrelated-door noninterference; Door 2 open/close; both resets, order changes, layout change/reselection, absent-door rejection, timeout and stale callback after same-binding reactivation |
 | Projections | All 36 combinations, exact door membership, consistent sections, direction and outputs, no effect of selection alone, immutable inputs, no market-only controls or signals |
 | Controller/audio | Clock injection, snapshot stability, cancellation/disposal, blocked playback, mute/unmute, delayed playback completion |
-| Browser/package | All 18 legal activations on the default layout, one Order C Wheelchair reactive flow per preset, layout changes, both button variants, keyboard, 36 combinations in each 2D view, extracted-file run without external requests or page errors |
+| Browser/package | All 18 legal activations on the default layout, one Order C Wheelchair reactive flow per preset, layout changes, both button variants, keyboard, 36 combinations in each of 3D, Side and Top with rendered pixel checks, camera controls, WebGL startup failure and loss during ACTIVE with timer and audio continuity, extracted-file run without external requests or page errors |
 
 Keep exhaustive output assertions in runtime tests. Browser tests verify wiring and representative output transitions rather than repeating all 648 output cases. Historical v3/v4 tests remain prototype evidence and cannot establish revised M1 acceptance.
 
@@ -266,4 +267,4 @@ Record blocking behavior and actionable feedback. The product owner records `M1 
 
 The retained decisions are Customer Demo first, explicit bindings, one pure runtime with shared projections, narrow effects, ephemeral state and an offline browser package. These provide useful boundaries without prebuilding M2.
 
-This revision supersedes prior M1 text about retaining an old active request during selection, generic directionless activation and single-door presentation. The corresponding plan must reference these requirement IDs. Future behavior changes update the normative matrix/state contract and its tests together. Document approval does not authorize implementation or Git publication.
+This revision supersedes prior M1 text about retaining an old active request during selection, generic directionless activation and single-door presentation. The corresponding plan must reference these requirement IDs. Future behavior changes update the normative matrix/state contract and its tests together. Execution and Git permissions come from the current task. Candidate readiness, Windows rehearsal and product-owner acceptance are separate decisions.
