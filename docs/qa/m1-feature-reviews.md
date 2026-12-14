@@ -7,10 +7,13 @@
 | F00 | dd33461 → 0f4a7fe → f9bcfae | review_baseline 固定文档、链接、双语业务段落，2 P2 和 1 P3 | 6da0e8e 复核三项关闭，可集成。浏览器证据另取 |
 | F02 | 6ae86a5 → 1d8d436 | review_geometry 解码及目视八图、比对 dd33461 默认几何与 24 个门区，准予集成 | 1 P3 已在 651768e 补测试，交换反例红、原图绿。运行时合成另验 |
 | F01 | 47ffd2a → c7eb644 | review_config 核对 12 绑定、18 方向、门区、临时错误包，1 P1 和 3 P3 | ba197b3 复审 24 个门位及标签扰动均拒绝。128/128 与两项浏览器复验，四项关闭 |
+| F03/F04 | 4a20c60 → fc36ea0 | review_runtime 独立 648 组合、85,176 次命令、冻结输入、过期归属。1 P3 | 17f82f3 复核关闭，可集成。实际播放及浏览器另验 |
 
 ## Findings
 
 每项按 ID、等级、Feature、位置、证据和复现、预期与实际、建议、处理和验证记录。未完成审查不得推断通过。
+
+- F03-01 · P3 · fc36ea0 tests/runtime/helpers.ts 的 select 仅返回状态。临时在 reducer 第 97 行让未激活的选人操作返回 START_AUDIO 旧测试仍绿。补测从 READY 和 SELECTED 选人仅新增 REQUEST_SELECTED、无反馈和副作用。变异副本失败，原实现全套 810 项和构建通过。
 
 - F01-01 · P1 · c7eb644 validate-package.ts 第 65–68 行仅比对同源快照。Top anchorY 改为 1.91 再重写快照会绕过校验。保留匹配并增加独立几何、门号、双帧尺寸、门框、锚点与裁区约束，15 项同源错误测试先失败后通过。
 - F01-02 · P3 · c7eb644 m1-package.test.ts 第 23 行只比较标签值的顺序，互换 Normal/Wheelchair 的键仍有效。改为按键检查，补车型、订单和乘客错误标签 3 项红绿测试。
