@@ -16,7 +16,7 @@ Build with `npm run build` after installation, then open **`dist/index.html`** d
 4. Under **乘客请求 · 示例**, select **轮椅** and press **下车**. Only Wheelchair and Stroller also offer boarding. Selection alone does not activate a request. The sample dashboard shows a fixed zero speed, STOP and the active request. Opening Door 2 clears the sample driver reminder. Closing it restores the reminder while the request remains active. Other doors only affect their own state, image and operation record.
 5. **清除请求** keeps the selected passenger and doors. Changing passenger clears the request. **重置演示** clears the doors, selection, request and recent operations on the same bus. Choosing a different bus also starts fresh. **技术详情** expands or collapses the door signals and last three operations.
 
-The dashboard and requests illustrate presentation only. This screen still uses sample requests. The pure A/B/C reducer is tested separately. The controller and audio adapter are unit-tested. UI playback wiring remains pending. The emergency diagram does not meet M1 Side/Top raster requirements.
+The dashboard and requests illustrate presentation only. This screen still uses sample requests. The pure A/B/C reducer is tested separately. The controller, audio adapter and shared presentation model (including all 36 door combinations and 18 activations) are unit-tested. UI playback wiring remains pending. The emergency diagram does not meet M1 Side/Top raster requirements.
 
 ## M1 scope — 2026-12-15
 
