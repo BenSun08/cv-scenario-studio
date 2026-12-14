@@ -59,7 +59,8 @@ test('the real archive has an independently computed checksum, exact paths and i
 });
 
 test('bilingual rehearsal identifies an untested target, every binding and both browsers', () => {
-  const form = demoFiles()['REHEARSAL.md'].toString();
+  // Only normalize line endings for semantic checks. Archive comparisons use raw bytes.
+  const form = demoFiles()['REHEARSAL.md'].toString().replaceAll('\r\n', '\n');
   const readme = demoFiles()['README.txt'].toString();
   for (const text of [form, readme]) {
     for (const item of ['Windows', 'Edge', 'Chrome', 'SHA-256', 'Wheelchair', '轮椅', '演示复位', 'Demo Reset']) {
