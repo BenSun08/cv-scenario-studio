@@ -32,11 +32,11 @@ All paths below are repository-relative. Inspect applicable `AGENTS.md` instruct
 | Area | Planned files | Responsibility |
 |---|---|---|
 | Tooling | `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `index.html` | Compatible pinned toolchain, typecheck, focused tests, single-file build |
-| Contracts/config | `src/domain/types.ts`, `src/domain/commands.ts`, `src/domain/effects.ts`, `src/config/m1-package.ts`, `src/config/validate-package.ts` | Spec model, commands, effects, explicit bindings, validation |
-| Runtime | `src/runtime/create-initial-state.ts`, `src/runtime/reducer.ts`, `src/runtime/events.ts` | Pure initialization, transitions, semantic events and timer ownership |
-| Controller/effects | `src/adapters/runtime-controller.ts`, `src/adapters/timer-adapter.ts`, `src/adapters/audio-adapter.ts`, `src/assets/buzzer.ts` | Clock injection, stable snapshots, cancellation, optional playback |
-| Presentation/assets | `src/presentation/project-runtime.ts`, `src/presentation/types.ts`, `src/assets/vehicle-layout.ts`, `src/assets/vehicle/**` | Derived view data, fixed registered raster layers |
-| UI | `src/main.tsx`, `src/App.tsx`, `src/hooks/use-runtime-controller.ts`, `src/components/{LayoutSelector,RequestPalette,DoorControls,PassengerActions,VehicleView,DriverDashboard,TechnicalDetails}.tsx`, `src/styles/{tokens,app}.css` | Accessible controls and synchronized display |
+| Contracts/config | `src/domain/types.ts`, `src/domain/commands.ts` (including effects), `src/config/m1-package.ts`, `src/config/validate-package.ts` | Spec model, commands, effects, explicit bindings, validation |
+| Runtime | `src/runtime/reducer.ts` (including initialization), `src/runtime/events.ts` | Pure initialization, transitions, semantic events and timer ownership |
+| Controller/effects | `src/adapters/runtime-controller.ts`, `src/adapters/timer-adapter.ts`, `src/adapters/audio-adapter.ts`, `src/assets/buzzer.wav` | Clock injection, stable snapshots, cancellation, optional playback |
+| Presentation/assets | `src/presentation/project-runtime.ts` (including projection types), `src/assets/vehicle-layout.ts`, `src/assets/raster-images.ts`, `src/assets/vehicle/**` | Derived view data, fixed registered raster layers |
+| UI | `src/main.tsx`, `src/visual/App.tsx`, `src/visual/{Scene,VehicleStage,VehicleView,Profile,Icon}.tsx`, presenter components in `src/visual/`, `src/styles/app.css` | Accessible controls and synchronized display |
 | Automated evidence | `tests/config/**`, `tests/runtime/**`, `tests/adapters/**`, `tests/presentation/**`, `tests/fixtures/m1-expectations.ts`, `tests/packaging/**`, `e2e/**` | Layer-specific assertions and offline browser flows |
 | Packaging/records | `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `deliverables/m1/{README.txt,REHEARSAL.md}`, `docs/qa/m1-browser-qa.md`, `README.md` | Archive, verification, pending/completed evidence and instructions |
 
@@ -145,14 +145,14 @@ Expected: all matrix and sequential cases pass using fake clocks/adapters. No re
 
 **Covers:** REQ-11/12/13/14/15/18 and projection portions of REQ-20.
 
-**Create:** Presentation and UI files in the map, except files already created; `tests/presentation/{project-runtime,view-consistency}.test.ts`. **Modify:** `src/main.tsx` to mount the complete application and validate package/layout before interaction.
+**Create:** Presentation and UI files in the map, except files already created; `tests/presentation/{project-runtime,vehicle}.test.ts`. **Modify:** `src/main.tsx` to mount the complete application and validate package/layout before interaction.
 
 **Interfaces:** `projectRuntime(pkg: M1Package, state: RuntimeState): PresentationModel` is pure. `PresentationModel` contains order/lifecycle/type/direction labels, palette items, allowed action buttons and their enabled state, layout ID, section information and installed door rows, driver outputs, signal rows and event rows. It derives trigger signals from ACTIVE selection and uses the same door/output values across surfaces. Audio feedback comes separately from `RuntimeControllerSnapshot`.
 
 `VehicleView` takes `view`, the selected layout and its ordered door rows. A door row includes ID, section, label and state. Avoid a total record requiring all four doors on every vehicle. Controls receive projections and callbacks. Vehicle clicks cannot change a door.
 
 - [x] Write projection tests with frozen state/config: no mutation, SELECTED has no active output, direction matches activation, and all relevant views/signals agree. Cover all 36 layout/door combinations and one/two-button variants.
-- [ ] Render the matching registered raster layers for each layout. Preserve aspect ratios, section boundaries, articulation and door numbering. Verify that only the operated aperture changes. Wire the same projected doors to the 3D scene and keep camera state local. Test context failure without disrupting ACTIVE. Ensure layout selection changes both three-door bodies visibly.
+- [x] Render the matching registered raster layers for each layout. Preserve aspect ratios, section boundaries, articulation and door numbering. Verify that only the operated aperture changes. Wire the same projected doors to the 3D scene and keep camera state local. Test context failure without disrupting ACTIVE. Ensure layout selection changes both three-door bodies visibly.
 - [ ] Implement palette selection and direction actions. Use the shared allowed-direction function; set disabled activation in READY/ACTIVE, including the same-type ACTIVE case. Show active direction explicitly.
 - [ ] Put the layout selector beside the order selector, disclose restart behavior and dispatch `SELECT_LAYOUT`. Preserve the approved layout with selectors and doors on the left, vehicle and dashboard centrally, passenger controls and collapsible signals/events on the right. Add resets, mute and `aria-live="polite"` feedback. Ensure no absent-door or market-only control or signal appears.
 - [ ] Create/dispose the controller with lifecycle-safe React integration. Verify development Strict Mode remounting does not leave a reused disposed controller or duplicate listeners/timers. Subscribe with `useSyncExternalStore` to cached snapshots.

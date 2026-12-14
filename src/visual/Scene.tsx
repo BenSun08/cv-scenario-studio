@@ -1,9 +1,9 @@
-import { useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from 'react';
+import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { MathUtils, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { chassis, doorway } from './bus';
-import type { Vehicle } from './vehicle';
+import type { Vehicle } from '../presentation/project-runtime';
 
 export type CameraActions = { zoom: (factor: number) => void; turn: (angle: number) => void };
 
@@ -72,7 +72,6 @@ function Camera({ vehicle, input, actions, labels, onLoss }: SceneProps) {
   }), [camera, controls]);
 
   useFrame(() => {
-    gl.domElement.dataset.ready = 'true';
     // Fit the whole body between the toolbars as the vehicle turns end-on.
     // Use the home distance here so manual dolly zoom still works independently.
     camera.updateMatrixWorld();
@@ -114,6 +113,18 @@ function Camera({ vehicle, input, actions, labels, onLoss }: SceneProps) {
       el.style.top = (1 - v.y) * 50 + '%';
     }
   });
+
+  // RAF errors are outside React's error boundary. Own the last render step
+  // so a lost context or a driver exception falls back without a new session.
+  useFrame(({ scene }) => {
+    try {
+      if (gl.getContext().isContextLost()) return onLoss();
+      gl.render(scene, camera);
+      gl.domElement.dataset.ready = 'true';
+    } catch {
+      onLoss();
+    }
+  }, 1);
   return null;
 }
 
@@ -157,7 +168,21 @@ function Bus({ vehicle }: { vehicle: Vehicle }) {
 }
 
 export function Scene(props: SceneProps) {
-  return <Canvas frameloop="demand" camera={{ fov: 30, near: .08, far: 160 }} dpr={[1, 2]}
+  const checked = useRef<HTMLCanvasElement | null>(null);
+  const { onLoss } = props;
+  // Check the mounted canvas before Fiber measures it. The renderer reuses the
+  // same context, so a separate disposable probe cannot exhaust the GPU budget.
+  const prepare = useCallback((canvas: HTMLCanvasElement | null) => {
+    if (!canvas || checked.current === canvas) return;
+    checked.current = canvas;
+    try {
+      const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' });
+      if (!gl || gl.isContextLost()) onLoss();
+    } catch {
+      onLoss();
+    }
+  }, [onLoss]);
+  return <Canvas ref={prepare} frameloop="demand" camera={{ fov: 30, near: .08, far: 160 }} dpr={[1, 2]}
     gl={{ antialias: true, alpha: true }} flat>
     <hemisphereLight args={['#e9f4ff', '#8997af', 1.65]} />
     <directionalLight position={[-6, 10, 6]} intensity={2.05} />

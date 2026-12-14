@@ -5,6 +5,7 @@ const paths = {
   open: 'M2 21V3h20v18ZM6 3v18M18 3v18M8 12h8m-6-2-2 2 2 2m4-4 2 2-2 2',
   reset: 'M3 4v6h6M3 10a9 9 0 1 1 1 7',
   focus: 'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M8 12h8m-4-4v8',
+  top: 'M3 9l9-6 9 6-9 6-9-6Zm0 5 9 6 9-6',
   side: 'M2 5h20v13H2zM2 11h20M7 5v13M17 5v13',
   minus: 'M5 12h14',
   plus: 'M5 12h14M12 5v14',
