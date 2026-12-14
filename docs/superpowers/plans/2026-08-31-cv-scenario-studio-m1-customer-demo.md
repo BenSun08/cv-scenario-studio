@@ -1,16 +1,16 @@
 # CV Scenario Studio M1 Customer Demo Implementation Plan
 
-> **For agentic workers:** Use `superpowers:executing-plans` for implementation after separate implementation authorization. Steps use checkbox (`- [ ]`) syntax for tracking. This revision plans the work; it does not execute it or authorize delegation, commit, or push.
+> The [task tracker](../tasks/m1-tasks.md) records feature dependencies, branches, commits, checks and outstanding review work. Use the current user instruction for scope and permissions.
 
-**Revision:** 2026-12-14. Four vehicle presets and a separate decision on market controls supersede the single-layout scope. Existing document paths stay stable.
+**Revision:** 2026-12-15. Adopt the approved 3D view alongside four pairs of registered Side/Top rasters. Existing document paths stay stable.
 
 **Goal:** Deliver an offline Customer Demo with four selectable layouts, twelve order/request bindings, direction-aware activation, independent door controls, synchronized views and verifiable acceptance.
 
 **Architecture:** Explicit typed configuration feeds one pure reducer. A thin controller injects time and runs cancellable timer/audio effects. Pure projections supply React views; one embedded HTML is packaged and tested after extraction.
 
-**Tech Stack:** TypeScript, React, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, CSS and embedded raster/audio assets. At Stage 1 verify a compatible supported Node/npm and dependency combination against official package metadata/documentation, then pin through `package-lock.json`. Do not copy the previous plan's unverified version list.
+**Tech Stack:** TypeScript, React, Three.js, React Three Fiber, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, CSS and embedded raster/audio assets. Use Node 24.14+ within major 24, npm 11 and the reviewed lockfile.
 
-**Spec:** [Normative English specification](../specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-12-14. [Chinese translation](../specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md). All `REQ-01`–`REQ-24` definitions belong to the spec; this plan maps them to work and evidence.
+**Spec:** [Normative English specification](../specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-12-15. [Chinese translation](../specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md). All `REQ-01`–`REQ-24` definitions belong to the spec; this plan maps them to work and evidence.
 
 ## Global constraints
 
@@ -20,12 +20,12 @@
 - Selection never activates outputs. Different-type switching clears the old function; same-type selection is a no-op. Activation takes direction and is accepted only in SELECTED.
 - Use the normative A/B/C matrix, including Order C Driver Alert clearing on Door 2 OPEN. Do not copy v4's reversed alert rule or its Normal-specific output exception.
 - Keep pure state transitions, shared projections, narrow timer/audio effects and extracted-file offline verification.
-- Keep implementation work uncommitted until the user reviews the diff. Commit/push require separate authorization; there are no per-task commit commands.
+- For this M1 delivery, keep main at the approved prototype. Use local feature branches, test-first checkpoints, independent reviews of fixed ranges, fixes and rechecks before integration into `codex/m1-integration`. Preserve review history and separate remote actions from local work.
 - Preserve retained v2/v3/v4 prototype HTML/README files, scripts, tests and QA records. Duplicate ZIP/DOCX exports and rejected artwork were removed in the user-authorized cleanup. Use retained prototypes as references, not as revised M1 acceptance evidence.
 
 ## Repository baseline and responsibility map
 
-The checkout includes the Stage 1 startup page, tooling and historical prototypes. Configuration, runtime, views and acceptance remain pending. Reinspect each path before creating or modifying it. Preserve user work.
+The `dd33461` starting point includes tooling, an approved 3D visual prototype and historical prototypes. Reinspect each path before creating or modifying it. Preserve user work.
 
 All paths below are repository-relative. Inspect applicable `AGENTS.md` instructions before changing files. Do not overwrite unrelated untracked work.
 
@@ -42,11 +42,11 @@ All paths below are repository-relative. Inspect applicable `AGENTS.md` instruct
 
 Use one `VehicleView` parameterized by `side`/`top` when their rendering logic is shared. Keep small projections together; split modules only when responsibilities require it. No general component catalog or layout framework is needed.
 
-**Separate 3D proposal.** If authorized, add `VehicleStage` and a React Three Fiber scene using local primitives for all four presets. Match section and door IDs to the shared projection. Test camera changes, 36 door combinations, unavailable WebGL and context loss during ACTIVE. Fall back to the matching Side/Top without dispatch, lost history or timer restart. Verify the extracted file without model downloads. This proposal does not authorize dependencies or replace the required 2D work.
+**3D and registered views.** Retain `src/visual/VehicleStage.tsx` and the React Three Fiber scene using local primitives for all four presets. See [ADR-002](../../decisions/002-m1-vehicle-views.md). Match section and door IDs to the shared projection. Test camera changes, 36 door combinations, unavailable WebGL and context loss during ACTIVE. Fall back to the matching Side/Top without dispatch, lost history or timer restart. Verify the extracted file without model downloads. Require rendered pixel evidence in all three views.
 
 ## Stage 1 — Application skeleton and configuration contract
 
-**Increment tracking (2026-09-09):** The first implementation increment is limited to project tooling, a minimal startup page, README.md, and AGENTS.md. Domain/configuration contracts, assets, validation, and their tests remain pending. Do not mark Stage 1 complete after the skeleton. See the root README for current commands and verification limits.
+The startup skeleton and original sample interactions supply the visual baseline. Prepare the geometry and registration before validating the complete package.
 
 **Depends on:** implementation authorization and a fresh repository inspection.
 
@@ -72,7 +72,7 @@ Define commands once in `src/domain/commands.ts`. `RuntimeCommandInput` is the s
 - [ ] Write independent fixture expectations from spec REQ-03/04/23: twelve explicit binding rows, six allowed direction cases per order, exact enum outputs, four layouts with all installed doors CLOSED and 1500 ms duration. Do not import production output maps into expected values.
 - [ ] Add invalid cases for each REQ-16 validation rule. Assert diagnostic code and owning path; avoid freezing entire prose messages. Confirm these tests fail because the required validator/config behavior is missing before implementing it.
 - [ ] Implement the minimal types, explicit package, shared direction function and validators. Keep `initialDoorStates` on the layout. Test missing, duplicate, extra and misassigned sections or doors, including confusing the two three-door bodies.
-- [ ] Reuse only the referenced v4 raster assets and registration for `solo-3` with provenance. Obtain and review matching local Side/Top assets, masks, anchors and provenance for each remaining layout in a separate asset increment. Missing assets keep Stage 1 incomplete. Do not substitute the three-door image.
+- [ ] Produce orthographic Side and cutaway Top images from the same geometry for all four layouts. Commit the rasters, masks, anchors, provenance and a reproducible production command. Validate them against the installed doors. Keep the v4 reference artwork intact.
 - [ ] Implement a startup error boundary that disables interaction on validation failure. Make the production build run config validation before bundling; a test/build error must propagate a nonzero exit status.
 - [ ] Run focused checks and a skeleton single-file build. Verify all actual assets are embedded and script execution occurs after `#root` exists.
 
@@ -152,9 +152,9 @@ Expected: all matrix and sequential cases pass using fake clocks/adapters. No re
 `VehicleView` takes `view`, the selected layout and its ordered door rows. A door row includes ID, section, label and state. Avoid a total record requiring all four doors on every vehicle. Controls receive projections and callbacks. Vehicle clicks cannot change a door.
 
 - [ ] Write projection tests with frozen state/config: no mutation, SELECTED has no active output, direction matches activation, and all relevant views/signals agree. Cover all 36 layout/door combinations and one/two-button variants.
-- [ ] Render the matching registered raster layers for each layout. Preserve aspect ratios, section boundaries, articulation and door numbering. Verify that only the operated aperture changes. Ensure layout selection changes both three-door bodies visibly.
+- [ ] Render the matching registered raster layers for each layout. Preserve aspect ratios, section boundaries, articulation and door numbering. Verify that only the operated aperture changes. Wire the same projected doors to the 3D scene and keep camera state local. Test context failure without disrupting ACTIVE. Ensure layout selection changes both three-door bodies visibly.
 - [ ] Implement palette selection and direction actions. Use the shared allowed-direction function; set disabled activation in READY/ACTIVE, including the same-type ACTIVE case. Show active direction explicitly.
-- [ ] Put the layout selector beside the order selector, disclose restart behavior and dispatch `SELECT_LAYOUT`. Place passenger actions and installed door controls on the left, vehicle and dashboard centrally, collapsible signals/events on the right. Add resets, mute and `aria-live="polite"` feedback. Ensure no absent-door or market-only control or signal appears.
+- [ ] Put the layout selector beside the order selector, disclose restart behavior and dispatch `SELECT_LAYOUT`. Preserve the approved layout with selectors and doors on the left, vehicle and dashboard centrally, passenger controls and collapsible signals/events on the right. Add resets, mute and `aria-live="polite"` feedback. Ensure no absent-door or market-only control or signal appears.
 - [ ] Create/dispose the controller with lifecycle-safe React integration. Verify development Strict Mode remounting does not leave a reused disposed controller or duplicate listeners/timers. Subscribe with `useSyncExternalStore` to cached snapshots.
 - [ ] Apply the approved navy/cyan visual direction, distinct passenger styles, outlined boarding/filled alighting, centered single button and the spec breakpoints. Use native accessible controls, focus indicators, table/list semantics and non-color labels.
 - [ ] Run projection checks and build. Inspect boundary imports: runtime/projections may not import React or browser adapters; views do not write functional state. Do not use a shell pattern that masks a failed boundary check with `|| true`.
@@ -186,7 +186,7 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 - [ ] Write bilingual README and a rehearsal form with explicitly pending environment/browser/checksum, logic/browser/target acceptance states, twelve binding rows with applicable directions, four layout checks, the six spec validation questions, blocking feedback and product-owner decision. Do not prefill pass results.
 - [ ] Add direct-file Playwright cases for eighteen legal activations on `solo-3`, READY/SELECTED/ACTIVE distinction, different-type switching, same-type no-op, forbidden direction/button absence, both resets and mute feedback. Keep exact 648-case output coverage in runtime tests.
 - [ ] Add the Order C Wheelchair flow on each layout. Select Order C, then run Demo Reset → select Wheelchair → alighting while Door 2 CLOSED → alert ON → Door 2 OPEN → alert NONE and buzzer OFF → Door 2 CLOSED → alert ON and fresh buzzer → Functional Reset → Demo Reset. Match the revised spec, not v4 test expectations.
-- [ ] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
+- [ ] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
 - [ ] Verify startup validation errors with a deliberately invalid test fixture through the app's normal validation entry point. Keep the invalid fixture out of the deliverable and verify the final package contains only the approved data.
 - [ ] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px, and overflow at 767 px width. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
 - [ ] If browser access or visual inspection is blocked, record the missing evidence and leave browser acceptance pending. Do not convert handler/static success into a visual pass.
@@ -208,7 +208,7 @@ Expected: package checks and actual browser flows pass. A Chromium automation ru
 
 **Covers:** REQ-01/21/22 and final REQ-19 evidence attribution.
 
-**Modify:** `README.md` for verified behavior and commands. Record actual observations in `deliverables/m1/REHEARSAL.md` and `docs/qa/m1-browser-qa.md`. Preserve historical prototype reports.
+**Modify:** `README.md` for verified behavior and commands. Record observations in a copy of the extracted rehearsal form and the QA reports. Keep the bundled form blank. Preserve historical prototype reports.
 
 **Interface:** A delivery report links the exact tested archive/hash and three separate acceptance states. Human-dependent entries remain pending if a person or target environment is unavailable; do not invent an M1 exit decision.
 
@@ -218,7 +218,7 @@ Expected: package checks and actual browser flows pass. A Chromium automation ru
 - [ ] Complete actual visual/keyboard/audio/reset checks and the six validation questions. Record blocking behavior, actionable feedback and whether the presenter can explain why installed doors other than Door 2 do not change the Door 2-related output rules.
 - [ ] Record the product owner's actual one-of-three decision from REQ-21. Requests for deferred capabilities become separately approved work; do not hide them in M1 corrections.
 - [ ] Preserve checksum attribution: keep observations from an extracted form or the QA report tied to the tested archive. If the repository rehearsal form is updated and included in a newly generated archive, record the new checksum and repeat archive verification/direct-file smoke; do not label the new archive as the human-tested one without that evidence.
-- [ ] Inspect the complete diff and report files, checks and pending human evidence to the user. Leave changes uncommitted; this stage has no Git publication step.
+- [ ] Inspect the complete diff and report files, checks and pending human evidence to the user. Record an independent integration review and local integration commit. Keep main, publication and owner acceptance separate.
 
 Final automated sequence:
 
@@ -254,4 +254,4 @@ Expected: every command exits 0. `npm run verify` includes typecheck, M1 unit su
 
 This plan removes repeated business definitions, long implementation sketches and per-task commit gates. The five stages still carry explicit interfaces, file ownership, dependency order and falsifiable acceptance evidence. Read the normative spec alongside the relevant stage.
 
-Before implementation, confirm this revision is still current and obtain implementation authorization. During execution, check off only completed work with evidence. Approval of these documents is not implementation completion or permission to publish changes.
+Check off only completed work with evidence. Treat a verified candidate, target rehearsal and product decision as separate milestones.
