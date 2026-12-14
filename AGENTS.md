@@ -24,6 +24,7 @@
 - Run `npm run typecheck` and `npm run build` for source/tooling changes. Build failures must propagate a nonzero exit code.
 - `npm test` runs only M1 tests under `tests/config`, `tests/runtime`, `tests/adapters`, and `tests/presentation`. Keep direct-file browser verification separate from Vitest. The historical `e2e/visual-prototype.cjs` applies only to `dd33461`. Do not report an empty suite as passing behavior tests.
 - Keep historical Node tests separate via `npm run test:prototype`. Run `npm run test:package` separately after `npm run package:offline`. Keep the generated ZIP, checksum and extracted copy out of Git. Do not alter a rehearsal template to record a result for an older digest.
+- `npm run verify` runs the full local suite. Keep acceptance tests on the verified extraction, monitor failed requests as well as successful loads, and separate isolated negative fixtures. A browser run cannot stand in for the Windows rehearsal or product decision.
 - Add meaningful failing tests before implementing the next configuration/runtime behavior. Keep expected output fixtures independent from production maps.
 - Inspect the final status and diff, including newly created files; run `git diff --check`. Report checks actually run and any remaining limitations.
 

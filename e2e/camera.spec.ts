@@ -60,3 +60,53 @@ test('a renderer draw exception outside React automatically falls back to Side',
   await click(page, '2 门');
   await expect(page.locator('.raster .pin').nth(1)).toHaveText('2 门');
 });
+
+test('each installed door has a working closed and open close-up on its own layout', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await page.goto(demoUrl);
+  await expect(page.locator('.scene canvas[data-ready]')).toBeVisible();
+  for (const [layout, count] of [['单节两门', 2], ['单节三门', 3], ['两节三门', 3], ['两节四门', 4]] as const) {
+    await click(page, layout);
+    await expect(page.locator('.camera button[aria-label$="门特写"]')).toHaveCount(count);
+    for (let number = 1; number <= count; number++) {
+      const door = number + ' 门';
+      await click(page, door + '特写');
+      const label = page.locator('.scene .pin:visible');
+      await expect(label).toHaveText([door]);
+      const focus = page.locator('.scene canvas');
+      // The toolbar overlays the canvas. Match pointer state and finish CSS
+      // transitions before comparing every pixel of the closed scene.
+      await page.mouse.move(0, 0);
+      await settle(page);
+      const before = await focus.screenshot({ animations: 'disabled' });
+      await click(page, door);
+      await expect(label).toHaveText([door + ' · 开']);
+      await settle(page);
+      const after = await focus.screenshot({ animations: 'disabled', path: info.outputPath('focus-' + layout + '-' + number + '.png') });
+      // A canvas screenshot also includes the overlaid door number. Inspect
+      // the actual doorway well below that label and above the camera controls.
+      const changed = await page.evaluate(async images => {
+        const sample = async (data: string) => {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))]));
+          const w = image.width, h = image.height;
+          const ctx = new OffscreenCanvas(w, h).getContext('2d')!;
+          ctx.drawImage(image, 0, 0);
+          image.close();
+          return ctx.getImageData(w * .44, h * .36, w * .12, h * .35).data;
+        };
+        const [closed, open] = await Promise.all([sample(images.closed), sample(images.open)]);
+        let changes = 0;
+        for (let i = 0; i < closed.length; i += 4) {
+          const delta = (channel: number) => Math.abs(closed[i + channel]! - open[i + channel]!);
+          if (delta(0) + delta(1) + delta(2) > 30) changes++;
+        }
+        return changes * 4 / closed.length;
+      }, { closed: before.toString('base64'), open: after.toString('base64') });
+      expect(changed, layout + ' ' + door + ' aperture').toBeGreaterThan(.1);
+      await click(page, door);
+      await settle(page);
+      expect(before.equals(await focus.screenshot({ animations: 'disabled' }))).toBe(true);
+    }
+    await click(page, '全车');
+  }
+});

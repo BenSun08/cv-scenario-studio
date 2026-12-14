@@ -1,10 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { demoUrl, test } from './demo';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
-test.use({ viewport: { width: 320, height: 740 } });
+test.use({ isolatedStartup: true, viewport: { width: 320, height: 740 } });
 
 test('invalid runtime data stops startup before any interaction', async ({ page }, info) => {
   // The normal build gate checks the real package. Corrupt only this isolated test bundle
@@ -33,7 +34,7 @@ test('invalid runtime data stops startup before any interaction', async ({ page 
 
 test('identifies an undecodable embedded vehicle image by sheet and path', async ({ page }, info) => {
   const target = info.outputPath('damaged.html');
-  const html = await readFile('dist/index.html', 'utf8');
+  const html = await readFile(new URL(demoUrl), 'utf8');
   const data = (await readFile('src/assets/vehicle/artic-4-top.png')).toString('base64');
   expect(html.includes(data)).toBe(true);
   await mkdir(dirname(target), { recursive: true });
