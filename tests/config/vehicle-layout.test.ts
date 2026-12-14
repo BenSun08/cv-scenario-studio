@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
+import hashes from '../../src/assets/vehicle/hashes.json';
 import { layouts } from '../../src/assets/vehicle-layout';
 
 const expected = {
@@ -14,7 +15,10 @@ const directory = 'src/assets/vehicle';
 it('ships a distinct registered PNG sheet for each body and view', () => {
   const files = readdirSync(directory).filter(f => f.endsWith('.png'));
   expect(files.sort()).toEqual(Object.keys(expected).flatMap(id => [id + '-side.png', id + '-top.png']).sort());
-  expect(new Set(files.map(f => createHash('sha256').update(readFileSync(directory + '/' + f)).digest('hex'))).size).toBe(8);
+  const actual = Object.fromEntries(files.map(f =>
+    [f, createHash('sha256').update(readFileSync(directory + '/' + f)).digest('hex')]));
+  expect(new Set(Object.values(actual)).size).toBe(8);
+  expect(actual).toEqual(hashes);
 });
 
 for (const [layoutId, sections] of Object.entries(expected)) {
