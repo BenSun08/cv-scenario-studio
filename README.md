@@ -35,11 +35,15 @@ Use Node **24.14+ within major 24** and npm **11**. Use `.nvmrc` with nvm if ava
 | `npm run package:offline` | Runs the build, checks embedded resources, writes the three-entry ZIP and its SHA-256 file. |
 | `npm run verify:package` | Checks the existing archive against its hash, directory and local names, CRCs, a fresh extraction, current build, guide and form. |
 | `npm run test:package` | After packaging, runs the separate Node archive and resource tests including damaged inputs. |
+| `npm run test:browser` | After packaging, freshly extracts and verifies the archive and runs the offline Chrome suite. |
+| `npm run verify` | Runs the M1 tests and historical tests separately, then package/build with typecheck, archive verification and negative tests, Strict Mode checks and the direct-file browser suite. Stops at the first failing command. |
 | `npm run preview` | Serves that build locally for development. |
 
 ### Visual verification
 
-After building, run `npx playwright test --project=chromium` with a locally installed Chrome supporting WebGL 2. Use `CV_BROWSER` to select another installed Playwright Chromium channel. The tests include offline `file://`, invalid startup fixtures, live camera controls, registered vehicle pixel checks, no WebGL, a draw exception and real context loss during ACTIVE. Playwright writes to `test-results/m1-browser/`.
+After `npm ci`, run `npm run verify` with a locally installed Google Chrome supporting WebGL 2. The developer check starts a temporary loopback Vite service for React development lifecycle tests. The customer-file tests use no server. For a browser-only repeat after packaging use `npm run test:browser` or `npx playwright test --project=chromium`. Set `CV_BROWSER` to choose another installed Chromium channel supported by Playwright.
+
+Each run replaces `test-results/m1-browser/`. Open `door-states.html` there to compare 3D, Side and Top for all 36 door combinations. Inspect `browser-evidence.json` for the ZIP and HTML digests, browser version, offline requests, warnings and errors. Two marked tests intentionally open invalid startup fixtures. All other cases use the extracted file directly. Results apply only to the tested archive. Keep its hash with any rehearsal notes.
 
 The [historical verification](docs/qa/visual-3d.md) and `node e2e/visual-prototype.cjs` apply only to the approved prototype. To reproduce it, build `dd33461` separately with Chrome and Playwright 1.62.1 available to Node. Its output replaces `test-results/visual-3d/` in that checkout.
 
@@ -48,7 +52,7 @@ The [historical verification](docs/qa/visual-3d.md) and `node e2e/visual-prototy
 - `src/config` validates twelve explicit bindings, directions, output maps and layout registration at build and startup. `src/main.tsx` checks every embedded image before controls appear.
 - `src/runtime` is the pure lifecycle, matrix, event and timer-identity implementation. `src/adapters` handles elapsed time, cancellable callbacks, playback attempts and immutable snapshots. The local half-second 16 kHz mono PCM loop in `src/assets/buzzer.wav` was synthesized for this project from 800 Hz and 1200 Hz tones.
 - `src/presentation/project-runtime.ts` derives every display from the same session. `src/visual/App.tsx` subscribes to the controller. `VehicleStage.tsx` handles view selection, camera and fallback. `Scene.tsx` renders the geometry with React Three Fiber. `VehicleView.tsx` paints the registered sheets independently of WebGL.
-- Current checks include 880 M1 unit tests, typecheck, single-file build, React development lifecycle checks and [Chrome interaction and layout](docs/qa/m1-browser-qa.md). The archive passes static and extraction checks. Browser acceptance against the archive, Windows rehearsal and owner acceptance remain pending.
+- Current checks include 880 M1 unit tests, typecheck, single-file build, React development lifecycle checks and [Chrome interaction and layout](docs/qa/m1-browser-qa.md). Local Chrome testing includes 51 offline and isolated startup cases. [See the rendered views and QA results](docs/qa/m1-browser-qa.md). Windows target rehearsal and owner acceptance remain pending.
 
 ## Source of truth
 

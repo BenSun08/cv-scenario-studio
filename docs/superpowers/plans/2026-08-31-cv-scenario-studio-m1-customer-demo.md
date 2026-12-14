@@ -175,7 +175,7 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 
 **Covers:** REQ-16 startup failure presentation; REQ-19; browser/package portions of REQ-20; browser/visual portion of REQ-21.
 
-**Create:** `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/README.txt`, `deliverables/m1/REHEARSAL.md`, `tests/packaging/{package-offline,resources}.test.mjs`, `e2e/{customer-demo-ui,offline-demo}.spec.ts`, `docs/qa/m1-browser-qa.md`. **Modify:** `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts` for delivery scripts and a separately invoked Node test suite. Keep the Vitest boundary unchanged.
+**Create:** `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/README.txt`, `deliverables/m1/REHEARSAL.md`, `tests/packaging/{package-offline,resources}.test.mjs`, `e2e/{customer-demo-ui,offline-demo}.spec.ts`, `e2e/{setup,door-gallery}.mjs`, `e2e/demo.ts`, `docs/qa/m1-browser-qa.md`. **Modify:** `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts` for delivery scripts and a separately invoked Node test suite. Keep the Vitest boundary unchanged.
 
 **Interfaces:** `npm run package:offline` builds and creates the exact archive/hash in REQ-19. `npm run verify:package` inspects its entries, integrity/hash/resource references and extracts it into a temporary directory. Browser tests use a fresh extraction of that archive, not the source HTML or merely `dist/index.html`. Clean up only task-owned temporary files.
 
@@ -184,13 +184,13 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 - [x] Write archive tests for exact entries, missing input failure, checksum mismatch, corrupted content and equality of extracted/built HTML. Implement packaging with Node built-ins and JSZip; do not recursively delete the deliverables directory.
 - [x] Implement resource validation against actual HTML/CSS asset references, covering relative external files, protocol-relative URLs, CSS imports/fonts and remote URLs. Allow embedded data and harmless namespace/documentation strings. Runtime request monitoring remains necessary for dynamically constructed requests.
 - [x] Write bilingual README and a rehearsal form with explicitly pending environment/browser/checksum, logic/browser/target acceptance states, twelve binding rows with applicable directions, four layout checks, the six spec validation questions, blocking feedback and product-owner decision. Do not prefill pass results.
-- [ ] Add direct-file Playwright cases for eighteen legal activations on `solo-3`, READY/SELECTED/ACTIVE distinction, different-type switching, same-type no-op, forbidden direction/button absence, both resets and mute feedback. Keep exact 648-case output coverage in runtime tests.
-- [ ] Add the Order C Wheelchair flow on each layout. Select Order C, then run Demo Reset → select Wheelchair → alighting while Door 2 CLOSED → alert ON → Door 2 OPEN → alert NONE and buzzer OFF → Door 2 CLOSED → alert ON and fresh buzzer → Functional Reset → Demo Reset. Match the revised spec, not v4 test expectations.
-- [ ] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
+- [x] Add direct-file Playwright cases for eighteen legal activations on `solo-3`, READY/SELECTED/ACTIVE distinction, different-type switching, same-type no-op, forbidden direction/button absence, both resets and mute feedback. Keep exact 648-case output coverage in runtime tests.
+- [x] Add the Order C Wheelchair flow on each layout. Select Order C, then run Demo Reset → select Wheelchair → alighting while Door 2 CLOSED → alert ON → Door 2 OPEN → alert NONE and buzzer OFF → Door 2 CLOSED → alert ON and fresh buzzer → Functional Reset → Demo Reset. Match the revised spec, not v4 test expectations.
+- [x] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
 - [x] Verify startup validation errors with a deliberately invalid test fixture through the app's normal validation entry point. Keep the invalid fixture isolated.
-- [ ] Verify the final package contains only the approved data.
-- [ ] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px. Inspect column counts, readability, primary controls and overflow at those sizes and widths of 320, 767, 768, 1199 and 1200 CSS px. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
-- [ ] If browser access or visual inspection is blocked, record the missing evidence and leave browser acceptance pending. Do not convert handler/static success into a visual pass.
+- [x] Verify the final package contains only the approved data.
+- [x] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px. Inspect column counts, readability, primary controls and overflow at those sizes and widths of 320, 767, 768, 1199 and 1200 CSS px. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
+Browser evidence is valid only after direct-file checks and visual inspection. If blocked, record the missing evidence and keep browser acceptance pending. See [the local QA record](../../qa/m1-browser-qa.md).
 
 Stage checks:
 
@@ -198,7 +198,7 @@ Stage checks:
 npm run package:offline
 npm run verify:package
 npm run test:package
-npx playwright test --project=chromium
+npm run test:browser
 ```
 
 Expected: package checks and actual browser flows pass. A Chromium automation run is browser evidence but does not substitute for target Windows Edge/Chrome rehearsal.
@@ -213,7 +213,7 @@ Expected: package checks and actual browser flows pass. A Chromium automation ru
 
 **Interface:** A delivery report links the exact tested archive/hash and three separate acceptance states. Human-dependent entries remain pending if a person or target environment is unavailable; do not invent an M1 exit decision.
 
-- [ ] Define `npm run verify` to run typecheck, M1 unit suites, package/build, package verification/tests and Playwright once in dependency order. Document toolchain prerequisites, commands and extraction instructions in the repository README.
+- [x] Define `npm run verify` to run typecheck, M1 unit suites, package/build, package verification/tests and Playwright once in dependency order. Document toolchain prerequisites, commands and extraction instructions in the repository README.
 - [ ] Run the full automated sequence below. Resolve failures in the owning module and rerun affected checks; after any artifact change, rebuild and verify the final archive used for delivery.
 - [ ] Transfer the ZIP and checksum to the target Windows computer. Verify the hash, extract to an ordinary user directory, disconnect and open the HTML directly in both Edge and Chrome. Record OS, both exact browser versions, date, presenter, archive checksum, sound availability, applicable directions for all twelve bindings and one Order C Wheelchair flow on each layout in each browser.
 - [ ] Complete actual visual/keyboard/audio/reset checks and the six validation questions. Record blocking behavior, actionable feedback and whether the presenter can explain why installed doors other than Door 2 do not change the Door 2-related output rules.

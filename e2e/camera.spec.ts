@@ -60,3 +60,34 @@ test('a renderer draw exception outside React automatically falls back to Side',
   await click(page, '2 门');
   await expect(page.locator('.raster .pin').nth(1)).toHaveText('2 门');
 });
+
+test('each installed door has a working closed and open close-up on its own layout', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await page.goto(demoUrl);
+  await expect(page.locator('.scene canvas[data-ready]')).toBeVisible();
+  for (const [layout, count] of [['单节两门', 2], ['单节三门', 3], ['两节三门', 3], ['两节四门', 4]] as const) {
+    await click(page, layout);
+    await expect(page.locator('.camera button[aria-label$="门特写"]')).toHaveCount(count);
+    for (let number = 1; number <= count; number++) {
+      const door = number + ' 门';
+      await click(page, door + '特写');
+      const label = page.locator('.scene .pin:visible');
+      await expect(label).toHaveText([door]);
+      const focus = page.locator('.scene canvas');
+      // The toolbar overlays the canvas. Match pointer state and finish CSS
+      // transitions before comparing every pixel of the closed scene.
+      await page.mouse.move(0, 0);
+      await settle(page);
+      const before = await focus.screenshot({ animations: 'disabled' });
+      await click(page, door);
+      await expect(label).toHaveText([door + ' · 开']);
+      await settle(page);
+      const after = await focus.screenshot({ animations: 'disabled', path: info.outputPath('focus-' + layout + '-' + number + '.png') });
+      expect(before.equals(after)).toBe(false);
+      await click(page, door);
+      await settle(page);
+      expect(before.equals(await focus.screenshot({ animations: 'disabled' }))).toBe(true);
+    }
+    await click(page, '全车');
+  }
+});

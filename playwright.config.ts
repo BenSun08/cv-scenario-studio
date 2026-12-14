@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/setup.mjs',
   outputDir: 'test-results/m1-browser',
   workers: 1,
   reporter: 'list',

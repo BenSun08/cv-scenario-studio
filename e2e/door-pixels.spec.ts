@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { button, click, demoUrl, settle, test } from './demo';
 
 // Reference door centres in metres from the nose and total span including 2 × .5 m margins.
@@ -82,6 +82,7 @@ for (const [id, label, span, xs] of models) {
     for (const view of Object.keys(views) as View[]) {
       await click(page, views[view]);
       await expect(button(page, views[view])).toHaveAttribute('aria-pressed', 'true');
+      await page.mouse.move(0, 0);
       const pairs = xs.map(() => new Map<boolean, number>());
       const photos: number[][] = [];
       let previous = 0;
@@ -99,7 +100,7 @@ for (const [id, label, span, xs] of models) {
         await expect(stage.locator('.pin:visible')).toHaveText(expected.map((open, n) =>
           n + 1 + ' 门' + (open ? ' · 开' : '')));
         if (view !== '3d') await checkRaster(page, id + '-' + view, centres, mask);
-        const png = await stage.screenshot({ path: info.outputPath(id + '-' + view + '-' + mask + '.png') });
+        const png = await stage.screenshot({ animations: 'disabled', path: info.outputPath(id + '-' + view + '-' + mask + '.png') });
         const hashes = await samples(page, view, png, centres);
         photos[mask] = hashes;
         hashes.forEach((hash, n) => {
@@ -115,6 +116,6 @@ for (const [id, label, span, xs] of models) {
       evidence[view] = photos;
       await click(page, xs.length + ' 门');
     }
-    await info.attach(id + '-door-pixels', { body: JSON.stringify(evidence), contentType: 'application/json' });
+    await writeFile(info.outputPath(id + '-door-pixels.json'), JSON.stringify(evidence, null, 2));
   });
 }
