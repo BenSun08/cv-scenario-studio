@@ -11,6 +11,7 @@ The owner approved the visual baseline at `dd33461`. [ADR-002](docs/decisions/00
 3. Observe STOP, the 1.5 s logical buzzer, cluster indication and driver alert. Open **2 门** to stop the sound and clear the alert. Close it to start a fresh interval and restore the alert. Other installed doors affect only their own state, signal, image and event. A supplies STOP and buzzer, B adds the indication and C adds the alert.
 4. Drag to orbit, scroll to zoom or use the camera buttons. Choose an installed door to see it up close. **全车** and **恢复镜头** restore the framing. The image cannot operate a door. **侧视 Side** and **俯视 Top** use registered raster layers from the same geometry. Top removes the roof and uses a slight tilt to expose the doors. WebGL failure leaves both alternatives usable without resetting the demonstration.
 5. **功能复位** keeps the selection, doors and history. Choosing another type also clears the active function. **演示复位** starts fresh with the current order and layout. Reload resets to the default session.
+6. **静音** controls playback independently of the logical buzzer. Unmuting can resume an active interval. **Blocked** means playback failed. **Available** reflects browser playback, without checking speaker volume. Expand **Signal / I/O** to read raw values and **Event Log** to see numbered, timestamped changes, newest first.
 
 Stroller ON/OFF, passenger-operated opening and door release remain outside M1. See [ADR-001](docs/decisions/001-vehicle-layouts-and-market-controls.md).
 
@@ -24,6 +25,7 @@ Use Node **24.14+ within major 24** and npm **11**. Use `.nvmrc` with nvm if ava
 | `npm run assets:vehicle` | Regenerates the eight registered sheets with a WebGL 2 capable Chrome. Ordinary builds use the committed [assets](src/assets/vehicle/README.md). |
 | `npm run typecheck` | Checks application, tests and tools with TypeScript. |
 | `npm test` | Runs M1 config, runtime, adapter and presentation tests including all 648 activations. |
+| `npm run test:dev` | Runs Chrome against a temporary loopback Vite server for React Strict Mode, suspension, restore and unmount checks. |
 | `npm run test:prototype` | Runs historical v3/v4 Node tests separately. |
 | `npm run build` | Checks types, configuration and raster integrity, then embeds the application in `dist/index.html`. |
 | `npm run preview` | Serves that build locally for development. |
@@ -39,7 +41,7 @@ The [historical verification](docs/qa/visual-3d.md) and `node e2e/visual-prototy
 - `src/config` validates twelve explicit bindings, directions, output maps and layout registration at build and startup. `src/main.tsx` checks every embedded image before controls appear.
 - `src/runtime` is the pure lifecycle, matrix, event and timer-identity implementation. `src/adapters` handles elapsed time, cancellable callbacks, playback attempts and immutable snapshots. The local half-second 16 kHz mono PCM loop in `src/assets/buzzer.wav` was synthesized for this project from 800 Hz and 1200 Hz tones.
 - `src/presentation/project-runtime.ts` derives every display from the same session. `src/visual/App.tsx` subscribes to the controller. `VehicleStage.tsx` handles view selection, camera and fallback. `Scene.tsx` renders the geometry with React Three Fiber. `VehicleView.tsx` paints the registered sheets independently of WebGL.
-- Current checks include 880 M1 unit tests, typecheck, single-file build and local Chrome vehicle interaction. Presenter feedback, full technical details, responsive acceptance, archive verification, Windows rehearsal and owner acceptance remain pending.
+- Current checks include 880 M1 unit tests, typecheck, single-file build, React development lifecycle checks and [Chrome interaction and layout](docs/qa/m1-browser-qa.md). Archive verification, Windows rehearsal and owner acceptance remain pending.
 
 ## Source of truth
 
