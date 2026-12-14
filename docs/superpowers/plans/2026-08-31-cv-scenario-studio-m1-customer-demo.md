@@ -8,7 +8,7 @@
 
 **Architecture:** Explicit typed configuration feeds one pure reducer. A thin controller injects time and runs cancellable timer/audio effects. Pure projections supply React views; one embedded HTML is packaged and tested after extraction.
 
-**Tech Stack:** TypeScript, React, Three.js, React Three Fiber, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, CSS and embedded raster/audio assets. Use Node 24.14+ within major 24, npm 11 and the reviewed lockfile.
+**Tech Stack:** TypeScript, React, Three.js, React Three Fiber, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, parse5, Lightning CSS and embedded raster/audio assets. Use Node 24.14+ within major 24, npm 11 and the reviewed lockfile.
 
 **Spec:** [Normative English specification](../specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-12-15. [Chinese translation](../specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md). All `REQ-01`–`REQ-24` definitions belong to the spec; this plan maps them to work and evidence.
 
@@ -38,7 +38,7 @@ All paths below are repository-relative. Inspect applicable `AGENTS.md` instruct
 | Presentation/assets | `src/presentation/project-runtime.ts` (including projection types), `src/assets/vehicle-layout.ts`, `src/assets/raster-images.ts`, `src/assets/vehicle/**` | Derived view data, fixed registered raster layers |
 | UI | `src/main.tsx`, `src/visual/App.tsx`, `src/visual/{Scene,VehicleStage,VehicleView,Profile,Icon}.tsx`, presenter components in `src/visual/`, `src/styles/app.css` | Accessible controls and synchronized display |
 | Automated evidence | `tests/config/**`, `tests/runtime/**`, `tests/adapters/**`, `tests/presentation/**`, `tests/fixtures/m1-expectations.ts`, `tests/packaging/**`, `e2e/**` | Layer-specific assertions and offline browser flows |
-| Packaging/records | `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `deliverables/m1/{README.txt,REHEARSAL.md}`, `docs/qa/m1-browser-qa.md`, `README.md` | Archive, verification, pending/completed evidence and instructions |
+| Packaging/records | `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/{README.txt,REHEARSAL.md}`, `docs/qa/m1-browser-qa.md`, `README.md` | Archive, verification, pending/completed evidence and instructions |
 
 Use one `VehicleView` parameterized by `side`/`top` when their rendering logic is shared. Keep small projections together; split modules only when responsibilities require it. No general component catalog or layout framework is needed.
 
@@ -175,15 +175,15 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 
 **Covers:** REQ-16 startup failure presentation; REQ-19; browser/package portions of REQ-20; browser/visual portion of REQ-21.
 
-**Create:** `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `deliverables/m1/README.txt`, `deliverables/m1/REHEARSAL.md`, `tests/packaging/package-offline.test.ts`, `e2e/{customer-demo-ui,offline-demo}.spec.ts`, `docs/qa/m1-browser-qa.md`. **Modify:** `package.json`, `vitest.config.ts`, `playwright.config.ts` for delivery scripts and a separately invoked packaging suite.
+**Create:** `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/README.txt`, `deliverables/m1/REHEARSAL.md`, `tests/packaging/{package-offline,resources}.test.mjs`, `e2e/{customer-demo-ui,offline-demo}.spec.ts`, `docs/qa/m1-browser-qa.md`. **Modify:** `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts` for delivery scripts and a separately invoked Node test suite. Keep the Vitest boundary unchanged.
 
 **Interfaces:** `npm run package:offline` builds and creates the exact archive/hash in REQ-19. `npm run verify:package` inspects its entries, integrity/hash/resource references and extracts it into a temporary directory. Browser tests use a fresh extraction of that archive, not the source HTML or merely `dist/index.html`. Clean up only task-owned temporary files.
 
 `npm run test:package` runs the build-dependent package tests after packaging. Playwright's test setup performs fresh extraction and passes a `pathToFileURL` URL to tests. No web server is required for these acceptance flows. Browser automation installation is a developer prerequisite; the customer package itself needs no installation.
 
-- [ ] Write archive tests for exact entries, missing input failure, checksum mismatch, corrupted content and equality of extracted/built HTML. Implement packaging with Node built-ins and JSZip; do not recursively delete the deliverables directory.
-- [ ] Implement resource validation against actual HTML/CSS asset references, covering relative external files, protocol-relative URLs, CSS imports/fonts and remote URLs. Allow embedded data and harmless namespace/documentation strings. Runtime request monitoring remains necessary for dynamically constructed requests.
-- [ ] Write bilingual README and a rehearsal form with explicitly pending environment/browser/checksum, logic/browser/target acceptance states, twelve binding rows with applicable directions, four layout checks, the six spec validation questions, blocking feedback and product-owner decision. Do not prefill pass results.
+- [x] Write archive tests for exact entries, missing input failure, checksum mismatch, corrupted content and equality of extracted/built HTML. Implement packaging with Node built-ins and JSZip; do not recursively delete the deliverables directory.
+- [x] Implement resource validation against actual HTML/CSS asset references, covering relative external files, protocol-relative URLs, CSS imports/fonts and remote URLs. Allow embedded data and harmless namespace/documentation strings. Runtime request monitoring remains necessary for dynamically constructed requests.
+- [x] Write bilingual README and a rehearsal form with explicitly pending environment/browser/checksum, logic/browser/target acceptance states, twelve binding rows with applicable directions, four layout checks, the six spec validation questions, blocking feedback and product-owner decision. Do not prefill pass results.
 - [ ] Add direct-file Playwright cases for eighteen legal activations on `solo-3`, READY/SELECTED/ACTIVE distinction, different-type switching, same-type no-op, forbidden direction/button absence, both resets and mute feedback. Keep exact 648-case output coverage in runtime tests.
 - [ ] Add the Order C Wheelchair flow on each layout. Select Order C, then run Demo Reset → select Wheelchair → alighting while Door 2 CLOSED → alert ON → Door 2 OPEN → alert NONE and buzzer OFF → Door 2 CLOSED → alert ON and fresh buzzer → Functional Reset → Demo Reset. Match the revised spec, not v4 test expectations.
 - [ ] Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.

@@ -14,7 +14,7 @@
 - New application code belongs in `src/`. Add folders and abstractions when they have an implemented responsibility.
 - Preserve the retained prototype HTML/README files, scripts, tests, selected artwork, provenance, and QA records: they are still referenced by the build chain and tests. The user-authorized cleanup removed duplicate exports/archives and rejected artwork; do not restore those generated or unused files by default. Historical test passes do not establish revised M1 correctness.
 - Keep generated DOCX/ZIP exports and Python/macOS caches out of Git. Check `git ls-files -ci --exclude-standard` after changing ignore rules; it must be empty. `.gitignore` does not untrack previously committed files.
-- The project uses the MIT license in LICENSE; keep package metadata consistent with it.
+- The project uses the MIT license in LICENSE. Keep package metadata consistent with it and check bundled notices on dependency changes. The Fiber license copy under `docs/licenses/` is version-specific.
 - M1 is Customer Demo only: no authoring, backend, persistence, vehicle integration, or general rule engine.
 
 ## Development and verification
@@ -23,7 +23,7 @@
 - Never repair or change ownership of the user's npm cache. If needed, use a task-owned temporary cache via `npm_config_cache`.
 - Run `npm run typecheck` and `npm run build` for source/tooling changes. Build failures must propagate a nonzero exit code.
 - `npm test` runs only M1 tests under `tests/config`, `tests/runtime`, `tests/adapters`, and `tests/presentation`. Keep direct-file browser verification separate from Vitest. The historical `e2e/visual-prototype.cjs` applies only to `dd33461`. Do not report an empty suite as passing behavior tests.
-- Keep historical Node tests separate via `npm run test:prototype`. Packaging tests must also have a separate build-dependent command.
+- Keep historical Node tests separate via `npm run test:prototype`. Run `npm run test:package` separately after `npm run package:offline`. Keep the generated ZIP, checksum and extracted copy out of Git. Do not alter a rehearsal template to record a result for an older digest.
 - Add meaningful failing tests before implementing the next configuration/runtime behavior. Keep expected output fixtures independent from production maps.
 - Inspect the final status and diff, including newly created files; run `git diff --check`. Report checks actually run and any remaining limitations.
 

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { m1Package } from './src/config/m1-package.ts';
 import { assertValidPackage } from './src/config/validate-package.ts';
 import hashes from './src/assets/vehicle/hashes.json' with { type: 'json' };
+import { licenseNotices } from './scripts/license-notices.ts';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -38,7 +39,8 @@ export default defineConfig({
           if (!entry || !html.includes('<div id="root"></div>')) {
             throw new Error('Missing application root or Vite module entry');
           }
-          return html.replace(entry[0], '').replace('</body>', entry[0] + '\n  </body>');
+          return html.replace(entry[0], '').replace('</body>', () =>
+            entry[0] + '\n    ' + licenseNotices() + '\n  </body>');
         },
       },
     },
