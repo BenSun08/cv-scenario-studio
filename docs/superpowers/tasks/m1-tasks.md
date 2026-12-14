@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-`codex/m1-f13-package` 基于 485f26c。F13 待独立审查，候选路径 `deliverables/CV-Scenario-Studio-M1.zip`。下一项 F14。Windows 和产品验收 PENDING。
+`codex/m1-f13-package` 的 158f00d 审查问题已修复，等待复审。下一项 F14。Windows 和产品验收 PENDING。
 
 恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](../../qa/m1-feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
 
@@ -30,6 +30,8 @@
 | F15 | 集成与交付 01–24 | F14 | 固定提交 → 独立跨模块审查、干净安装、完整 verify、可追溯候选包 | f15-delivery | TODO |
 
 ## 执行记录
+
+- F13 · review_package 发现文件头一致性 P2 和说明及许可测试 P3。复现并修正，类型、构建、打包、校验、38 项和系统解压测试通过，ZIP 摘要保持 59fed620…766c2，待复审。
 
 - F13 · 初版 31 项因未打包、缺少声明、说明与检查脚本失败。实现内嵌声明、双语指南和空白演练表、CRC 和 SHA-256、解压逐字节对照、HTML/CSS 和八图一音检查。临时错名包揭示 JSZip 与 unzip 取名差异，新增双重校验与 CLI 退出码测试。npm ci、880 项、类型、构建、打包、校验及 33 项打包测试通过，系统 shasum、unzip、cmp 独立核对三文件通过。实包浏览器另验。
 

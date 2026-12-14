@@ -18,8 +18,18 @@ const demoFiles = () => Object.fromEntries(expected.map(key => [key, key === htm
 
 test('the built document contains the original application notices and inline payloads', () => {
   const source = build.toString();
-  for (const term of ['2026 BenSun08', 'Poimandres', 'three.js authors', 'React', 'BSD-3-Clause']) {
-    assert.ok(source.includes(term), 'missing ' + term);
+  const project = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+  const notices = source.match(/<template id="license-notices"><pre>([\s\S]*?)<\/pre><\/template>/)?.[1]
+    .replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&');
+  assert.ok(notices?.includes(project('LICENSE')), 'missing project license');
+  const dependencies = JSON.parse(project('package-lock.json')).packages;
+  for (const [location, pkg] of Object.entries(dependencies)) {
+    if (!location || pkg.dev || pkg.optional || /\/(@types\/|csstype$)/.test(location)) continue;
+    const packageName = location.split('node_modules/').at(-1);
+    const license = packageName === '@react-three/fiber'
+      ? project('docs/licenses/react-three-fiber-' + pkg.version + '.txt') : project(location + '/LICENSE');
+    const item = packageName + '@' + pkg.version + ' · ' + pkg.license;
+    assert.ok(notices.includes('\n' + item + '\n' + license), 'missing full notice for ' + item);
   }
   assert.equal(source.match(/data:image\/png;base64,/g)?.length, 8);
   assert.equal(source.match(/data:audio\/wav;base64,/g)?.length, 1);
@@ -56,7 +66,23 @@ test('bilingual rehearsal identifies an untested target, every binding and both 
       assert.ok(text.includes(item), item);
     }
   }
-  assert.ok(form.includes('PENDING'));
+  const questions = form.split('\n').filter(line => /^\d\. .*？ .*?\? ___$/.test(line));
+  assert.equal(questions.length, 6, 'six presenter questions');
+  ['orders', 'activation', 'Door 2', 'signals', 'repeat', 'transferred package'].forEach((term, i) => {
+    assert.ok(questions[i].includes(term), term);
+  });
+  for (const state of ['Logic verified', 'Browser interaction and visuals accepted',
+    'Target offline rehearsal accepted', 'Product owner decision']) {
+    assert.ok(form.includes(state + ' | PENDING | |'), state);
+  }
+  for (const field of ['Exact Edge version', 'Exact Chrome version', 'Actual digest', 'Speaker sound',
+    'Browser and steps', 'Expected and observed', 'Blocking', 'Actionable feedback', 'Owner, date']) {
+    assert.ok(form.includes(field), field);
+  }
+  const decisions = form.split('\n').filter(line => line.startsWith('- [ ]'));
+  assert.equal(decisions.length, 3);
+  ['M1 accepted; M2 discovery may begin', 'M1 requires bounded Customer Demo corrections',
+    'M1 does not justify M2 investment'].forEach((term, i) => assert.ok(decisions[i].includes(term), term));
   for (const order of 'ABC') {
     for (const type of ['Normal', 'Wheelchair', 'Stroller', 'Priority Area']) {
       const lines = form.split('\n').filter(line => line.startsWith('| ' + order + ' | ' + type + ' |'));
@@ -118,6 +144,18 @@ for (const [title, alter, pattern] of variants) {
     writeFileSync(path, content);
     writeFileSync(path + '.sha256', checksum(content));
     await assert.rejects(extractPackage(root), pattern);
+  });
+}
+
+for (const [field, offset] of [['flags', 6], ['method', 8], ['CRC', 14], ['compressed size', 18], ['size', 22]]) {
+  test('rejects stale local ' + field + ' with a matching archive digest', async t => {
+    const { extractPackage } = await import('../../scripts/verify-package.mjs');
+    const { root, path } = fixture(t);
+    const bytes = readFileSync('deliverables/' + name);
+    bytes[offset] ^= field === 'method' ? 8 : 1;
+    writeFileSync(path, bytes);
+    writeFileSync(path + '.sha256', checksum(bytes));
+    await assert.rejects(extractPackage(root), /ZIP header/);
   });
 }
 

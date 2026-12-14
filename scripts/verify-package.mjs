@@ -7,9 +7,11 @@ import { verifyResources } from './verify-resources.mjs';
 
 // Some extractors use the central directory, while JSZip reports local names.
 // Check both for this small, single-disk ZIP before trusting either listing.
-function verifyNames(bytes, end, expected) {
+function verifyHeaders(bytes, end, expected) {
   const remaining = new Set(expected);
-  let cursor = bytes.readUInt32LE(end + 16);
+  const directory = bytes.readUInt32LE(end + 16);
+  let cursor = directory;
+  let nextFile = 0;
   if (cursor + bytes.readUInt32LE(end + 12) !== end) throw new Error('Invalid ZIP directory size');
   for (let i = 0; i < expected.length; i++) {
     if (cursor + 46 > end || bytes.readUInt32LE(cursor) !== 0x02014b50) throw new Error('Invalid ZIP entries');
@@ -20,9 +22,18 @@ function verifyNames(bytes, end, expected) {
         bytes.readUInt16LE(local + 26) !== length || bytes.toString('utf8', local + 30, local + 30 + length) !== name) {
       throw new Error('Unexpected ZIP entries or mismatched path');
     }
-    cursor += 46 + length + bytes.readUInt16LE(cursor + 30) + bytes.readUInt16LE(cursor + 32);
+    // For this writer, both headers have identical version, flags, method,
+    // timestamp, CRC, sizes and name length. No extra fields or descriptors.
+    if (!bytes.subarray(local + 4, local + 30).equals(bytes.subarray(cursor + 6, cursor + 32)) ||
+        bytes.readUInt16LE(local + 6) !== 0 || ![0, 8].includes(bytes.readUInt16LE(local + 8)) ||
+        bytes.readUInt16LE(local + 28) !== 0 || bytes.readUInt16LE(cursor + 32) !== 0 ||
+        bytes.readUInt16LE(cursor + 34) !== 0 || local !== nextFile) {
+      throw new Error('Inconsistent or unsupported ZIP header for ' + name);
+    }
+    nextFile = local + 30 + length + bytes.readUInt32LE(local + 18);
+    cursor += 46 + length;
   }
-  if (cursor !== end) throw new Error('Unexpected ZIP entries');
+  if (nextFile !== directory || cursor !== end) throw new Error('Unexpected ZIP entries');
 }
 
 async function readArchive(root, expected) {
@@ -38,7 +49,7 @@ async function readArchive(root, expected) {
   }
   if (bytes.readUInt32LE(end + 4) !== 0 || bytes.readUInt16LE(end + 8) !== expected.length ||
       bytes.readUInt16LE(end + 10) !== expected.length) throw new Error('Unexpected ZIP entries');
-  verifyNames(bytes, end, expected);
+  verifyHeaders(bytes, end, expected);
   const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
   if (Object.keys(zip.files).length !== expected.length || expected.some(name => !zip.file(name))) {
     throw new Error('Unexpected ZIP entries');
