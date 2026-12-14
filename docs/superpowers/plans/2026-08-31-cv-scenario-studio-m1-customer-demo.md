@@ -117,9 +117,9 @@ reduceRuntime(pkg: M1Package, state: RuntimeState,
 - [x] On each layout activate with Door 2 CLOSED. Change each other installed door without affecting the timer, open Door 2, close it, then expire the new 1500 ms interval. Assert outputs, ownership and event order.
 - [x] From READY, SELECTED and ACTIVE test layout change, reselection and invalid IDs. Switch `artic-4` with Door 4 open to `solo-2`. Assert current order, READY, exactly two closed doors, no outputs or timer, stopped sound and `DEMO_INITIALIZED` then `LAYOUT_SELECTED`. Reject Door 3/4 commands without side effects. Switch back and check no stale data. Verify reset/order retention, reload defaults and stale timeout rejection after reactivation.
 - [x] Test stale callbacks after switch, both resets, order change and same-binding reactivation. Deliberately deliver a cancelled callback to prove correctness does not depend on successful `clearTimeout` alone.
-- [ ] Implement cancellation and effect execution after state commit, with injected nonnegative monotonic elapsed time. Stop old playback before a later start. Invalidate asynchronous play results on stop/dispose; a late result cannot resume an old request or overwrite new feedback.
-- [ ] Test mute during logical ON, unmute before/after timeout, rejected playback and late playback completion after reset. Assert logical buzzer and timer remain correct even when playback is Blocked.
-- [ ] Verify dispose is idempotent, prevents later notifications/effects, cancels timers and stops audio. Verify controller snapshots change for feedback/audio updates without introducing domain events.
+- [x] Implement cancellation and effect execution after state commit, with injected nonnegative monotonic elapsed time. Stop old playback before a later start. Invalidate asynchronous play results on stop/dispose; a late result cannot resume an old request or overwrite new feedback.
+- [x] Test mute during logical ON, unmute before/after timeout, rejected playback and late playback completion after reset. Assert logical buzzer and timer remain correct even when playback is Blocked.
+- [x] Verify dispose is idempotent, prevents later notifications/effects, cancels timers and stops audio. Verify controller snapshots change for feedback/audio updates without introducing domain events.
 
 A required regression assertion is:
 
