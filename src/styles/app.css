@@ -108,6 +108,8 @@ h2 span, .models i, .doors span, summary svg:last-child { margin-left: auto; }
   border: 0;
   border-radius: 0;
 }
+.doors b { display: flex; align-items: baseline; gap: 6px; font-weight: 550; }
+.doors em { color: var(--secondary); font-size: 12px; font-weight: 400; font-style: normal; }
 .doors button + button { border-top: 1px solid var(--stroke); }
 .doors svg, .doors span { color: var(--secondary); }
 .doors span { font-size: 13px; }

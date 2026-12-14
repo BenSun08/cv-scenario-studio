@@ -36,20 +36,31 @@ test('actual context loss retains an active request, log, audio and the outstand
   // Hold only the semantic timeout, leaving the renderer, RAF and actual media pipeline running.
   await page.addInitScript(() => {
     const original = window.setTimeout.bind(window);
-    const held: (() => void)[] = [];
+    const clear = window.clearTimeout.bind(window);
+    const held = new Map<number, () => void>();
+    let schedules = 0;
     const plays: HTMLMediaElement[] = [];
     const start = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { plays.push(this); return start.call(this); };
     window.setTimeout = ((fn: TimerHandler, ms: number, ...args: unknown[]) => {
       if (ms === 1500 && typeof fn === 'function') {
-        held.push(() => fn(...args));
-        return 100000 + held.length;
+        const handle = 100000 + ++schedules;
+        held.set(handle, () => fn(...args));
+        return handle;
       }
       return original(fn, ms, ...args);
     }) as typeof window.setTimeout;
+    window.clearTimeout = ((id: number) => {
+      if (!held.delete(id)) clear(id);
+    }) as typeof window.clearTimeout;
     Object.assign(window, {
-      probe: () => [held.length, plays.length, plays[0]?.paused],
-      fire: () => held[0]!(),
+      probe: () => [schedules, held.size, plays.length, plays[0]?.paused],
+      fire: () => {
+        const original = held.get(100001);
+        if (!original) throw new Error('Original callback was cancelled');
+        held.delete(100001);
+        original();
+      },
     });
   });
   await page.goto(demoUrl);
@@ -62,7 +73,11 @@ test('actual context loss retains an active request, log, audio and the outstand
   await click(page, '轮椅 / Wheelchair 上车');
   await expect(page.locator('.requests')).toContainText('ACTIVE');
   const probe = () => page.evaluate(() => (window as Window & { probe?: () => unknown }).probe!());
-  await expect.poll(probe).toEqual([1, 1, false]);
+  await expect.poll(probe).toEqual([1, 1, 1, false]);
+  const instruments = page.locator('.instruments b');
+  const outputs = await instruments.allTextContents();
+  expect(outputs).toHaveLength(4);
+  expect(outputs.slice(0, 2)).toEqual(['ON', 'ON']);
   const before = await page.locator('ol li').allTextContents();
   expect(before.length).toBeGreaterThanOrEqual(8);
   await click(page, '2 门特写');
@@ -77,17 +92,19 @@ test('actual context loss retains an active request, log, audio and the outstand
   await expect(page.locator('.requests')).toContainText('ACTIVE');
   await expect(page.locator('.requests')).toContainText('轮椅上车');
   expect(await page.locator('ol li').allTextContents()).toEqual(before);
-  expect(await probe()).toEqual([1, 1, false]);
+  expect(await probe()).toEqual([1, 1, 1, false]);
+  await expect(instruments).toHaveText(outputs);
   await page.screenshot({ path: info.outputPath('context-loss.png') });
   await page.evaluate(() => (window as Window & { fire?: () => void }).fire!());
   await expect(page.locator('ol')).toContainText('蜂鸣器计时结束');
-  expect(await probe()).toEqual([1, 1, true]);
+  expect(await probe()).toEqual([1, 0, 1, true]);
+  await expect(instruments).toHaveText(['ON', 'OFF', ...outputs.slice(2)]);
   await click(page, '2 门');
   await expect(page.locator('.raster .pin').nth(1)).toHaveText('2 门 · 开');
   await expect(page.locator('.requests')).toContainText('ACTIVE');
 });
 
-test('loss of WebGL availability between probing and creating the actual canvas still yields a usable view', async ({ page }) => {
+test('an unavailable context on the mounted canvas still yields a usable view', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
@@ -99,4 +116,54 @@ test('loss of WebGL availability between probing and creating the actual canvas 
   await expect(button(page, '3D 视图')).toBeDisabled();
   await click(page, '2 门');
   await expect(page.locator('.raster .pin').nth(1)).toHaveText('2 门 · 开');
+});
+
+for (const fault of ['shader', 'native draw', 'early context loss'] as const) {
+  test('non-throwing WebGL failure also falls back to working Side and Top: ' + fault, async ({ page }) => {
+    await page.addInitScript(fault => {
+      const proto = WebGL2RenderingContext.prototype;
+      if (fault === 'shader') {
+        const shader = proto.shaderSource;
+        proto.shaderSource = function (object, source) { shader.call(this, object, source + '\ninvalid_shader_token;'); };
+      } else if (fault === 'native draw') {
+        const draw = proto.drawArrays, elements = proto.drawElements;
+        proto.drawArrays = function (mode, first) { draw.call(this, mode, first, -1); };
+        proto.drawElements = function (mode, _count, type, offset) { elements.call(this, mode, -1, type, offset); };
+      } else {
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+          const context = Reflect.apply(get, this, [kind, options]);
+          if (context instanceof WebGL2RenderingContext && this.isConnected) {
+            queueMicrotask(() => context.getExtension('WEBGL_lose_context')!.loseContext());
+          }
+          return context;
+        } as typeof get;
+      }
+    }, fault);
+    await page.goto(demoUrl);
+    await expect(button(page, '3D 视图')).toBeDisabled();
+    await expect(button(page, '侧视 Side')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.stage')).toContainText('3D 不可用');
+    await click(page, '2 门');
+    await click(page, '俯视 Top');
+    await expect(page.locator('.raster .pin').nth(1)).toHaveText('2 门 · 开');
+  });
+}
+
+test('installed controls describe actual door positions when the same door number changes role', async ({ page }) => {
+  await page.goto(demoUrl);
+  for (const [layout, labels] of [
+    ['单节三门', ['前门', '中门', '后门']],
+    ['单节两门', ['前门', '后门']],
+    ['两节三门', ['前节前门', '前节后门', '后节门']],
+    ['两节四门', ['前节前门', '前节后门', '后节前门', '后节后门']],
+  ] as const) {
+    await click(page, layout);
+    await expect(page.locator('.doors button')).toHaveCount(labels.length);
+    for (const [i, label] of labels.entries()) {
+      const control = button(page, i + 1 + ' 门');
+      await expect(control).toContainText(label);
+      await expect(control).toHaveAccessibleDescription(label);
+    }
+  }
 });

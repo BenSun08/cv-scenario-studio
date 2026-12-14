@@ -65,9 +65,10 @@ function Session({ controller, pkg, images }: AppProps & { controller: RuntimeCo
         </section>
         <section className="panel doors">
           <h2><Icon name="door"/>车门控制<span>{vehicle.doors.filter(d => d.open).length} / {vehicle.doors.length} 已开</span></h2>
-          {vehicle.doors.map(d => <button key={d.id} aria-pressed={d.open} aria-label={d.number + ' 门'}
+          {vehicle.doors.map(d => <button key={d.id} aria-pressed={d.open} aria-label={d.number + ' 门'} aria-describedby={'caption-' + d.id}
             onClick={() => dispatch({ type: 'SET_DOOR_STATE', doorId: d.id, state: d.open ? 'CLOSED' : 'OPEN' })}>
-            <Icon name={d.open ? 'open' : 'door'}/>{d.number} 门
+            <Icon name={d.open ? 'open' : 'door'}/>
+            <b>{d.number} 门<em id={'caption-' + d.id}>{d.caption}</em></b>
             <span>{d.open ? '已打开' : '已关闭'}</span><i/>
           </button>)}
         </section>

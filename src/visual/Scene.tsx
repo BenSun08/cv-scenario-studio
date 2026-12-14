@@ -1,6 +1,6 @@
-import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from 'react';
+import { useCallback, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useRef, type Ref } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { chassis, doorway } from './bus';
 import type { Vehicle } from '../presentation/project-runtime';
@@ -33,10 +33,8 @@ function Camera({ vehicle, input, actions, labels, onLoss }: SceneProps) {
     controls.maxDistance = 85;
     controls.connect(gl.domElement);
     controls.addEventListener('change', redraw);
-    gl.domElement.addEventListener('webglcontextlost', onLoss);
     if (gl.getContext().isContextLost()) onLoss();
     return () => {
-      gl.domElement.removeEventListener('webglcontextlost', onLoss);
       controls.removeEventListener('change', redraw);
       controls.dispose();
     };
@@ -118,8 +116,10 @@ function Camera({ vehicle, input, actions, labels, onLoss }: SceneProps) {
   // so a lost context or a driver exception falls back without a new session.
   useFrame(({ scene }) => {
     try {
-      if (gl.getContext().isContextLost()) return onLoss();
+      const context = gl.getContext();
+      if (context.isContextLost()) return onLoss();
       gl.render(scene, camera);
+      if (context.getError() !== context.NO_ERROR) return onLoss();
       gl.domElement.dataset.ready = 'true';
     } catch {
       onLoss();
@@ -168,22 +168,38 @@ function Bus({ vehicle }: { vehicle: Vehicle }) {
 }
 
 export function Scene(props: SceneProps) {
-  const checked = useRef<HTMLCanvasElement | null>(null);
+  const prepared = useRef<WebGLRenderer | null>(null);
   const { onLoss } = props;
-  // Check the mounted canvas before Fiber measures it. The renderer reuses the
-  // same context, so a separate disposable probe cannot exhaust the GPU budget.
+  // Use one mounted canvas and acquire its renderer synchronously. A probe
+  // followed by a second context request can fail in the first resize interval.
   const prepare = useCallback((canvas: HTMLCanvasElement | null) => {
-    if (!canvas || checked.current === canvas) return;
-    checked.current = canvas;
+    if (!canvas || prepared.current?.domElement === canvas) return;
     try {
-      const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' });
-      if (!gl || gl.isContextLost()) onLoss();
+      const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' });
+      if (!context || context.isContextLost() || !context.getParameter(context.VERSION)) return onLoss();
+      const renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true });
+      renderer.debug.onShaderError = () => { throw new Error('Vehicle shader failed to link'); };
+      prepared.current = renderer;
+      canvas.addEventListener('webglcontextlost', onLoss);
     } catch {
       onLoss();
     }
   }, [onLoss]);
+  const handedOff = useRef(false);
+  const createRenderer = useCallback(() => {
+    handedOff.current = true;
+    return prepared.current!;
+  }, []);
+  // Fiber releases the factory result. Release an unmeasured canvas ourselves
+  // on final removal only, including under Strict Mode effect replay.
+  useInsertionEffect(() => () => {
+    const renderer = prepared.current;
+    if (!renderer) return;
+    renderer.domElement.removeEventListener('webglcontextlost', onLoss);
+    if (!handedOff.current) renderer.dispose();
+  }, [onLoss]);
   return <Canvas ref={prepare} frameloop="demand" camera={{ fov: 30, near: .08, far: 160 }} dpr={[1, 2]}
-    gl={{ antialias: true, alpha: true }} flat>
+    gl={createRenderer} flat>
     <hemisphereLight args={['#e9f4ff', '#8997af', 1.65]} />
     <directionalLight position={[-6, 10, 6]} intensity={2.05} />
     <directionalLight position={[5, 5, -6]} color="#c8eaff" intensity={1.5} />
