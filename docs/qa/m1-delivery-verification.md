@@ -1,0 +1,78 @@
+# M1 Customer Demo · 本地候选包交付验证
+
+2026-12-15 · 本记录对应下列 SHA-256。每次更换 HTML 或双语文档都须重建、校验并从新包重跑浏览器。若摘要变化，旧的实机记录仅适用于原包。
+
+## 验收状态
+
+| 项目 | 结论 | 证据或边界 |
+|---|---|---|
+| Engineering Implementation Complete | PASS | F00–F14 已集成，范围见下表 |
+| Automated Verification Passed | PASS | F14 修复版 `d85831b` 完整 `verify` 退出 0，合入 `e4125e0` 后再次验证 880 项和包校验 |
+| Browser Verification Passed | PASS | 实包 Chrome 交互及画面已复核，包括 108 个视图组合和上下文丢失 |
+| Independent Review Passed | IN_REVIEW | 各功能复审完毕，F15 跨模块复核中 |
+| M1 Release Candidate Ready | PENDING | 需完成跨模块复核和最终集成提交的干净验证 |
+| Windows Target Rehearsal Passed | PENDING | 尚缺目标机 Edge 和 Chrome 的实测记录及扬声器反馈 |
+| Product Owner Accepted | PENDING | 仅产品负责人可作决定。原型的批准不替代这一步 |
+
+本地候选包不代表正式发布。Windows 与产品决定不由自动化推断。下列文件和验收结论仅对应表中摘要。
+
+## 可以交接的文件
+
+生成目录为仓库根下的 `deliverables/`。交给演示人的是 ZIP 及同目录的外部摘要。解压后的 HTML 可单独打开。说明和表单用 UTF-8 文本查看。
+
+| 文件 | 字节 | 用途 |
+|---|---:|---|
+| `CV-Scenario-Studio-M1.zip` | 1,880,381 | 转交的三条目压缩包 |
+| `CV-Scenario-Studio-M1.zip.sha256` | 92 | 传输完整性检查 |
+| `CV-Scenario-Studio.html` | 3,400,646 | 解压后直接打开 |
+| [README.txt](../../deliverables/m1/README.txt) | 5,816 | 中英文使用方法与演示流程 |
+| [REHEARSAL.md](../../deliverables/m1/REHEARSAL.md) | 7,718 | 空白双语演练表，填写时另存副本 |
+
+| 对象 | SHA-256 |
+|---|---|
+| ZIP | `59fed62037f25e327141d75a2a24fc613546786956758d4105b0fc903db766c2` |
+| HTML | `b40cc502524c9ab83ab70dfcad4b5f0713c62262b1547a5f6820432739b39155` |
+
+本地可直接使用 `deliverables/CV-Scenario-Studio-M1/CV-Scenario-Studio.html`。重新检出仅包含生成这些文件的源码、说明和 QA 证据。ZIP、外部摘要、解压目录和自动化日志均不入 Git。
+
+## 验证基线
+
+- 开始于 `main` 的 `dd33461`。先在本地 `codex/m1-integration` 用 `0f4a7fe` 原样保存 5 份已修改文件和未跟踪的 ADR-001，再对齐中英文规范和计划。后续保持主分支不动。未推送、发起远程 PR、创建发布标签、正式发布或部署。
+- 正式业务替代样例。原型的 `Diagram.tsx` 与 `vehicle.ts` 已分别由配准栅格、车型契约及统一运行时替代。历史 v2/v3/v4、脚本、既有图稿、原型 QA 和 `dd33461` 可单独追溯。
+- 技术顺序调整为先定车型和产出同源图，再做完整配置校验。生命周期与输出矩阵、三视图与降级、四项界面工作分别合并为三个审查单元。包测试走独立 Node 测试进程。React 开发模式单独用回环服务，客户 HTML 不需要它。
+- [任务记录](../superpowers/tasks/m1-tasks.md)给出各批依赖与提交，[审查表](m1-feature-reviews.md)给出固定范围、发现、处理和复验，[浏览器记录](m1-browser-qa.md)给出操作、截图、故障注入和警告。
+- 交付代码基线为 `e4125e0`。后续审查或记录提交须以同一 ZIP 摘要复验。最终集成提交在 `codex/m1-integration` 上以 `git rev-parse HEAD` 读取，确切 SHA 和该次结果随最终交接单记录。本次交付的本地证据目录为 `test-results/m1-final/`。
+
+## 分层证据
+
+| 范围 | 要求 | 本地结果 |
+|---|---|---|
+| 需求与边界 | REQ-01、21–24 | 四车型、三订单、单活动请求、离线演示。无市场使能、自助开门、婴儿车开关、车辆通信、创作或持久化。人工决定待记录 |
+| 配置 | REQ-02–04、14、16、23、24 | 90 项。12 绑定、方向及非法配置、车型与注册检查。错误时构建退出非零，启动错误在隔离浏览器验证 |
+| 运行时 | REQ-03–10、14、15、18、20 | 682 项。独立预期 18 × (4 + 8 + 8 + 16) = 648 激活，余下 34 项包含拒绝、改选、复位、门变化和过期回调 |
+| 音频与计时 | REQ-07–10、15、17、18 | 14 项适配器测试。另验浏览器原生播放与计时、拒播、静音、回退、清理。实际扬声器待验 |
+| 展示 | REQ-11–15、18、23、24 | 94 项。四路输出、车门、触发、信号及事件取自同一状态。逐门和跨视图实际画面另验 |
+| 浏览器 | REQ-01、03–13、16–21、23、24 | 51 项含两项坏包启动场景。18 个合法激活、四次 Order C 联动、三视图各 36 组、12 个门特写、13 个视口、离线和 WebGL 故障检查 |
+| 归档 | REQ-16、19–21 | 38 项。资源解析、八张图和一段音频内嵌、入口顺序、许可、结构、CRC、SHA-256、三文件与输入逐字节一致，异常退出可传播 |
+| 历史 | 独立保留 | 16 项，仅说明原型回归结果 |
+
+### 复验方法
+
+在具备 WebGL 2 的本地 Chrome 环境，用 Node 24.14.0、npm 11.21.1、Playwright 1.62.1 执行。使用任务独立的 npm 缓存，未更改系统策略或用户缓存所有权。
+
+```sh
+npm ci
+npm run verify
+git diff --check dd33461 HEAD
+git ls-files -ci --exclude-standard
+git status --short --branch --untracked-files=all
+```
+
+`verify` 分别运行 `npm test`、`npm run test:prototype`、`npm run package:offline`（含 `npm run build`、`npm run typecheck`）、`npm run verify:package`、`npm run test:package`、`npm run test:dev`、`npm run test:browser`。任何一步失败均退出。开发环境可能显示两个 macOS 可选依赖的 fsevents 脚本策略提示。不需要变更脚本策略。用 `git archive 246456a` 只取已提交文件再安装、构建和打包时，HTML、ZIP 与上列对象逐字节相同。
+
+### Windows 验收仍需完成
+
+1. 将 ZIP 和外部校验文件放在同一普通用户目录。PowerShell 执行 `Get-FileHash .\CV-Scenario-Studio-M1.zip -Algorithm SHA256`，核对上列值和外部摘要。若不同，停止使用该副本。
+2. 选择“全部解压”，另存一份表单。断开网络后，分别以 Edge 和 Chrome 直接打开同一份 HTML。记录 Windows 版本、浏览器完整版本、日期、设备、缩放、演示人和核验过的 SHA-256。窗口较矮时建议 F11。
+3. 两种浏览器各完成 12 行绑定的 18 个方向、四种车型的 Order C 轮椅流程、门控与镜头、键盘及两种复位、真实声音与重复演示。按表回答六问，记录阻断行为和反馈。3D 受限时记录原因与回退结果，无需更改公司安全策略。
+4. 产品负责人在表尾三选一。不要改写已验证包里的空表。Git 后续动作和下一版本仍需单独授权。
