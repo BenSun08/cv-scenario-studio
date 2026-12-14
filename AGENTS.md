@@ -3,7 +3,7 @@
 ## Scope and authority
 
 - Read the current checkout, working tree, and relevant files before relying on chat history.
-- The normative contract is `docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md`, revision 2026-09-08. Follow `docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md` at the same revision.
+- The normative contract is `docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md`, revision 2026-12-14. Follow `docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md` at the same revision.
 - Implement one small, user-authorized increment at a time. The full plan is not permission to complete all stages. Explain each increment in plain English and stop at its agreed boundary.
 - Update README.md to describe actual implemented behavior, commands, verification, and pending work. Grow this file with useful lasting rules as implementation advances; do not document imagined infrastructure.
 - Leave changes uncommitted for user review. Commit, push, and merge require explicit authorization.
@@ -29,7 +29,8 @@
 
 ## Boundaries for upcoming increments
 
-- Preserve selection versus activation. Use the revised specification for twelve explicit bindings, eighteen legal activations, three independent doors, and one active request.
-- Keep 3D and 2D on a shared display state. A WebGL failure must not reset the session.
+- Preserve selection versus activation. Use the revised specification for twelve explicit bindings, eighteen legal activations, four selectable layouts and one active request.
+- Apply REQ-23 and REQ-24. Use only the installed doors for `solo-2`, `solo-3`, `artic-3` and `artic-4`. Keep layout and order separate. Only Door 2 affects the shared example outputs. Check 36 layout/door combinations and 648 runtime activations when those suites are implemented.
+- Keep Stroller directions distinct from the deferred stroller ON/OFF and self-service door controls. See `docs/decisions/001-vehicle-layouts-and-market-controls.md`. Keep 3D and 2D on a shared display state. A WebGL failure must not reset the session.
 - The future reducer and projections must remain pure. Clocks, timers, audio, and browser effects belong in narrow adapters.
 - The customer build must eventually run from an extracted single HTML without external assets or a server. Preserve the root-before-script order and local/embedded assets. The current build alone is not offline ZIP or Windows acceptance evidence.

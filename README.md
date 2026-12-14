@@ -18,6 +18,16 @@ Build with `npm run build` after installation, then open **`dist/index.html`** d
 
 The dashboard and requests illustrate presentation only. No A/B/C runtime, validated configuration, buzzer, audio, vehicle connection, passenger self-service or stroller ON/OFF logic is implemented. The emergency diagram does not meet M1 Side/Top raster requirements.
 
+## Version scope — planned, 2026-12-14
+
+M1 lets a presenter choose a vehicle separately from Order A/B/C. The four presets are single-section two-door, single-section three-door (default), articulated three-door and articulated four-door. Number doors from the front across both sections. Each preset exposes only its installed doors. The twelve shared sample bindings still react to Door 2. Changing the vehicle restarts the current order with all installed doors closed. Changing the view preserves the demonstration.
+
+Side and Top must work offline for all four layouts. The v4 artwork covers only the single-section three-door body. Three more matching asset sets are pending. The separate 3D experiment preserves layout and state on fallback to its diagram.
+
+M1 includes Stroller boarding and alighting. Passenger door release, self-opening buttons and stroller ON/OFF are separate candidates for M2 discovery. Confirm each against a specific operator and order before assigning behavior. See [ADR-001 — 车型与市场控制取舍](docs/decisions/001-vehicle-layouts-and-market-controls.md).
+
+Planned checks cover 36 layout/door combinations in each 2D view and 648 runtime activations. Offline rehearsal requires the same extracted package in both Windows Edge and Chrome. These M1 checks remain pending independently of the visual experiment.
+
 ## Run the project
 
 Use Node.js **24.14 or newer within Node 24**, with npm 11. The `.nvmrc` file selects Node 24 for developers who use nvm; nvm is optional. Dependency installation requires internet access.
@@ -88,8 +98,8 @@ After each agreed increment, update this README with what works, how to run it, 
 
 ## Source of truth
 
-- [Normative English specification](docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-09-08.
-- [Implementation plan](docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md), revision 2026-09-08.
+- [Normative English specification](docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-12-14.
+- [Implementation plan](docs/superpowers/plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md), revision 2026-12-14.
 - [Chinese specification translation](docs/superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md).
 
 The English specification governs M1 behavior. Older DOCX exports (retained in Git history) and prototype behavior can differ from this revision. In particular, do not copy v4's reversed Order C Driver Alert rule or its Normal-specific output exception.
