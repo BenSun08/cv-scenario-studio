@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createBrowserRuntimeController, type RuntimeController } from '../adapters/runtime-controller';
 import type { M1Package } from '../domain/types';
 import { projectRuntime } from '../presentation/project-runtime';
@@ -13,6 +13,12 @@ import { TechnicalDetails } from './TechnicalDetails';
 const audioLabels = {
   NotAttempted: '尚未播放', Available: '播放可用 · Available', Muted: '已静音 · Muted', Blocked: '播放受阻 · Blocked',
 };
+
+// An Enter press may move focus to a different command. Do not let the
+// operating system repeat it there. Camera motion remains repeatable.
+function ignoreRepeatedEnter(event: KeyboardEvent<HTMLElement>) {
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+}
 
 type AppProps = { pkg: M1Package; images: RasterImages };
 
@@ -49,7 +55,7 @@ function Session({ controller, pkg, images }: AppProps & { controller: RuntimeCo
   const blocked = audioAvailability === 'Blocked';
 
   return <>
-    <header>
+    <header onKeyDown={ignoreRepeatedEnter}>
       <div className="brand"><Icon name="logo" size={32}/><h1>CV Scenario Studio</h1><span>M1 Customer Demo</span></div>
       <div className="session">
         <span className="offline">离线演示</span>
@@ -66,7 +72,7 @@ function Session({ controller, pkg, images }: AppProps & { controller: RuntimeCo
       </div>
     </header>
     <main>
-      <aside className="column controls" aria-label="演示环境">
+      <aside onKeyDown={ignoreRepeatedEnter} className="column controls" aria-label="演示环境">
         <section className="panel">
           <h2><Icon name="bus"/>订单与车型</h2>
           <div className="segment orders" role="group" aria-label="订单">
@@ -96,7 +102,7 @@ function Session({ controller, pkg, images }: AppProps & { controller: RuntimeCo
         <VehicleStage vehicle={vehicle} images={images}/>
         <DriverDashboard outputs={p.outputs} session={p.order.displayName + ' · ' + vehicle.layout.displayName}/>
       </div>
-      <aside className="column presenter" aria-label="演示操作与技术详情">
+      <aside onKeyDown={ignoreRepeatedEnter} className="column presenter" aria-label="演示操作与技术详情">
         <RequestControls model={p} dispatch={dispatch} feedback={snapshot.feedback}/>
         <TechnicalDetails signals={p.signals} events={p.events}/>
       </aside>

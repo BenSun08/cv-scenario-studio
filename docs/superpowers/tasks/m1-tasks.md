@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-`codex/m1-f09-ui` 基于 25f1101，F09–12 待独立审查。下一项 F13 离线包。Windows 和产品验收 PENDING。
+`codex/m1-f09-ui` 基于 25f1101，162c26c 审查意见已处理，等待修复复审。下一项 F13。Windows 和产品验收 PENDING。
 
 恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](../../qa/m1-feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
 
@@ -30,6 +30,8 @@
 | F15 | 集成与交付 01–24 | F14 | 固定提交 → 独立跨模块审查、干净安装、完整 verify、可追溯候选包 | f15-delivery | TODO |
 
 ## 执行记录
+
+- F09–12 · 162c26c 的 1 P1、2 P2 和 1 P3 均复现并新增回归，修复键盘重复命令、窄屏平面图、特写和旋转标记。880 项单测、类型、构建、开发模式和 23 项 Chrome（13 个视口）通过，待两位审查人复核。
 
 - F09–12 · 实现双语请求、两种复位、静音和播放反馈、四路仪表、可折叠信号与事件，修复 1440 px 滚动和长信号名断行。三项界面测试和开发模式初次失败，接线后 19 项 Chrome、12 视口与 Strict Mode 卸载和恢复通过。880 项、类型和构建通过。见[浏览器 QA](../../qa/m1-browser-qa.md)。交付包另验。
 

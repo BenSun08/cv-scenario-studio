@@ -90,23 +90,28 @@ function Camera({ vehicle, input, actions, labels, onLoss }: SceneProps) {
       camera.updateProjectionMatrix();
     }
     // Shorten labels as the doors converge end-on. The fixed door controls stay visible.
-    const projected = vehicle.doors.map(d => new Vector3(d.x, 3.24, 1.32).project(camera));
-    const compact = !focus && projected.some((v, i) => {
+    const projected = vehicle.doors.map(d => new Vector3(d.x, focus ? 2.74 : 3.24, 1.32).project(camera));
+    const compact = focus ? size.height < 440 : projected.some((v, i) => {
       const previous = projected[i - 1];
       return previous && Math.abs(v.x - previous.x) * size.width / 2 < 70;
     });
-    let lastLabel: Vector3 | undefined;
+    const placed: { x: number; y: number }[] = [];
     for (const [index, door] of vehicle.doors.entries()) {
       const el = labels.get(door.number);
       if (!el) continue;
       const v = projected[index]!;
-      const overlap = lastLabel && Math.abs(v.x - lastLabel.x) * size.width / 2 < 34 &&
-        Math.abs(v.y - lastLabel.y) * size.height / 2 < 31;
+      const x = (v.x + 1) * size.width / 2;
+      const y = (1 - v.y) * size.height / 2;
+      const overlaps = (position: number) => placed.some(p =>
+        Math.abs(x - p.x) < (compact ? 52 : 70) && Math.abs(position - p.y) < (compact ? 24 : 31));
+      const raised = compact && overlaps(y);
+      const labelY = raised ? y - 28 : y;
       el.classList.toggle('compact', compact);
-      const visible = !overlap && (!focus || focus.number === door.number) &&
+      el.classList.toggle('raised', raised);
+      const visible = !overlaps(labelY) && (!focus || focus.number === door.number) &&
         camera.position.z > 1.32 && Math.abs(v.x) < .96 && v.y < 1 - 98 / size.height && v.y > -.94 && v.z < 1;
       el.hidden = !visible;
-      if (visible) lastLabel = v;
+      if (visible) placed.push({ x, y: labelY });
       el.style.left = (v.x + 1) * 50 + '%';
       el.style.top = (1 - v.y) * 50 + '%';
     }

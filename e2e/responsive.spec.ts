@@ -13,7 +13,7 @@ test('breakpoints, long labels, focus and visible controls from 320px to full HD
   await click(page, '优先区 / Priority Area 下车');
   await expect(page.locator('.instruments b').last()).toHaveText('优先区请求');
   for (const [width, height] of [[320, 740], [390, 844], [767, 880], [768, 900], [1024, 768],
-    [1199, 900], [1200, 800], [1280, 720], [1366, 768], [1536, 864], [1440, 900], [1920, 1080]] as const) {
+    [1199, 900], [1200, 800], [1280, 720], [1366, 768], [1536, 864], [1440, 900], [1920, 801], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await settle(page);
@@ -47,14 +47,19 @@ test('breakpoints, long labels, focus and visible controls from 320px to full HD
     expect(box.clipped, String(width)).toEqual([]);
     if (width >= 1200) expect(box.height, String(width)).toBe(height);
     await expect(page.locator('.scene .pin').last()).toHaveText('4 门 · 开');
-    await page.screenshot({ path: info.outputPath('fit-' + width + '.png'), fullPage: true });
+    await page.screenshot({ path: info.outputPath('fit-' + width + 'x' + height + '.png'), fullPage: true });
     await click(page, '俯视 Top');
     await settle(page);
     const labelsFit = await page.locator('.raster').evaluate(raster => {
       const frame = raster.closest('.stage')!.getBoundingClientRect();
+      const body = raster.querySelector('canvas')!.getBoundingClientRect();
+      if (body.width < frame.width * .65 || body.height < 50) return false;
+      let right = frame.left;
       return [...raster.querySelectorAll('.pin')].every(pin => {
         const rect = pin.getBoundingClientRect();
-        return rect.left >= frame.left && rect.right <= frame.right && rect.bottom < frame.bottom - 35;
+        if (rect.left < right) return false;
+        right = rect.right;
+        return rect.right <= frame.right && rect.bottom < frame.bottom - 35;
       });
     });
     expect(labelsFit, String(width)).toBe(true);
@@ -63,4 +68,44 @@ test('breakpoints, long labels, focus and visible controls from 320px to full HD
   await button(page, '功能复位 Functional Reset').focus();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator(':focus')).toHaveCSS('outline-style', 'solid');
+});
+
+test('a door close-up never puts its open label behind the toolbar', async ({ page }, info) => {
+  await page.goto(demoUrl);
+  await expect(page.locator('.scene canvas[data-ready]')).toBeVisible();
+  await click(page, '两节四门');
+  await click(page, '2 门');
+  await click(page, '2 门特写');
+  for (const [width, height] of [[1200, 800], [1280, 720], [1366, 768], [1920, 1080],
+    [320, 740], [390, 844], [560, 780], [767, 880], [768, 900], [1024, 768]] as const) {
+    await page.setViewportSize({ width, height });
+    await settle(page);
+    const pin = page.locator('.scene .pin:visible');
+    await expect(pin).toHaveText(['2 门 · 开']);
+    const gap = await pin.evaluate(el => el.getBoundingClientRect().top -
+      document.querySelector('.tools')!.getBoundingClientRect().bottom);
+    expect(gap, 'label clearance at ' + width).toBeGreaterThanOrEqual(3);
+    if (width === 320 || width === 1200) await page.locator('.stage').screenshot({ path: info.outputPath('focused-' + width + '.png') });
+  }
+});
+
+test('narrow whole-bus open markers stay readable when rotating', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(demoUrl);
+  await expect(page.locator('.scene canvas[data-ready]')).toBeVisible();
+  await click(page, '两节四门');
+  for (let d = 1; d <= 4; d++) await click(page, d + ' 门');
+  for (const turn of ['全车', '向左旋转', '向左旋转', '恢复镜头', '向右旋转']) {
+    await click(page, turn);
+    await settle(page);
+    const boxes = await page.locator('.scene .pin:visible').evaluateAll(els => els.map(el =>
+      el.getBoundingClientRect().toJSON()));
+    if (turn !== '向左旋转') expect(boxes).toHaveLength(4);
+    for (const [i, pin] of boxes.entries()) {
+      for (const other of boxes.slice(i + 1)) {
+        expect(pin.right <= other.left || pin.left >= other.right || pin.bottom <= other.top || pin.top >= other.bottom,
+          'overlap after ' + turn).toBe(true);
+      }
+    }
+  }
 });

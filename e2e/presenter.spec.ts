@@ -85,3 +85,31 @@ test('audio rejection reports Blocked and mute toggling preserves the functional
   await expect(page.locator('.instruments b')).toHaveText(['ON', 'OFF', 'NONE', 'NONE']);
   await expect(page.locator('.lifecycle')).toHaveText('ACTIVE');
 });
+
+test('holding Enter across keyboard focus changes never resets, reverses, or retriggers a request', async ({ page }) => {
+  await page.goto(demoUrl);
+  await click(page, 'Order C');
+  await click(page, '轮椅 / Wheelchair');
+  await button(page, '轮椅 / Wheelchair 下车').focus();
+  const hold = async () => {
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  await hold();
+  await expect(page.locator('.action-row p')).toContainText('轮椅下车已激活');
+  await expect(button(page, '功能复位 Functional Reset')).toBeFocused();
+  await expect(page.locator('li').filter({ hasText: '激活' })).toHaveCount(1);
+  await expect(page.locator('li').filter({ hasText: '功能复位' })).toHaveCount(0);
+  await hold();
+  await expect(page.locator('.lifecycle')).toHaveText('SELECTED');
+  await expect(button(page, '轮椅 / Wheelchair 上车')).toBeFocused();
+  await expect(page.locator('li').filter({ hasText: '功能复位' })).toHaveCount(1);
+  await page.keyboard.press('Space');
+  await expect(page.locator('.action-row p')).toContainText('轮椅上车已激活');
+  await button(page, '2 门').focus();
+  await hold();
+  await expect(page.locator('li').filter({ hasText: 'DOOR_2' })).toHaveCount(1);
+  await expect(button(page, '2 门')).toHaveAttribute('aria-pressed', 'true');
+});

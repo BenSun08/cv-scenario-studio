@@ -9,8 +9,8 @@
   --cyan: #51cbff;
   --active: #133953;
   --amber: #ffc15c;
-  --gap: clamp(12px, 1.2vw, 22px);
-  --pad: clamp(15px, 1.35vw, 24px);
+  --gap: clamp(12px, min(1.2vw, 1.9vh), 22px);
+  --pad: clamp(15px, min(1.35vw, 2vh), 24px);
   --edge: clamp(16px, 2vw, 40px);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--text);
@@ -310,6 +310,9 @@ footer { gap: 8px; justify-content: center; min-height: 50px; padding: 10px var(
   .presenter { display: flex; }
   .technical { min-height: 370px; }
   .stage { min-height: clamp(330px, 65vw, 430px); }
+  /* The single-column flex item has only a minimum height. Its container
+     height can resolve to zero, so size the bitmap from available width. */
+  .raster { width: 93%; }
   .segment button { padding: 0 7px; gap: 3px; font-size: 12px; }
   .tools-right, .camera { gap: 3px; }
   .stage button { min-height: 30px; padding: 0 5px; }
@@ -324,6 +327,7 @@ footer { gap: 8px; justify-content: center; min-height: 50px; padding: 10px var(
   .instruments div:nth-child(3) { border-left: 0; }
   .brand span { max-width: 92px; }
 }
-.pin.compact { transform: translate(-50%, calc(-100% - 9px)); font-size: 10px; padding: 2px 4px; }
-.pin.compact:before { transform: translate(-2px, 6px); }
-.pin.compact:after { height: 8px; }
+.pin.compact { --stem: 9px; transform: translate(-50%, calc(-100% - var(--stem))); font-size: 10px; padding: 2px 4px; }
+.pin.compact.raised { --stem: 37px; }
+.pin.compact:before { transform: translate(-2px, calc(var(--stem) - 3px)); }
+.pin.compact:after { height: calc(var(--stem) - 1px); }
