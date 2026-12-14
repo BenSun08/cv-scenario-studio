@@ -108,6 +108,8 @@ h2 span, .models i, .doors span, summary svg:last-child { margin-left: auto; }
   border: 0;
   border-radius: 0;
 }
+.doors b { display: flex; align-items: baseline; gap: 6px; font-weight: 550; }
+.doors em { color: var(--secondary); font-size: 12px; font-weight: 400; font-style: normal; }
 .doors button + button { border-top: 1px solid var(--stroke); }
 .doors svg, .doors span { color: var(--secondary); }
 .doors span { font-size: 13px; }
@@ -157,9 +159,36 @@ h2 span, .models i, .doors span, summary svg:last-child { margin-left: auto; }
 .pin:after, .pin:before { content: ''; position: absolute; top: 100%; left: 50%; background: currentColor; width: 1px; height: 21px; }
 .pin:before { width: 5px; height: 5px; border-radius: 50%; transform: translate(-2px, 19px); }
 .pin[data-open=true] { color: var(--amber); border-color: currentColor; background: #312518; }
-.schematic { color: #d0e1f2; position: absolute; width: 88%; left: 6%; top: 51%; transform: translateY(-50%); }
-.schematic svg { width: 100%; }
-.schematic .pin { top: 5%; }
+.stage { container-type: size; }
+.raster {
+  position: absolute;
+  height: auto;
+  left: 50%;
+  top: 52%;
+  width: min(93%, calc((100cqh - 180px) * 3));
+  transform: translate(-50%, -50%);
+}
+.raster canvas { display: block; width: 100%; }
+.raster[data-view=top] { top: 47%; }
+.raster[data-view=top] .pin { transform: translate(-50%, 24px); }
+.raster[data-view=top] .pin:after { top: auto; bottom: 100%; }
+.raster[data-view=top] .pin:before { top: auto; bottom: 100%; transform: translate(-2px, -19px); }
+@container (max-width: 510px) {
+  .stage .tools .segment svg { display: none; }
+  .stage .tools .segment button { padding: 0 7px; }
+}
+@container (max-width: 365px) {
+  .stage .tools .segment button { font-size: 11px; padding: 0 3px; }
+  .stage .tools-right button { padding: 0 2px; }
+  .stage .tools-right { gap: 2px; }
+  .stage .pin { padding: 2px 3px; font-size: 10px; }
+}
+.orders { margin-bottom: 12px; }
+.orders button { flex: 1; padding: 0 3px; }
+.details ol { overflow-wrap: anywhere; }
+@media (min-width: 1200px) {
+  .details[open] { contain: size; min-height: 225px; overflow: auto; }
+}
 .instruments { display: grid; grid-template-columns: repeat(4,1fr); align-items: center; min-height: clamp(88px, 12vh, 136px); }
 .instruments div {
   position: relative;
