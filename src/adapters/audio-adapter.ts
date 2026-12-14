@@ -13,7 +13,11 @@ export function createAudioAdapter(): AudioAdapter {
   function stop() {
     const previous = current;
     current = undefined;
-    previous?.pause();
+    if (previous) {
+      previous.loop = false;
+      previous.muted = true;
+      previous.pause();
+    }
   }
   return {
     async play() {

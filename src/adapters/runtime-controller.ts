@@ -57,14 +57,27 @@ export function createRuntimeController(pkg: M1Package, { now, timer, audio }: D
   }
   function stop() {
     generation++;
-    audio.stop();
+    try {
+      audio.stop();
+    } catch {
+      availability = 'Blocked';
+      if (!disposed && !snapshot.muted) update({ audioAvailability: availability });
+    }
   }
   async function play() {
     if (snapshot.muted) return;
     const owner = ++generation;
+    // Initiate play inside the user gesture. Report even a synchronous failure
+    // after the state change has been published to all subscribers.
+    let attempt: Promise<PlayResult>;
+    try {
+      attempt = audio.play();
+    } catch {
+      attempt = Promise.resolve('Blocked');
+    }
     let result: PlayResult;
     try {
-      result = await audio.play();
+      result = await attempt;
     } catch {
       result = 'Blocked';
     }

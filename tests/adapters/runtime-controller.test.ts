@@ -5,7 +5,7 @@ import type { TimerAdapter } from '../../src/adapters/timer-adapter';
 import { deferred } from './deferred';
 import { pkg } from '../runtime/helpers';
 
-function setup() {
+function setup(stopFault = false) {
   let now = 100;
   let controller: RuntimeController;
   const pending = new Map<number, () => void>();
@@ -21,7 +21,10 @@ function setup() {
     cancelAll() { effects.push('cancel all'); pending.clear(); },
   };
   const play = vi.fn<AudioAdapter['play']>().mockResolvedValue('Available');
-  const audio: AudioAdapter = { play, stop: () => { effects.push('stop'); } };
+  const audio: AudioAdapter = { play, stop: () => {
+    effects.push('stop');
+    if (stopFault) throw new Error('cannot pause');
+  } };
   controller = createRuntimeController(pkg, { now: () => now, timer, audio });
   const dispatch = controller.dispatch;
   const activate = () => {
@@ -221,4 +224,27 @@ it('cancels playback before a replacement and preserves active output on UI reje
   dispatch({ type: 'SET_DOOR_STATE', doorId: 'DOOR_2', state: 'CLOSED' });
   expect(effects.at(-1)).toBe('set 3 1500 ON');
   expect(play).toHaveBeenCalledTimes(3);
+});
+
+it('keeps subscribers synchronized and disposes cleanly even if stop throws', async () => {
+  const { activate, dispatch, subscribe, getSnapshot, dispose } = setup(true);
+  const states: string[] = [];
+  subscribe(() => states.push(getSnapshot().state.lifecycle));
+  activate();
+  await Promise.resolve();
+  expect(() => dispatch({ type: 'RESET_DEMO' })).not.toThrow();
+  expect(states.at(-1)).toBe('READY');
+  expect(getSnapshot().audioAvailability).toBe('Blocked');
+  expect(() => dispose()).not.toThrow();
+});
+
+it('publishes each revision exactly once on synchronous play failure', async () => {
+  const { play, subscribe, activate, getSnapshot } = setup();
+  const revisions: number[] = [];
+  subscribe(() => revisions.push(getSnapshot().revision));
+  play.mockImplementationOnce(() => { throw new Error('blocked'); });
+  activate();
+  await Promise.resolve();
+  expect(revisions).toEqual([1, 2, 3]);
+  expect(getSnapshot().audioAvailability).toBe('Blocked');
 });
