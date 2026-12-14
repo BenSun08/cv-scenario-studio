@@ -19,6 +19,7 @@
   font-synthesis: none;
 }
 * { box-sizing: border-box; }
+[role=alert] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 body, h1, h2, h3, p, ol { margin: 0; }
 svg { flex: none; display: block; }
 button, summary {

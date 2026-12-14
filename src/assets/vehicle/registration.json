@@ -1,0 +1,476 @@
+[
+  {
+    "layoutId": "solo-2",
+    "sections": [
+      {
+        "start": 0,
+        "end": 11.4,
+        "wheels": [
+          2.85,
+          8.85
+        ],
+        "doors": [
+          {
+            "x": 1.14,
+            "number": 1,
+            "id": "DOOR_1"
+          },
+          {
+            "x": 6.55,
+            "number": 2,
+            "id": "DOOR_2"
+          }
+        ]
+      }
+    ],
+    "views": {
+      "side": {
+        "file": "solo-2-side.png",
+        "width": 1488,
+        "height": 960,
+        "cropHeight": 480,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.132258064516129,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.07419354838709677,
+              "right": 0.19032258064516128,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.5685483870967741,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.510483870967742,
+              "right": 0.6266129032258064,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          }
+        ]
+      },
+      "top": {
+        "file": "solo-2-top.png",
+        "width": 1488,
+        "height": 1056,
+        "cropHeight": 528,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.132258064516129,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.07419354838709677,
+              "right": 0.19032258064516128,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.5685483870967741,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.510483870967742,
+              "right": 0.6266129032258064,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "layoutId": "solo-3",
+    "sections": [
+      {
+        "start": 0,
+        "end": 12,
+        "wheels": [
+          2.85,
+          8.65
+        ],
+        "doors": [
+          {
+            "x": 1.14,
+            "number": 1,
+            "id": "DOOR_1"
+          },
+          {
+            "x": 6.1,
+            "number": 2,
+            "id": "DOOR_2"
+          },
+          {
+            "x": 10.65,
+            "number": 3,
+            "id": "DOOR_3"
+          }
+        ]
+      }
+    ],
+    "views": {
+      "side": {
+        "file": "solo-3-side.png",
+        "width": 1560,
+        "height": 960,
+        "cropHeight": 480,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.12615384615384614,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.07076923076923076,
+              "right": 0.18153846153846154,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.5076923076923077,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.4523076923076923,
+              "right": 0.563076923076923,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_3",
+            "anchorX": 0.8576923076923078,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.8023076923076923,
+              "right": 0.9130769230769231,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          }
+        ]
+      },
+      "top": {
+        "file": "solo-3-top.png",
+        "width": 1560,
+        "height": 1056,
+        "cropHeight": 528,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.12615384615384614,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.07076923076923076,
+              "right": 0.18153846153846154,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.5076923076923077,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.4523076923076923,
+              "right": 0.563076923076923,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_3",
+            "anchorX": 0.8576923076923078,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.8023076923076923,
+              "right": 0.9130769230769231,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "layoutId": "artic-3",
+    "sections": [
+      {
+        "start": 0,
+        "end": 9.5,
+        "wheels": [
+          2.85,
+          8.2
+        ],
+        "doors": [
+          {
+            "x": 1.14,
+            "number": 1,
+            "id": "DOOR_1"
+          },
+          {
+            "x": 6.4,
+            "number": 2,
+            "id": "DOOR_2"
+          }
+        ]
+      },
+      {
+        "start": 10.6,
+        "end": 18,
+        "wheels": [
+          15
+        ],
+        "doors": [
+          {
+            "x": 12.45,
+            "number": 3,
+            "id": "DOOR_3"
+          }
+        ]
+      }
+    ],
+    "views": {
+      "side": {
+        "file": "artic-3-side.png",
+        "width": 2280,
+        "height": 960,
+        "cropHeight": 480,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.0863157894736842,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.04842105263157894,
+              "right": 0.12421052631578947,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.3631578947368421,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.32526315789473687,
+              "right": 0.4010526315789474,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_3",
+            "anchorX": 0.6815789473684211,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.6436842105263157,
+              "right": 0.7194736842105263,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          }
+        ]
+      },
+      "top": {
+        "file": "artic-3-top.png",
+        "width": 2280,
+        "height": 1056,
+        "cropHeight": 528,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.0863157894736842,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.04842105263157894,
+              "right": 0.12421052631578947,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.3631578947368421,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.32526315789473687,
+              "right": 0.4010526315789474,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_3",
+            "anchorX": 0.6815789473684211,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.6436842105263157,
+              "right": 0.7194736842105263,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "layoutId": "artic-4",
+    "sections": [
+      {
+        "start": 0,
+        "end": 9.5,
+        "wheels": [
+          2.85,
+          8.2
+        ],
+        "doors": [
+          {
+            "x": 1.14,
+            "number": 1,
+            "id": "DOOR_1"
+          },
+          {
+            "x": 6.4,
+            "number": 2,
+            "id": "DOOR_2"
+          }
+        ]
+      },
+      {
+        "start": 10.6,
+        "end": 18,
+        "wheels": [
+          15
+        ],
+        "doors": [
+          {
+            "x": 12.45,
+            "number": 3,
+            "id": "DOOR_3"
+          },
+          {
+            "x": 16.9,
+            "number": 4,
+            "id": "DOOR_4"
+          }
+        ]
+      }
+    ],
+    "views": {
+      "side": {
+        "file": "artic-4-side.png",
+        "width": 2280,
+        "height": 960,
+        "cropHeight": 480,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.0863157894736842,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.04842105263157894,
+              "right": 0.12421052631578947,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.3631578947368421,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.32526315789473687,
+              "right": 0.4010526315789474,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_3",
+            "anchorX": 0.6815789473684211,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.6436842105263157,
+              "right": 0.7194736842105263,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_4",
+            "anchorX": 0.9157894736842105,
+            "anchorY": 0.08,
+            "mask": {
+              "left": 0.8778947368421053,
+              "right": 0.9536842105263157,
+              "top": 0.14,
+              "bottom": 0.96
+            }
+          }
+        ]
+      },
+      "top": {
+        "file": "artic-4-top.png",
+        "width": 2280,
+        "height": 1056,
+        "cropHeight": 528,
+        "doors": [
+          {
+            "id": "DOOR_1",
+            "anchorX": 0.0863157894736842,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.04842105263157894,
+              "right": 0.12421052631578947,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_2",
+            "anchorX": 0.3631578947368421,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.32526315789473687,
+              "right": 0.4010526315789474,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_3",
+            "anchorX": 0.6815789473684211,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.6436842105263157,
+              "right": 0.7194736842105263,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          },
+          {
+            "id": "DOOR_4",
+            "anchorX": 0.9157894736842105,
+            "anchorY": 0.91,
+            "mask": {
+              "left": 0.8778947368421053,
+              "right": 0.9536842105263157,
+              "top": 0.43,
+              "bottom": 0.96
+            }
+          }
+        ]
+      }
+    }
+  }
+]

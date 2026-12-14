@@ -4,6 +4,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -17,5 +18,5 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests/**/*.ts", "tests/**/*.tsx", "*.config.ts", "scripts/*.ts"]
+  "include": ["src", "tests/**/*.ts", "tests/**/*.tsx", "*.config.ts", "scripts/*.ts", "e2e/**/*.ts"]
 }
