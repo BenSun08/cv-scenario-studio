@@ -1,0 +1,4 @@
+# Packaging embeds these files byte for byte, including on Windows checkouts.
+/deliverables/m1/README.txt text eol=lf
+/deliverables/m1/REHEARSAL.md text eol=lf
+/docs/licenses/*.txt text eol=lf

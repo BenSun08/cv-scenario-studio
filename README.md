@@ -4,6 +4,12 @@ A Chinese-language demonstration of how a passenger request and the associated d
 
 The owner approved the visual baseline at `dd33461`. [ADR-002](docs/decisions/002-m1-vehicle-views.md) records its adoption for M1. The [task tracker](docs/superpowers/tasks/m1-tasks.md) and [review record](docs/qa/m1-feature-reviews.md) distinguish implementation, verification and outstanding work.
 
+## Download v0.1.0
+
+[Offline ZIP](https://github.com/BenSun08/cv-scenario-studio/releases/download/v0.1.0/CV-Scenario-Studio-M1.zip) · [SHA-256](https://github.com/BenSun08/cv-scenario-studio/releases/download/v0.1.0/CV-Scenario-Studio-M1.zip.sha256) · [Release notes](CHANGELOG.md)
+
+Use the named ZIP under Assets. The automatic source archives require a development build. The Windows target rehearsal and product owner decision remain pending. See the [verification record](docs/qa/m1-delivery-verification.md).
+
 ## Offline delivery
 
 After `npm run package:offline`, use `deliverables/CV-Scenario-Studio-M1.zip` and its external `.zip.sha256` file. In PowerShell, compare `Get-FileHash .\CV-Scenario-Studio-M1.zip -Algorithm SHA256` with the first field of the sidecar. Use **Extract All**, disconnect, and open the extracted `CV-Scenario-Studio.html` directly in Edge or Chrome. This step needs only the browser. The [bilingual guide](deliverables/m1/README.txt) and [blank Windows rehearsal form](deliverables/m1/REHEARSAL.md) are the other two entries. Save observations in a separate copy tied to the tested hash.

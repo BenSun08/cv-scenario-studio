@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-`codex/m1-integration` 集成 F00–F15。业务与测试代码 7c33d49，截图与文档 d57bda2，两位独立审查人复审通过。交付仅认 c6eb72c5…d850 和 `test-results/m1-final/verification.json` 中与最新集成提交匹配的干净验证。无阻断问题，F15-R1 的自定义同步计时器支持延后。下一步为 Windows 演练及产品负责人决定，均 PENDING。
+M1 首版 [v0.1.0](https://github.com/BenSun08/cv-scenario-studio/releases/tag/v0.1.0) 沿用已验证的 3d6eb05 集成产物。发布变更仅涉及仓库文档和打包输入的换行设置。用 `git rev-parse v0.1.0^{commit}` 定位发布提交，按[发布记录](../../../CHANGELOG.md)核对 ZIP。原始验证单对应 3d6eb05。Windows 演练及产品负责人决定均 PENDING。F15-R1 自定义同步计时器支持延后。
 
 恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](../../qa/m1-feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
 
