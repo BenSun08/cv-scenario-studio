@@ -1,9 +1,14 @@
 # Next Version Backlog
 
+## 已确认的新版产品范围
+
+已确认范围与验收条件见[新版 Customer Demo PRD](../product/customer-demo/PRD.md#按任务选读)。[A1 双语原型](../../prototype/customer-demo-a/README.md)用于评审，正式开发另行安排。设备与响应仍须依据具体订单确认。[ADR-001](../decisions/001-vehicle-layouts-and-market-controls.md)保留 M1 的范围和订单取证依据。
+
+## 仍待单独安排的事项
+
 以下为延后候选，均未启动。产品负责人作出 M1 决定后再确认优先级和权限。
 
-- 依据具体运营商和订单分别调研司机使能、乘客自助开门和婴儿车 ON/OFF。见 [ADR-001](../decisions/001-vehicle-layouts-and-market-controls.md)。保留 M1 婴儿车上下车语义。
-- 只有固定配置维护成本有实证时再讨论 Authoring、Excel/CSV、规则编排、多请求仲裁和持久化。
+- 工程师可视化配置端另立阶段。新版先定义[订单配置内容](../product/customer-demo/order.md)。Excel/CSV 导入、通用规则编排和持久化仍待维护成本等证据支持。
 - 按客户证据另立实车集成、CAN、账号、后端或云服务的安全和交付边界。
 - F15-R1 仅在确需接入可同步回调的自定义调度器时，再评估控制器命令重入与剩余音频操作的归属。M1 只使用浏览器异步定时器。登记和取消期间同步调用复位、静音、重新激活或销毁不在适配器契约内。
 - 跟踪 React Three Fiber 使用的 Three.Clock 弃用提示。验证升级后的镜头、回退和离线包，再决定是否升级依赖。当前不影响演示，故障注入产生的 WebGL 警告单独记录。
