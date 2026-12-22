@@ -2,3 +2,8 @@
 /deliverables/m1/README.txt text eol=lf
 /deliverables/m1/REHEARSAL.md text eol=lf
 /docs/licenses/*.txt text eol=lf
+
+# Keep offline previews byte-stable. The bundled Three.js shaders contain
+# upstream indentation and trailing spaces. Review edits in the sources.
+/deliverables/Customer-Demo-Prototype-A/Customer-Demo-A.html -text whitespace=-blank-at-eol,-space-before-tab
+/deliverables/Customer-Demo-Prototype-A1/Customer-Demo-A1.html -text whitespace=-blank-at-eol,-space-before-tab
