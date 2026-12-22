@@ -5,6 +5,9 @@ playwright-report/
 test-results/
 .DS_Store
 
+# Local conversation attachments may include confidential reference material.
+/.codex-attachments/
+
 # Python-generated files from document tooling.
 __pycache__/
 *.py[cod]
