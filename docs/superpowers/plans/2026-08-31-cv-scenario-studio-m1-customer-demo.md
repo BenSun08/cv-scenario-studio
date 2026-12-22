@@ -8,7 +8,7 @@
 
 **Architecture:** Explicit typed configuration feeds one pure reducer. A thin controller injects time and runs cancellable timer/audio effects. Pure projections supply React views; one embedded HTML is packaged and tested after extraction.
 
-**Tech Stack:** TypeScript, React, Three.js, React Three Fiber, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, parse5, Lightning CSS and embedded raster/audio assets. Use Node 24.14+ within major 24, npm 11 and the reviewed lockfile.
+**Tech Stack:** TypeScript, React, Three.js, React Three Fiber, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, parse5, Lightning CSS and embedded raster/audio assets. Prefer Node 24.14+ (24.x) with npm 11. For existing Node 20 environments, use 20.19+ (20.x) with npm 10 and the reviewed lockfile.
 
 **Spec:** [Normative English specification](../specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-12-15. [Chinese translation](../specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md). All `REQ-01`–`REQ-24` definitions belong to the spec; this plan maps them to work and evidence.
 

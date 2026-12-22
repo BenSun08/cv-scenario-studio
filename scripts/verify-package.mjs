@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import JSZip from 'jszip';
 import { archiveName, checksumFile, digest, entryName, inputs } from './package-offline.mjs';
 import { verifyResources } from './verify-resources.mjs';
@@ -81,7 +82,7 @@ export async function extractPackage(root = process.cwd()) {
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { directory, ...verified } = await extractPackage();
   await rm(directory, { recursive: true });
   console.log('Verified CRC, SHA-256, names, extracted bytes and embedded resources', verified);

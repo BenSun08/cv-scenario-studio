@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import JSZip from 'jszip';
 import { verifyResources } from './verify-resources.mjs';
 
@@ -33,4 +34,4 @@ export async function packageOffline(root = process.cwd()) {
   return { path, bytes: bytes.length, sha256: digest(bytes) };
 }
 
-if (import.meta.main) console.log(await packageOffline());
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) console.log(await packageOffline());
