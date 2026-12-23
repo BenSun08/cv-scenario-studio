@@ -22,6 +22,10 @@ For a walkthrough, preview **Standard stop request** under **Preset demonstratio
 
 原型以样例数据验证界面与交互。没有订单编辑器、通用规则引擎、跨会话保存或实车连接。正式版本、目标平台和真实订单仍需独立验证。
 
+### 已知限制与正式设计
+
+第九条流程首次出现差异和超时是预设的体验。另有两项已复现的判定错误。重试可能沿用上次请求，把差异改判为通过。另一扇门按原计划关闭也可能被误算为重复按键的新响应。详见[架构评审 R1、R3 与对照组](../../docs/qa/2026-12-24-studio-review.md#已复现的高优先级问题)。正式播放器按[步骤快照](../../docs/architecture/studio/runtime.md#ar-02-完整快照与重试)与[事件因果](../../docs/architecture/studio/runtime.md#ar-01-操作与因果)验收。
+
 ## 原型维护
 
 目录名沿用 `customer-demo-a`。这里的源文件生成 A1，原版 A 的 HTML 保留作对照。A1 复用 M1 的几何、图标和音频，场景与车辆响应由本目录的样例驱动。
