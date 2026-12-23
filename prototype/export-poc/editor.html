@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>订单工作台 · CV Scenario Studio</title>
+<!--style-->
+</head>
+<body>
+<header>
+  <svg width="29" height="32" viewBox="0 0 28 32" stroke="currentColor" stroke-width="2.2" fill="none" aria-hidden="true"><path d="M14 2 26 9v14l-12 7-12-7V9ZM2 9l12 7 12-7M14 16v14M8 6l12 7v7"/></svg>
+  <b>CV Scenario Studio</b><span>订单工作台</span>
+  <small>离线导出验证原型</small>
+  <button id="export" disabled>
+    <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 12v6h16v-6"/></svg>
+    导出独立 HTML
+  </button>
+</header>
+<main>
+  <aside>
+    <h1>配置订单</h1>
+    <div class="samples"><button id="solo">样例 A · 两门</button><button id="artic">样例 B · 四门</button></div>
+    <form autocomplete="off">
+      <fieldset><legend>车辆信息</legend>
+        <div class="pair">
+          <label>订单号<input id="order" maxlength="18" spellcheck="false"></label>
+          <label>默认语言<select id="language"><option value="en">English</option><option value="zh-CN">简体中文</option></select></label>
+        </div>
+        <label>车型<select id="layout"><option value="solo-2">12 m · 单节两门客车</option><option value="artic-4">18 m · 两节四门铰接客车</option></select></label>
+      </fieldset>
+      <fieldset><legend>乘客请求与车门</legend>
+        <label><input type="checkbox" id="multi">增加轮椅下车与多请求演示</label>
+        <label><input type="checkbox" id="service">乘客自助开门</label>
+        <div class="line">防夹传感器
+          <label><input type="checkbox" id="second">2 号门</label>
+          <label id="thirdRow"><input type="checkbox" id="third">3 号门</label>
+        </div>
+        <div class="line">
+          <label><input type="checkbox" id="auto">自动关门</label>
+          <label>延时<input type="number" id="delay" min="1" max="30">秒</label>
+        </div>
+        <small>仅配有防夹的自助门自动关闭。手动开门后需手动关闭。</small>
+      </fieldset>
+      <fieldset><legend>预设演示</legend>
+        <div class="line"><label><input type="checkbox" id="verify">验证 2 号门</label>
+        <label>预期<input type="number" id="expected" min="1" max="30">秒</label></div>
+        <small>普通下车为必选流程。预期独立填写，播放时核对全开至开始关门的时间。</small>
+      </fieldset>
+    </form>
+  </aside>
+  <section>
+    <div class="tools">
+      <h2>客户预览</h2>
+      <span id="state" role="status"></span>
+      <button id="expand" disabled>
+        <svg width="16" height="16" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>
+        放大预览
+      </button>
+    </div>
+    <div id="stage">
+      <iframe title="可操作的客户演示" allowfullscreen></iframe>
+      <p role="alert" hidden></p>
+    </div>
+    <div class="info"><strong id="filename"></strong><span id="size"></span><span id="summary"></span></div>
+    <div class="tip">
+      <b>试一试</b><span id="tip"></span>
+    </div>
+    <footer>仅使用合成数据。更改配置会重置预览，导出文件从初始状态启动。关闭页面后不保留草稿。</footer>
+  </section>
+</main>
+<!--template-->
+<!--editor-->
+</body>
+</html>
