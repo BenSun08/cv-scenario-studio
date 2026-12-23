@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Scenario Studio · 配置工作台交互评审</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#172f47;background:#edf2f7;--ink:#11293e;--blue:#145dcc;--pale:#eef5ff;--mut:#577088;--line:#dce5ed;--green:#047561;--amber:#a25100}
+body,h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit;accent-color:var(--blue)}button,select{background:white;border:1px solid #c6d4e2;padding:7px 12px;border-radius:7px;font-weight:550;cursor:pointer;min-width:0}
+button:disabled,select:disabled{opacity:.48;cursor:default}button:hover:not(:disabled),select:hover:not(:disabled){color:var(--blue);border-color:#5d98e9;background:#f4f9ff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #74b5fa;outline-offset:2px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}button.primary{background:#125dce;color:white;border-color:#125dce}button.primary:hover:not(:disabled){background:#084898;color:white}
+svg{width:17px;height:17px;flex:none;vertical-align:middle}
+.flex,header,nav,.seg,.line,.caption,.bar,.brief,.spread,.foot,.field{display:flex;gap:10px;align-items:center}.spread,.field,.bar,.foot{justify-content:space-between}
+header{background:#10293f;color:white;padding:10px 2.2vw;justify-content:space-between;gap:16px}
+.brand{font-weight:670;font-size:16px;letter-spacing:-.3px}.brand svg{width:24px;height:24px;color:#69d9ff}
+header small{color:#b5cde1}nav{gap:4px;padding:4px;background:#061b2c;border-radius:10px}
+nav button{color:#ccdeee;background:transparent;border:none;padding:7px 18px}
+nav button[aria-pressed=true]{color:#144f9e;background:white}
+.shell{padding:0 2.2vw;max-width:1690px;margin:auto}
+.brief{padding:12px 0;color:#355976;font-size:13px}.brief strong{color:var(--blue)}.brief span{margin-left:auto}.brief button{border:0;background:none;padding:3px 5px;font-size:13px}
+.paper{border-radius:12px;box-shadow:0 2px 6px #10365806;background:white;border:1px solid var(--line);min-width:0;overflow:hidden}
+.bar{padding:13px 18px;margin-bottom:14px;gap:14px}
+h1{font-size:19px}h2{font-size:16px}h3{font-size:14px}
+small,.sub,.foot{font-size:12.5px;color:var(--mut)}.sub{font-size:13px}
+code,.num{font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.25px}
+.pill{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-radius:6px;color:var(--blue);background:var(--pale);font-size:12px;padding:3px 8px;font-weight:600}
+.amber{color:var(--amber);background:#fff2da}.green{color:var(--green);background:#e2f7ef}.dim{background:#edf2f7;color:var(--mut)}
+.red{background:#ffecea;color:#ab392b}.caption{padding:14px 16px;border-bottom:1px solid var(--line);justify-content:space-between}
+.grid{display:grid;gap:14px;align-items:start;grid-template-columns:196px minmax(0,1fr) 315px}
+.stack{display:grid;gap:14px;min-width:0}
+.pad{padding:16px}.menu{padding:10px}
+.menu h3{margin:7px 9px 10px;color:#5c7189;font-size:13px}
+.menu button{width:100%;border:1px solid transparent;justify-content:flex-start;gap:9px;padding:10px;font-size:14px;font-weight:500;margin-bottom:2px}
+.menu button small{margin-left:auto;font-size:12px}.menu button.on,.seg .on,.active,.on{background:#eaf3ff;color:#114fbe;border-color:#b0d1fa}
+hr{height:1px;background:var(--line);border:none;margin:12px 0}
+.seg{gap:3px;background:#edf2f7;padding:3px;border-radius:8px}.seg button{border:1px solid transparent;background:transparent;font-size:13px;padding:5px 9px;flex:1;white-space:nowrap}
+.seg button.on{background:white;box-shadow:0 1px 4px #16385518;border-color:#cedded}
+.field{padding:10px 0;gap:6px;font-size:13.5px}.field select{min-width:100px;padding:6px 9px;font-weight:550}.field+.field{border-top:1px solid #eef2f6}
+.field small{display:block}.field label{font-weight:550}
+.note{background:#f3f7fb;color:#405c77;border-radius:8px;font-size:13px;padding:11px 13px;line-height:1.7}
+.notice{font-size:13px;padding:12px;border-radius:7px;line-height:1.65;margin-top:6px}.notice strong{display:block}
+.stage{background-color:#f1f6fb;background-image:linear-gradient(#6393c516 1px,transparent 1px),linear-gradient(90deg,#6393c516 1px,transparent 1px);background-size:22px 22px;padding:58px 13px 36px;position:relative}
+.crop{position:relative;max-width:930px;margin:auto;aspect-ratio:19/4}
+.sheet{overflow:hidden;position:absolute;inset:0}.sheet img{width:100%;display:block}
+.pin{position:absolute;top:-34px;left:var(--p);transform:translateX(-50%);padding:4px 8px;white-space:nowrap;font-size:13px;box-shadow:0 2px 4px #0a365516}
+.pin:after{content:"";position:absolute;top:100%;height:19px;width:1px;background:#6d90b3}
+.pin.chosen{background:#125dce;color:white;border-color:#125dce}
+.region{position:absolute;top:13%;height:84%;width:7.6%;left:var(--p);transform:translateX(-50%);padding:0;background:transparent;border:1px solid transparent;border-radius:3px}
+.region.chosen,.region:hover:not(:disabled){background:#61c2ff33;border:2px solid #38c7ff;box-shadow:0 0 0 3px #1679fb5e}
+.region.chosen:after{content:'';width:9px;height:9px;background:#0c66da;border:3px solid white;box-shadow:0 0 0 5px #1986ff54;border-radius:50%}
+.bottom{position:absolute;bottom:10px;left:15px;right:15px;color:#587289;font-size:12px}
+.smallstage{padding:45px 8px 20px}.smallstage .pin{font-size:12px;padding:3px 6px;top:-29px}
+.switch{width:36px;height:20px;background:#a5b6c6;appearance:none;border-radius:18px;position:relative;cursor:pointer;margin:0 2px}
+.switch:checked{background:#1463d5}.switch:after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:white}.switch:checked:after{left:19px}
+.link{color:var(--blue);background:none;border-color:transparent;padding:4px 5px;font-size:13px}
+.bar .flex{flex-wrap:wrap}
+.run{display:flex;align-items:center;gap:15px}.run>div{flex:1}
+.log{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:14px 0}
+.log>div{padding:9px 12px;background:#f0f5fb;border-radius:7px;flex:1}.log strong{display:block;font-size:15px;margin-top:3px}
+.log .target{background:#e4f0ff;color:#1354b8}
+.run .primary{white-space:nowrap}.statusline{margin-top:10px}
+.foot{padding:13px 3px;gap:15px}.foot b{color:#2b547a}
+.matrix{grid-template-columns:minmax(0,1fr) 317px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:13.5px}th{font-size:12px;color:var(--mut);background:#f6f9fc;font-weight:550}
+th,td{border-bottom:1px solid var(--line);padding:10px 9px;white-space:nowrap}td:first-child,th:first-child{padding-left:16px}
+td select{padding:6px 7px;min-width:80px;font-size:13px}td button{padding:5px 7px}.rowon{background:#eff6ff}.cellon{box-shadow:inset 0 0 0 2px #3881e7;background:#dfedff}
+.targetsel{border-color:#4184ee;color:#1258c2;background:#f1f8ff}.modified{background:#fff3d9;color:#8c4b05}
+.flow{grid-template-columns:221px minmax(0,1fr) 325px}
+.flowstep{border-left:2px solid #cadcf0;margin-left:13px;padding:0 0 16px 24px;position:relative}
+.flowstep:last-child{border-color:transparent;padding-bottom:0}
+.dot{position:absolute;top:0;left:-14px;display:grid;place-items:center;background:#e5f0ff;border:1px solid #bbd4f9;color:#1856ae;border-radius:50%;width:26px;height:26px;font-weight:650}
+.block{border:1px solid var(--line);border-radius:8px;padding:11px 14px}
+.block .field{padding:7px 0}
+.diffrow{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+dialog{border:1px solid var(--line);border-radius:14px;box-shadow:0 15px 70px #0c203e33;padding:0;width:min(520px,93vw);color:inherit}
+dialog::backdrop{background:#091e3666}
+.empty{text-align:center;color:var(--mut);padding:27px 8px}
+.right{margin-left:auto}.tray{padding:11px 16px}.wide{width:100%}
+@media(max-width:1150px){.grid{grid-template-columns:168px minmax(0,1fr) 280px;gap:10px}.matrix{grid-template-columns:minmax(0,1fr) 275px}.brand{font-size:14px}.pad{padding:12px}.log>div{padding:7px}.log strong{font-size:13px}.bar{padding:10px}.brief span{display:none}header small{display:none}nav button{padding:7px 12px}.menu{padding:6px}.scroll{overflow:auto}.run{flex-wrap:wrap}.field select{min-width:80px}}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.menu{display:flex;align-items:center;flex-wrap:wrap}.menu button{width:auto}.menu h3,.menu hr,.menu .note{display:none}.bar,.foot,header,.brief{flex-wrap:wrap}.shell{padding:0 12px}.bar .flex{gap:6px}.seg{max-width:100%}.log{flex-wrap:wrap}}
+@media(max-width:640px){header{justify-content:center}nav{width:100%;gap:1px}nav button{flex:1;padding:6px 3px;font-size:12px}.bar h1{font-size:17px}.brief{gap:4px}.caption,.spread{flex-wrap:wrap}.log{gap:4px}.log strong{font-size:12px}.foot small{display:none}.log>div{min-width:70px}.stage{padding-left:5px;padding-right:5px}.pin{font-size:12px}.bottom{font-size:10px}.bottom small{font-size:10px}.run{gap:4px}}
+@media(min-width:961px) and (max-height:850px){
+  header{padding-block:7px}.brief{padding-block:8px}.bar{padding-block:10px;margin-bottom:12px}.caption{padding-block:11px}.pad{padding-block:12px}.field{padding-block:8px}.notice{margin-top:0;padding-block:9px}.foot{padding-block:10px}.log{margin:11px 0}.stage:not(.smallstage){padding-block:52px 32px}.stage:not(.smallstage) .crop{max-width:750px}.flow .block{padding-block:9px}.flowstep{padding-bottom:12px}
+}
+@media(min-width:961px) and (max-width:1150px){.flow .menu button{gap:4px;font-size:13px;padding-inline:4px}.flow .menu button small{font-size:11px}}
+</style></head>
+<body>
+<header><div class="brand flex"><svg viewBox="0 0 28 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2 26 9v14l-12 7-12-7V9ZM2 9l12 7 12-7M14 16v14M8 6l12 7v7"/></svg>CV Scenario Studio</div>
+<nav id="modes" aria-label="对比工作台"></nav><small>工程师端　/　交互草图</small></header>
+<div class="shell"><div class="brief"><strong>试一试</strong>将 2 号门车外自助开门的关门延时从 5 秒改为 3 秒，车内保持 5 秒。<span>三套方案独立保留进度</span><button data-do="reset">↺ 重置本方案</button></div>
+<main id="app"></main></div><dialog id="pop"></dialog>
+<script>(function workbench(){
+ const $=s=>document.querySelector(s)
+ const paths={
+  bus:'M4 17V6q0-3 4-3h8q4 0 4 3v11q0 2-2 2H6q-2 0-2-2M4 12h16M8 7h8M7 16h1m8 0h1m-10 3v2m10-2v2',
+  arrow:'M4 12h16m-6-6 6 6-6 6', door:'M4 21h16M6 20V4h12v16M12 4v16M9 12v1m6-1v1',
+  check:'M4 12l5 5L20 6', diff:'M5 3v18M19 3v18M2 7h6m8 10h6M9 12h6m-3-3 3 3-3 3',
+  play:'M6 4l13 8-13 8z',back:'M4 10h10a6 6 0 0 1 0 12M4 10l5-5M4 10l5 5',
+  dot:'M12 3v4m0 10v4M3 12h4m10 0h4M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0',
+  box:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',
+  list:'M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10'
+ }
+ const ic=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`
+ const labels=['W1　车身选点','W2　参数矩阵','W3　场景流程']
+ const base=[{sensor:false,out:0,in:0},{sensor:true,out:5,in:5},{sensor:true,out:8,in:5},{sensor:false,out:0,in:0}]
+ const fresh=()=>({doors:base.map(x=>({...x})),expect:base.map(x=>({...x})),d:1,src:'out',undo:[],seen:{},filtered:false})
+ const states=labels.map(fresh)
+ let mode=0,s=states[0],d,k,r,ref,exp,invalid,changes,errors,idx
+ const door=i=>`${i+1} 号门`
+ const src=key=>key==='out'?'车外':'车内'
+ const desc=t=>t?`${t} 秒`:'手动'
+ const fmt=(key,x)=>key==='sensor'?x?'已配备':'未配备':desc(x)
+ const chip=(t,c='')=>`<span class="pill ${c}">${t}</span>`
+ const button=(act,txt,c='',off=false)=>`<button data-do="${act}" class="${c}" ${off?'disabled':''}>${txt}</button>`
+ const card=(title,more,content)=>`<section class="paper"><div class="caption"><h2>${title}</h2>${more||''}</div>${content}</section>`
+ const tag=()=>`${door(d)} · ${src(k)}自助开门`
+ const hide=()=>$('#pop').close()
+ function collect(){
+  d=s.d;k=s.src;r=s.doors[d];ref=base[d];exp=s.expect[d][k];idx=d+k
+  changes=[];errors=[]
+  s.doors.forEach((v,i)=>{
+   const add=(key,a,b,label)=>{if(a!==b)changes.push({i,key,label,a:fmt(key,a),b:fmt(key,b)})}
+   add('sensor',base[i].sensor,v.sensor,'防夹传感器')
+   for(const key of ['out','in']){
+    add(key,base[i][key],v[key],src(key)+'关门')
+    add(key,base[i][key],s.expect[i][key],src(key)+'演示预期')
+    if(!v.sensor&&v[key])errors.push({i,key,label:'自动关门缺少防夹'})
+    else if(v[key]!==s.expect[i][key])errors.push({i,key,label:'关门预期与配置不同'})
+   }
+  })
+  invalid=!r.sensor&&!!r[k]
+ }
+ function save(){
+  const {undo,...snapshot}=s
+  undo.push(structuredClone(snapshot))
+ }
+ function focus(i,key){s.d=+i;s.src=key||k;s.filtered=false}
+ function edit(i,key,val){
+  save(); i=+i
+  if(key==='sensor'){s.doors[i].sensor=val;delete s.seen[i+'in'];delete s.seen[i+'out'];s.d=i}
+  else{
+   if(key==='expect')s.expect[i][k]=+val
+   else{s.src=key;s.doors[i][key]=+val}
+   s.d=i;delete s.seen[i+s.src]
+  }
+  if(!s.doors.some((v,i)=>Object.keys(v).some(key=>base[i][key]!==v[key])))s.filtered=false
+ }
+ function pick(i,key,t,c=''){
+  const prompt=key==='expect'?'演示预期':src(key)+'关门延时'
+  return `<select data-edit="${i}:${key}" class="${c}" aria-label="${door(i)}${prompt}">${[0,1,2,3,4,5,6,8,10,15].map(x=>`<option value="${x}" ${x===t?'selected':''}>${desc(x)}</option>`).join('')}</select>`
+ }
+ function sensor(i){
+  return `<input class="switch" type="checkbox" data-edit="${i}:sensor" aria-label="${door(i)}防夹传感器" ${s.doors[i].sensor?'checked':''}>`
+ }
+ function sw(){
+  return `<div class="seg">${['out','in'].map(key=>button('sel:'+d+':'+key,src(key)+'按钮',key===k?'on':'')).join('')}</div>`
+ }
+ function vehicle(small=false){
+  return `<div class="stage ${small?'smallstage':''}"><div class="crop"><div class="sheet"><img alt="18 米四门铰接车侧视图" src="assets/artic-4-side.png"></div>${[1.14,6.4,12.45,16.9].map((x,i)=>{
+   const p=(x+.5)/19*100
+   return `<button class="pin ${d===i?'chosen':''}" style="--p:${p}%" data-do="sel:${i}">${door(i)}</button><button class="region ${d===i?'chosen':''}" aria-label="选中${door(i)}门体" style="--p:${p}%" data-do="sel:${i}"></button>`
+  }).join('')}</div>${small?'':'<div class="bottom spread"><span>← 车头　　点击车门选择配置对象</span><small>18 m · 两节四门</small></div>'}</div>`
+ }
+ function guard(){
+  if(!r.sensor&&(r.in||r.out))return `<div class="notice red">未配防夹，${['out','in'].filter(key=>r[key]).map(src).join('、')}自动关门不可用。请核实设备或改用手动关门。</div>`
+  return ''
+ }
+ const orderStrip=()=>`<div class="paper bar"><div class="flex"><h1>配置工作台</h1>${chip('草稿','dim')}<code>CV-2501</code><small>复制自 CV-2408　·　18 m 四门</small></div><div class="flex">${button('undo',ic('back')+'撤销','',!s.undo.length)}${button('diff',ic('diff')+'变更 '+changes.length)}${button('issues',ic('list')+'待核对 '+errors.length,errors.length?'modified':'')}</div></div>`
+ function runBox(){
+  const ran=s.seen[idx],pass=r[k]===exp
+  const text=invalid?'当前配置无法试演':ran?(pass?'演示结果与预期一致':'演示结果与预期有差异'):pass?'等待试演':'当前 '+desc(r[k])+'，预期 '+desc(exp)+'，请核对'
+  return `<div class="notice ${invalid?'red':!pass?'amber':ran?'green':'dim'}" role="status"><strong>${text}</strong>${ran?`规则结果 ${desc(r[k])}　·　工程师预期 ${desc(exp)}`:invalid?'未配防夹的车门仅允许手动关门。':'试演从门全开时开始，无其他保持条件。'}</div>
+  <div class="field"><label>演示预期<small>独立于关门规则</small></label>${pick(d,'expect',exp)}</div>
+  ${button('run',ic('play')+(ran?'再次试演':'试演此步骤'),'primary wide',invalid)}`
+ }
+ function trial(){
+  return card('演示检查',chip(door(d)+' · '+src(k)),`<div class="pad">${runBox()}</div>`)
+ }
+ function sourcePanel(){
+  return `<div class="pad">${sw()}<div class="field"><label>防夹传感器<small>本门内外共用</small></label>${sensor(d)}</div>
+  <div class="field"><label>关门延时<small>参考单为 ${desc(ref[k])}</small></label>${pick(d,k,r[k],r[k]!==ref[k]?'targetsel':'')}</div>
+  ${guard()}<div class="note">${src(k==='out'?'in':'out')}按钮仍按「${desc(r[k==='out'?'in':'out'])}」设置。司机手动开门后需手动关闭。</div></div>`
+ }
+ function mapView(){
+  const menu=`<section class="paper menu"><h3>车辆与设备</h3>${s.doors.map((v,i)=>button('sel:'+i,ic('door')+door(i)+'<small>'+ (changes.some(c=>c.i===i)?'已改':v.sensor?'防夹':'手动')+'</small>',i===d?'on':'')).join('')}<hr><h3>关联按钮</h3>${['out','in'].map(key=>button('sel:'+d+':'+key,ic('dot')+src(key)+'自助<small>'+desc(r[key])+'</small>',key===k?'on':'')).join('')}</section>`
+  const path=card('动作预览',chip('规则示意','dim'),`<div class="pad"><div class="sub">电源与自助开门使能均已开启</div><div class="log"><div><small>01　触发</small><strong>按${src(k)}按钮</strong></div>${ic('arrow')}<div><small>02　响应</small><strong>${door(d)}全开</strong></div>${ic('arrow')}<div class="target"><small>03　关门</small><strong>${invalid?'配置冲突':r[k]?r[k]+' 秒后关闭':'等待手动'}</strong></div></div><div class="spread"><small>车内外延时分别配置，防夹设备共用。</small>${button('diff','查看变更 →','link')}</div></div>`)
+  return `<div class="grid">${menu}<div class="stack">${card('车身定位',chip('侧视图'),vehicle())}${path}</div><div class="stack">${card(door(d)+' · 关门规则',r[k]===ref[k]?chip('沿用','dim'):chip('已修改','amber'),sourcePanel())}${trial()}</div></div>`
+ }
+ function matrix(){
+  const rows=s.doors.map((v,i)=>{
+   if(s.filtered&&!changes.some(c=>c.i===i))return ''
+   return `<tr class="${i===d?'rowon':''}"><td>${button('sel:'+i,door(i),i===d?'on':'link')}</td><td>${sensor(i)}</td>${['out','in'].map(key=>`<td class="${i===d&&key===k?'cellon':''}">${pick(i,key,v[key],v[key]!==base[i][key]?'modified':'')} ${v[key]!==base[i][key]?'<small>原 '+desc(base[i][key])+'</small>':''}</td>`).join('')}<td>${button('sel:'+i+':out','车外',d===i&&k==='out'?'on':'')} ${button('sel:'+i+':in','车内',d===i&&k==='in'?'on':'')}</td></tr>`
+  }).join('')
+  return `<div class="grid matrix"><div class="stack">${card('逐门参数对比',`<label class="flex sub"><input type="checkbox" data-filter ${s.filtered?'checked':''}>仅显示有变更的门</label>`,`<div class="scroll"><table><thead><tr><th>门号</th><th>防夹</th><th>车外延时</th><th>车内延时</th><th>选择试演对象</th></tr></thead><tbody>${rows}</tbody></table></div>${rows?'':'<div class="empty">还没有变更。取消筛选可查看全部车门。</div>'}<div class="tray sub">延时从门全开且无保持条件时起算。手动开门始终手动关闭。${guard()}</div>`)}</div><div class="stack">${card(tag(),'',vehicle(true))}${trial()}</div></div>`
+ }
+
+ function flow(){
+  const menu=`<section class="paper menu"><h3>自助开门场景</h3>${s.doors.map((v,i)=>['out','in'].map(key=>button('sel:'+i+':'+key,ic('play')+door(i)+' · '+src(key)+'<small>'+desc(v[key])+'</small>',i===d&&key===k?'on':'')).join('')).join('')}</section>`
+  const step=(n,title,content)=>`<div class="flowstep"><div class="dot">${n}</div><div class="block"><h3>${title}</h3>${content}</div></div>`
+  const steps=step(1,'触发按钮',`<div class="field">按下 ${door(d)} ${sw()}</div>`)+step(2,'核对开门条件','<p class="sub">电源 ON、自助开门已使能、车门已关闭</p>')+step(3,door(d)+' 开启',`<div class="field">防夹传感器（内外共用）${sensor(d)}</div>`)+step(4,'全开后关闭',`<div class="field"><label>关门延时<small>参考单为 ${desc(ref[k])}</small></label>${pick(d,k,r[k])}</div>${guard()}`)
+  return `<div class="grid flow">${menu}${card(tag(),chip('编辑车辆规则'),'<div class="pad">'+steps+'</div>')}<div class="stack">${card('关联车门',chip(door(d)),vehicle(true))}${trial()}</div></div>`
+ }
+ function modal(type){
+  const issue=type==='issues',items=issue?errors:changes
+  $('#pop').innerHTML=`<div class="caption"><h2>${issue?'待核对项':'与原订单 CV-2408 的差异'}</h2>${button('close','关闭')}</div><div class="pad">${items.map(c=>`<div class="diffrow"><div><b>${door(c.i)} · ${issue?src(c.key):c.label}</b><p class="sub">${issue?c.label:c.a+' → '+c.b}</p></div>${button('jump:'+c.i+':'+(c.key==='sensor'?'out':c.key),'定位 →','link')}</div>`).join('')||'<div class="empty">'+(issue?'本例未发现防夹或关门时间冲突。':'尚未修改参考单中的规则和预期。')+'</div>'}<p class="note">规则与演示预期分开记录。修改延时不会自动覆盖工程师填写的预期。</p></div>`
+  $('#pop').showModal()
+ }
+ function render(){
+  collect()
+  $('#modes').innerHTML=labels.map((label,i)=>`<button data-do="mode:${i}" aria-pressed="${mode===i}">${ic(['dot','box','list'][i])}${label}</button>`).join('')
+  $('#app').innerHTML=orderStrip()+[mapView,matrix,flow][mode]()+`<div class="foot"><span><b>${['W1 · 在车身选门，右侧改属性','W2 · 横向对比各门，直接改单元格','W3 · 沿动作顺序，逐段配置'][mode]}</b>　${['适合按实装位置核对按钮。','适合复用订单后核对参数差异。','适合梳理一个按钮触发的完整响应。'][mode]}</span><small>合成数据 · 仅模拟本步 · 不保存或导出</small></div>`
+ }
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-do]')
+  if(!a)return
+  const [cmd,x,y]=a.dataset.do.split(':')
+  if(cmd==='mode'){
+   mode=+x;s=states[mode];window.brainstorm?.choice('W'+(mode+1))
+  }else if(cmd==='reset')s=states[mode]=fresh()
+  else if(cmd==='close')return hide()
+  else if(cmd==='diff'||cmd==='issues')return modal(cmd)
+  else if(cmd==='jump'||cmd==='sel'){hide();focus(x,y)}
+  else if(cmd==='undo'&&s.undo.length)Object.assign(s,s.undo.pop())
+  else if(cmd==='run')s.seen[idx]=true
+  render()
+ })
+ document.addEventListener('change',e=>{
+  const el=e.target
+  if(el.hasAttribute('data-filter'))s.filtered=el.checked
+  else if(el.dataset.edit){
+   const [i,key]=el.dataset.edit.split(':')
+   edit(i,key,key==='sensor'?el.checked:el.value)
+  }else return
+  render()
+  if(el.dataset.edit)document.querySelector(`[data-edit="${el.dataset.edit}"]`)?.focus({preventScroll:true})
+ })
+ render()
+})()</script></body></html>

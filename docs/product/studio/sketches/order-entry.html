@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CV Scenario Studio · 订单配置交互对比</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#192f48;background:#eff3f8;--ac:#115ccc;--line:#dce4ef;--mut:#5e7187;--ok:#057560}
+body,h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit;background:white;min-width:0;border:1px solid #ccd6e4;border-radius:7px;padding:8px 13px}
+button,select{cursor:pointer}button{font-weight:550}button:hover:not(:disabled),.on,.pick{background:#edf5ff;border-color:#4986df;color:#134fba}button:disabled{cursor:default;opacity:.42}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #76aef3;outline-offset:1px}
+header,.bar,.row,.strip,nav,.actions,.title,.steps{display:flex;gap:12px;align-items:center}
+header{padding:11px 3vw;color:white;background:#112840}header strong{font-size:17px;letter-spacing:-.3px}header svg{color:#6ed5fb}header span{font-size:13px;color:#bdd3e7}
+nav{margin:auto;gap:4px;background:#051a30;padding:4px;border-radius:10px}
+nav button{border:none;background:none;color:#c3d5e9;padding:7px 20px}
+nav button.on{background:#fff;color:#114988}
+header>button{background:none;border-color:#49637c;color:#e3ecfa;font-size:13px}
+main,.strip{max-width:1420px;margin:auto;padding:0 3vw}
+.strip{font-size:13px;color:#4d6481;padding-top:18px;padding-bottom:8px}
+.strip b{color:#1260bf}small,.muted{font-size:13px;color:var(--mut)}
+h1{font-size:25px;letter-spacing:-.5px}h2{font-size:18px}h3{font-size:15px}
+.bar{justify-content:space-between;margin:15px 0 20px}
+.card{background:white;border-radius:13px;border:1px solid var(--line);overflow:hidden;box-shadow:0 3px 7px #19395d05}
+.split{display:grid;grid-template-columns:1.38fr 1fr;gap:20px;align-items:start}
+.inside{padding:22px}
+.between{justify-content:space-between}
+input,select{width:100%;font-weight:450}
+label{display:grid;gap:6px;color:#40536c;font-weight:550;font-size:13px}
+label input,label select{font-size:14px;color:#152c47}
+.primary{background:var(--ac);color:white;border-color:var(--ac);padding:9px 19px}
+.primary:hover:not(:disabled){background:#104aa7;color:white}
+.tag{font-size:12px;background:#e4f6f0;color:var(--ok);padding:3px 8px;border-radius:5px;font-weight:600}
+.warn{background:#fff2db;color:#954c03}
+.search{display:flex;gap:10px;padding:18px}
+.search select{width:132px}
+.item{width:100%;text-align:left;display:flex;gap:14px;align-items:center;border-radius:0;border:0;border-top:1px solid var(--line);padding:20px 18px;position:relative}
+.item>div:nth-child(2){flex:1}.item b,.code{letter-spacing:.2px;font-family:ui-monospace,Consolas,monospace;font-size:15px}.item small{display:block;font-weight:400}
+.item.on{box-shadow:inset 4px 0 0 var(--ac);border-color:#c9dbff}
+.bus{background:#eef4fa;position:relative;height:142px;display:grid;place-items:center;background-image:linear-gradient(#b3c8e024 1px,transparent 1px),linear-gradient(90deg,#b3c8e024 1px,transparent 1px);background-size:21px 21px}
+.crop{overflow:hidden;width:min(92%,465px);aspect-ratio:19/4}
+.solo .crop{width:min(68%,315px);aspect-ratio:12.4/4}
+.crop img{width:100%;display:block}
+.item .bus{width:112px;height:52px;border-radius:5px;background:white;border:1px solid #dfe8f4}
+.item .solo .crop{width:80%}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0}
+.details b{display:block}
+.foot{border-top:1px solid var(--line);background:#fbfcfe;padding:15px 22px}
+.actions{justify-content:flex-end;flex-wrap:wrap}
+.actions small{margin-right:auto}
+.info{border-radius:7px;background:#eff5fc;color:#385672;padding:12px 14px;font-size:13px}
+.actions button,.row button{white-space:nowrap}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.check{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:450;padding:10px 0}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--ac)}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.remark{font-size:13px;color:#526c87;margin:18px auto 30px}
+.remark b{color:#1b4d87}
+.conflict{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.conflict p{color:#586a82;font-size:13px;margin:3px 0 8px}
+.conflict select{font-size:13px}
+.steps{margin:12px auto 20px;justify-content:center;gap:0}
+.steps i{width:60px;height:1px;background:#bdcbdd;margin:0 15px}
+.steps span{font-size:14px;color:#65778c;white-space:nowrap}
+.steps b{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;border:1px solid #c2d0df;margin-right:7px}
+.steps .current{color:var(--ac);font-weight:bold}.steps .current b{background:#1164d5;color:white}
+.wizard{max-width:880px;margin:auto}.wizard .inside{padding:23px 30px}
+.wizard .item{padding:12px 18px}
+.wizard .bus:not(.item .bus){height:119px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+.summary .bus{border-radius:8px}
+.success{padding:30px;text-align:center}.success h2{font-size:22px;margin:12px 0}.success .bus{max-width:520px;margin:auto;border-radius:10px}
+@media(max-width:930px){.split{grid-template-columns:1fr 1fr;gap:12px}.item .bus{display:none}.inside{padding:15px}header span{display:none}nav button{padding:7px 11px}.form{gap:10px}.actions{gap:7px}.steps i{width:18px;margin:0 8px}}
+@media(max-width:750px){.split,.summary{grid-template-columns:1fr}header{flex-wrap:wrap;justify-content:space-between}nav{order:4;width:100%}nav button{flex:1}.steps i{margin:0 4px;width:10px}.steps span{font-size:12px}.item{padding:12px}h1{font-size:21px}.bar,.strip,.row{flex-wrap:wrap}.form{grid-template-columns:1fr}.wizard .inside{padding:15px}.item .bus{display:grid;width:78px}.title{gap:6px}.inside .actions{margin-top:10px}}
+</style></head><body>
+<header><svg width="25" height="28" viewBox="0 0 28 32" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 2 26 9v14l-12 7-12-7V9ZM2 9l12 7 12-7M14 16v14M8 6l12 7v7"/></svg>
+<strong>CV Scenario Studio</strong><span>工程师端</span>
+<nav><button id="ta" data-choice="A" onclick="mode('A')">A　订单库 + 差异检查</button><button id="tb" data-choice="B" onclick="mode('B')">B　分步新建</button></nav>
+<span>交互草图 · 合成订单</span><button onclick="reset()">重新体验</button></header>
+<div class="strip"><b>体验任务</b>参考 CV-2408 的四门车，新建一辆两门车。看看如何处理原单的后厢按钮和 3 号门演示。</div>
+<main id="root"></main>
+<script>
+const root=document.getElementById('root')
+const orders=[
+ {id:'CV-2408',four:true,delay:5,tags:'双扇门 · 轮椅下车 · 关门中防夹',lang:'英文',sensor:true},
+ {id:'CV-2386',four:false,delay:3,tags:'轮椅下车 · 延时关门',lang:'中文',sensor:true},
+ {id:'CV-2312',four:true,delay:0,tags:'后厢下车 · 手动关门',lang:'中文',sensor:false},
+ {id:'CV-2253',four:false,delay:0,tags:'普通下车 · 手动关门',lang:'英文',sensor:false}]
+const byId=id=>document.getElementById(id)
+const title=f=>f?'18 m · 两节四门':'12 m · 单节两门'
+const bus=f=>'<div class="bus '+(f?'':'solo')+'"><div class="crop"><img alt="'+title(f)+'" src="'+'assets/'+(f?'artic-4':'solo-2')+'-side.png"></div></div>'
+const opt=(v,t,c)=>'<option value="'+v+'" '+(v==c?'selected':'')+'>'+t+'</option>'
+const btn=(s,fn,main=false,disabled=false)=>'<button class="'+(main?'primary':'')+'" onclick="'+fn+'" '+(disabled?'disabled':'')+'>'+s+'</button>'
+const escapeText=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+function fresh(){return {step:0,selected:0,search:'',filter:'all',draft:null,fix1:'',fix2:''}}
+let states={A:fresh(),B:fresh()},m='A',s=states.A
+function mode(key){m=key;s=states[key];render()}
+function reset(){states[m]=s=fresh();render()}
+function step(n){s.step=n;render();scrollTo(0,0)}
+function pick(i){s.selected=i;render()}
+function newOrder(blank){
+ let source=blank?null:orders[s.selected]
+ s.draft={...(source||{four:false,lang:'英文',delay:0,sensor:false}),id:'CV-2501',source}
+ s.fix1=s.fix2=''
+ step(1)
+}
+function chooseLayout(four){s.draft.four=four;s.fix1=s.fix2='';render()}
+function update(k,v){s.draft[k]=v;render()}
+function filter(){
+ const a=byId('query').value.toLowerCase().trim(),f=byId('filter').value
+ s.search=a;s.filter=f
+ const valid=orders.map((o,i)=>(o.id+o.tags+title(o.four)).toLowerCase().includes(a)&&(f==='all'||f==Number(o.four))?i:-1).filter(i=>i>=0)
+ if(!valid.includes(s.selected))s.selected=valid[0]??-1
+ const pos=byId('query').selectionStart,active=document.activeElement.id
+ render();byId(active).focus()
+ if(active==='query')byId('query').setSelectionRange(pos,pos)
+}
+function library(){
+ const selected=orders[s.selected],a=m==='A'
+ const list=orders.map((o,i)=>{
+  if(!(o.id+o.tags+title(o.four)).toLowerCase().includes(s.search)||(s.filter!=='all'&&s.filter!=Number(o.four)))return ''
+  return '<button class="item '+(i===s.selected?'on':'')+'" onclick="pick('+i+')">'+bus(o.four)+'<div><b>'+o.id+'</b>　'+title(o.four)+'<small>'+o.tags+'</small></div><span class="tag">'+(i===s.selected?'已选中':'可复用')+'</span></button>'
+ }).join('')
+ const rows='<div class="search"><input id="query" aria-label="搜索订单" placeholder="搜索订单号、车型或功能" value="'+escapeText(s.search)+'" oninput="filter()"><select id="filter" aria-label="筛选车型" onchange="filter()">'+opt('all','所有车型',s.filter)+opt(1,'四门车',s.filter)+opt(0,'两门车',s.filter)+'</select></div>'+(list||'<div class="inside muted">没有匹配的订单，请清除搜索或从零新建。</div>')
+ const start=btn('从零新建','newOrder(true)')
+ if(!a)return '<div class="card"><div class="inside row between"><h2>以哪份订单为起点？</h2>'+start+'</div>'+rows+'<div class="foot actions"><small>新订单独立保存，原单保持不变。</small>'+btn('下一步 · 车辆配置','newOrder(false)',true,!selected)+'</div></div>'
+ return '<div class="bar"><div><h1>订单库</h1><p class="muted">查找相似订单，复制后修改。原单始终保留。</p></div>'+start+'</div><div class="split"><div class="card">'+rows+'</div><div class="card">'+(selected?bus(selected.four)+'<div class="inside"><div class="row between"><h2>'+selected.id+'</h2><span class="tag">参考单 · 只读</span></div><div class="details">'+detail('车型',title(selected.four))+detail('默认语言',selected.lang)+detail('2 号门防夹',selected.sensor?'已配备':'未配备')+detail('自助开门后',delayText(selected.delay))+'</div><p class="info">沿用车辆配置和演示步骤。新订单需重新核对预期，历史验证结果不复制。</p></div><div class="foot actions">'+btn('基于此单新建 →','newOrder(false)',true)+'</div>':'<div class="inside">请选择一份参考单</div>')+'</div></div>'
+}
+const detail=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
+const delayText=t=>t?t+' 秒后自动关门':'手动关门'
+function validID(){
+ const id=s.draft.id
+ return /^[A-Za-z0-9_-]{1,18}$/.test(id)&&!orders.some(o=>o.id===id.toUpperCase())
+}
+function form(){
+ const d=s.draft
+ return '<div class="inside"><div class="row between"><h2>车辆配置</h2><span class="tag">'+(d.source?'源订单 '+d.source.id:'全新订单')+'</span></div><hr><div class="form">'+
+ '<label>新订单号<input id="number" maxlength="18" value="'+escapeText(d.id)+'" oninput="changeID(this)"></label>'+
+ '<label>目标车型<select id="model" onchange="chooseLayout(this.value===\'4\')">'+opt(4,title(true),d.four?4:2)+opt(2,title(false),d.four?4:2)+'</select></label>'+
+ '<label>客户默认语言<select onchange="update(\'lang\',this.value)">'+opt('英文','英文',d.lang)+opt('中文','中文',d.lang)+'</select></label>'+
+ '<label>2 号门自助开门后<select onchange="update(\'delay\',Number(this.value))">'+[0,3,5,8].map(t=>opt(t,delayText(t),d.delay)).join('')+'</select></label></div>'+
+ '<label class="check"><input type="checkbox" onchange="update(\'sensor\',this.checked)" '+(d.sensor?'checked':'')+'>2 号门配有防夹传感器</label>'+
+ (validID()?'':'<p class="info warn">请填写唯一的订单号，使用字母、数字、短横线或下划线。</p>')+
+ (d.delay&&!d.sensor?'<p class="info warn">自动关门需配备防夹。请勾选传感器或改为手动关门。</p>':'')+'</div>'
+}
+function changeID(el){
+ const pos=el.selectionStart
+ s.draft.id=el.value;render();byId('number').focus();byId('number').setSelectionRange(pos,pos)
+}
+function missing(){return s.draft.source?.four&&!s.draft.four}
+function unresolved(){return missing()?Number(!s.fix1)+Number(!s.fix2):0}
+function review(){
+ const d=s.draft,o=d.source
+ let changed=[]
+ if(o){
+   if(o.four!==d.four)changed.push(title(o.four)+' → '+title(d.four))
+   if(o.lang!==d.lang)changed.push(o.lang+' → '+d.lang)
+   if(o.sensor!==d.sensor)changed.push('2 号门防夹'+(d.sensor?'已添加':'已移除'))
+   if(o.delay!==d.delay)changed.push(delayText(o.delay)+' → '+delayText(d.delay))
+ }
+ const n=unresolved()
+ let summary=o?changed.join('<br>')||'已复制配置，尚未调整车辆参数。':'从空白配置建立，无旧单引用。'
+ return '<div class="inside"><div class="row between"><h2>'+(o?'变更与影响':'配置检查')+'</h2><span class="tag '+(n?'warn':'')+'">'+(n?n+' 项待处理':'引用检查通过')+'</span></div><p class="muted" style="margin-top:9px">'+summary+'</p>'+
+ (missing()?conflict(1,'后厢普通下车','新车没有后厢。','移除后厢场景','改为前厢普通下车')+
+ conflict(2,'3 号门开门演示','新车没有 3 号门，不能沿用原步骤。','移除此流程','改为 2 号门并复核预期'):
+ '<hr><p class="info">'+(o&&!o.four&&d.four?'新增的 3、4 号门需要另行配置，未沿用其他门的规则。':o?'将目标车型切换为两门车，检查无法沿用的按钮与演示。':'未导入其他订单的按钮与演示，可在草稿中继续配置。')+'</p>')+
+ '<p class="muted" style="margin-top:14px">本页只确认草稿。最终交付前仍要核对设备、双语文案和演示预期。</p></div>'
+}
+function conflict(i,name,reason,remove,remap){
+ const k='fix'+i
+ return '<div class="conflict"><h3>'+name+'</h3><p>'+reason+'</p><select id="'+k+'" aria-label="'+name+'" onchange="s[this.id]=this.value;render()">'+opt('','选择处理方式…',s[k])+opt(remove,remove,s[k])+opt(remap,remap,s[k])+'</select></div>'
+}
+function body(){
+ const d=s.draft,a=m==='A'
+ if(!s.step)return library()
+ if(s.step===3)return '<div class="card success">'+bus(d.four)+'<h2>新单草稿 · '+escapeText(d.id)+'</h2><p>'+title(d.four)+'　/　'+d.lang+'　/　'+delayText(d.delay)+'</p><p class="muted">'+(missing()?s.fix1+'　·　'+s.fix2:'无待处理引用')+'</p><br><p class="info">草图体验到此结束。原单未修改，未写入文件。</p><br>'+btn('返回调整','step('+(a?1:2)+')')+'　'+btn('重新体验','reset()',true)+'</div>'
+ const invalid=!validID()||!!d.delay&&!d.sensor
+ if(a)return '<div class="bar"><div class="title">'+btn('← 订单库','step(0)')+'<h1>新订单</h1></div>'+btn('确认草稿','step(3)',true,invalid||unresolved())+'</div><div class="split"><div class="card">'+bus(d.four)+form()+'</div><div class="card">'+review()+'</div></div>'
+ const first=s.step===1
+ return '<div class="card">'+(first?bus(d.four)+form():review())+'<div class="foot actions">'+btn('上一步','step('+(s.step-1)+')')+btn(first?'下一步 · 检查影响':'确认草稿','step('+(s.step+1)+')',true,invalid||!first&&unresolved())+'</div></div>'
+}
+function render(){
+ const a=m==='A'
+ for(const k of ['A','B']){const el=byId('t'+k.toLowerCase());el.classList.toggle('on',k===m);el.setAttribute('aria-pressed',k===m)}
+ root.className=a?'':'wizard'
+ root.innerHTML=(a?'':'<div class="steps">'+['选择来源','配置车辆','检查影响','确认草稿'].map((name,i)=>'<span class="'+(s.step===i?'current':'')+'"><b>'+(s.step>i?'✓':i+1)+'</b>'+name+'</span>').join('<i></i>')+'</div>')+body()+
+ '<p class="remark"><b>'+m+' · '+(a?'改动即时可见':'逐步检查')+'</b>　'+(a?'适合熟悉订单的工程师，可随时切换目标车型并查看受影响项。':'适合初次配置，每一步只处理一类决定，需返回上一步修改车型。')+' 切换方案会保留各自进度。</p>'
+}
+render()
+</script></body></html>

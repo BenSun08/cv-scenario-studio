@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Scenario Studio · 演示流程编排与验证 · 三种配置方式</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#172f47;background:#edf2f7;--ink:#11293e;--blue:#145dcc;--pale:#eef5ff;--mut:#577088;--line:#dce5ed;--green:#047561;--amber:#a25100}
+body,h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit;accent-color:var(--blue)}button,select{background:white;border:1px solid #c6d4e2;padding:7px 12px;border-radius:7px;font-weight:550;cursor:pointer;min-width:0}
+button:disabled,select:disabled{opacity:.48;cursor:default}button:hover:not(:disabled),select:hover:not(:disabled){color:var(--blue);border-color:#5d98e9;background:#f4f9ff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #74b5fa;outline-offset:2px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}button.primary{background:#125dce;color:white;border-color:#125dce}button.primary:hover:not(:disabled){background:#084898;color:white}
+svg{width:17px;height:17px;flex:none;vertical-align:middle}
+.flex,header,nav,.seg,.line,.caption,.bar,.brief,.spread,.foot,.field{display:flex;gap:10px;align-items:center}.spread,.field,.bar,.foot{justify-content:space-between}
+header{background:#10293f;color:white;padding:10px 2.2vw;justify-content:space-between;gap:16px}
+.brand{font-weight:670;font-size:16px;letter-spacing:-.3px}.brand svg{width:24px;height:24px;color:#69d9ff}
+header small{color:#b5cde1}nav{gap:4px;padding:4px;background:#061b2c;border-radius:10px}
+nav button{color:#ccdeee;background:transparent;border:none;padding:7px 18px}
+nav button[aria-pressed=true]{color:#144f9e;background:white}
+.shell{padding:0 2.2vw;max-width:1690px;margin:auto}
+.brief{padding:12px 0;color:#355976;font-size:13px}.brief strong{color:var(--blue)}.brief span{margin-left:auto}.brief button{border:0;background:none;padding:3px 5px;font-size:13px}
+.paper{border-radius:12px;box-shadow:0 2px 6px #10365806;background:white;border:1px solid var(--line);min-width:0;overflow:hidden}
+.bar{padding:13px 18px;margin-bottom:14px;gap:14px}
+h1{font-size:19px}h2{font-size:16px}h3{font-size:14px}
+small,.sub,.foot{font-size:12.5px;color:var(--mut)}.sub{font-size:13px}
+code,.num{font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.25px}
+.pill{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-radius:6px;color:var(--blue);background:var(--pale);font-size:12px;padding:3px 8px;font-weight:600}
+.amber{color:var(--amber);background:#fff2da}.green{color:var(--green);background:#e2f7ef}.dim{background:#edf2f7;color:var(--mut)}
+
+header{padding-block:6px}.brief{padding:8px 0}.bar{padding:9px 15px;margin-bottom:12px}button,select{font-size:13px;padding:7px 10px}nav button{font-size:14px;padding:7px 16px}.bar select{font-size:14px;min-width:205px}.bar h1{margin-right:7px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(335px,29vw,455px);gap:14px;align-items:start}.stack{display:grid;min-width:0;gap:11px}
+.initial,.title,.listfoot,.actions,.tape,.steps,.stats,.signals,.manual{display:flex;align-items:center;gap:9px}.initial{padding:10px 15px}.initial select{padding-block:4px}.initial small{margin-left:auto}.title{justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);min-height:51px}.title .flex{gap:6px}.title button{padding:5px 9px}.plain{background:transparent;color:#0b5ab8;border:0;padding:4px 6px}.accent{background:#eaf3ff;border-color:#bdd6f5;color:#145cc6}
+.listrow{width:100%;display:grid;grid-template-columns:44px 78px 1.1fr 1.18fr 82px;gap:8px;align-items:center;padding:13px 16px;text-align:left;border:0;border-bottom:1px solid #e5edf6;border-radius:0;font-size:13.5px;font-weight:460}
+.listrow code{color:#58708d;font-size:13px}.listrow small{display:block;font-size:12px;margin-top:3px}.listrow .pill{justify-self:end}.listrow .expr{color:#405872;font-size:13px}.listrow.picked{box-shadow:inset 3px 0 #1464d8;background:#edf5ff;color:#104fa3}.listrow.picked code{color:#1059bc}.labels{color:#5b7188;font-size:12px;background:#f5f8fc;padding-block:8px}.labels span:last-child{text-align:right}.listfoot{padding:8px 12px;font-size:12px;color:#60748c}.listfoot span{margin-left:auto}.rows{position:relative;max-height:413px;overflow:auto}
+.inspect,.tips{padding:10px 16px 16px}.inspect h3,.tips h3{margin:11px 0 4px;padding-top:11px;border-top:1px solid var(--line);color:#345d84}.field{padding:6px 0;font-size:13.5px}.field>span{white-space:nowrap}.field select{width:64%;max-width:255px}.numfield{display:flex;align-items:center;border:1px solid #c6d4e2;background:#fff;border-radius:7px;width:125px;gap:6px;font-size:13px;justify-content:space-between;padding-right:10px;color:var(--mut)}input[type=number]{width:80px;min-width:0;padding:6px 10px;border:none;background:transparent;color:#112941;font-weight:600}
+.help,.hint,.unrun,.result{font-size:13px;line-height:1.65;border-radius:8px;padding:10px 12px;margin-top:10px;background:#f2f6fa;color:#51697e}.hint{margin:12px 14px}.unrun{background:#eaf3ff;color:#2e5a85}.unrun svg{margin-right:3px}.tips{line-height:1.85;color:#435d75}
+.panel{padding:13px 16px}.panel small{display:block;margin-top:9px}.steps,.stats,.tape{flex-wrap:wrap;margin-top:10px}.stats{font-size:12.5px;gap:13px}.steps{gap:5px}.stats b{font-size:14px}.steps button{font-size:12px;padding:5px 8px;border-color:transparent}.steps button.selected{outline:1.5px solid #2e80d7}
+.pass,.good{color:#066952}.pass:not(span){background:#e7f8f0}.fail,.timeout,.bad,.red{color:#b6372c}.fail:not(span),.timeout:not(span),.red{background:#fff0eb}.missing{color:#99590a}.missing:not(span){background:#fff6df}.skip{color:#63778b}.comparison{display:grid;grid-template-columns:1fr 1fr 14px;gap:7px;margin-top:7px;font-size:12px;color:#36506a}.comparison span:nth-child(-n+2){color:#5b7187;font-weight:650}
+.chart{padding:12px 11px;overflow-x:auto}.track{display:grid;grid-template-columns:148px minmax(255px,1fr) 55px;gap:12px;font-size:12px;align-items:center;min-height:48px;border-bottom:1px solid #edf2f7}.track.sel{background:#eef5ff}.track code{font-size:12px;text-align:right;padding-right:5px;color:#426487}.ruler{min-height:28px;color:#687c92}.rail{height:100%;position:relative;min-height:26px;background:linear-gradient(to right,#dbe7f3 1px,transparent 1px) 0 0 / var(--grid) 100%}.ruler .rail span{position:absolute;transform:translateX(-50%);background:white;padding-inline:3px}.axis{border:0;justify-content:flex-start;padding:5px 6px;font-size:12px;text-align:left;background:transparent}
+.band,.pin{position:absolute;top:50%;transform:translateY(-50%);border-radius:5px;font-size:11px;text-align:center;white-space:nowrap;overflow:hidden}.interval{height:4px;background:#97bde6}.observe{height:25px;background:#dfeefd;color:#1658ab;border:1px dashed #6397cf;line-height:23px;padding-left:6px}.pin{transform:translate(-50%,-50%);width:27px;height:27px;border-radius:50%;border:none;background:#255885;color:white;font:600 12px monospace;z-index:1;cursor:grab;touch-action:none}.pin.current{background:#1366d4;box-shadow:0 0 0 4px #8ebdf459}.pin.moving,.pin.timeout{width:52px;border-radius:7px}.pin.timeout{background:#b63824}.light,.motion{height:24px;line-height:24px;color:#006e58;background:#c9f2e4}.motion{color:#62489d;background:#ebe3ff}.signal{color:#43617f}.signal .rail{overflow:hidden}
+.cab{background:radial-gradient(ellipse at center,#24496a,#10293f);padding:12px 18px;color:white}.cab code{font-size:13px}.cab .spread{font-size:13px}.bus{background:var(--img) center top / 100% 200%;aspect-ratio:19/4;max-width:620px;margin:6px auto;position:relative}.bus .door{position:absolute;left:32.526%;width:7.58%;height:100%;box-shadow:inset 0 0 0 2px #8cd7ff;border-radius:6px}.bus .door.open{background:var(--img) 35.194% bottom / 1319.26% 200%}.signals{justify-content:center}.signals span{font-size:12px;background:#1c3953;color:#bdd1e4;border:1px solid #3a566e;border-radius:6px;padding:4px 12px}.signals span.lit{color:#7bfede;background:#00473e;border-color:#168269}.recbody{padding:14px 15px 2px}.record{background:#b83231;color:#fff;border:0}.actions{margin:10px 0;flex-wrap:wrap;gap:6px}.actions button{flex:1;white-space:nowrap;padding:7px 5px}.tape{padding:8px 0;border-top:1px solid var(--line);gap:5px;max-height:100px;overflow:auto}.tape span{padding:5px 8px;font-size:12px;background:#eaf3ff;border-radius:4px}
+:root{--img:url("assets/artic-4-side.png")}.foot{margin:8px 0}
+@media(min-width:961px) and (max-height:850px){.brief{padding-block:5px}.bar{padding-block:6px;margin-bottom:8px}.stack{gap:8px}.initial{padding-block:7px}.title{padding-block:8px;min-height:43px}.listrow{padding-block:9px}.labels{padding-block:6px}.listfoot{padding-block:5px}.panel{padding:10px 14px}.stats,.steps{margin-top:6px}.inspect h3{margin-top:6px;padding-top:7px}.field{padding-block:4px}.help,.unrun,.result{padding-block:7px;margin-top:7px}.track{min-height:41px}.ruler{min-height:26px}.hint{margin-block:7px;padding-block:7px}.cab{padding-block:7px}.bus{max-width:540px}.recbody{padding-top:8px}.foot{margin-block:4px}.rows{max-height:345px}}
+@media(max-width:1180px){.shell{padding:0 12px}main{gap:10px}.listrow{grid-template-columns:30px 54px 1.1fr 1fr 71px;padding-inline:10px;gap:5px;font-size:13px}.listrow .expr{font-size:12px}.title{padding-inline:10px}.brief span,header small{display:none}.initial{padding-inline:9px;gap:5px}.track{grid-template-columns:133px minmax(235px,1fr) 48px}.actions button{font-size:12px}.foot{flex-wrap:wrap}.field select{font-size:12px}.bar{gap:6px}.inspect{padding-inline:11px}}
+@media(max-width:960px){main{display:flex;flex-direction:column}main>*{width:100%}header,.bar,.bar .flex,.title,.spread,.initial,.recbody .flex{flex-wrap:wrap;gap:6px}header{justify-content:center}.brief strong{white-space:nowrap}.chart{overflow:auto}.listrow{grid-template-columns:26px 48px 1fr 1fr 67px}.bar{padding:9px}.initial small,.foot small{display:none}.title button{padding:5px 7px}.title .flex{flex-wrap:wrap}}
+@media(max-width:620px){nav button{padding:7px 6px;font-size:12px}nav svg{display:none}.shell{padding:0 8px}.bar h1{font-size:15px}.bar select{min-width:120px;max-width:174px;font-size:12px}.labels{display:none}.listrow{grid-template-columns:23px 44px 1fr 66px;padding-block:9px}.listrow .expr{grid-column:3/5}.listrow .pill{grid-row:1;grid-column:4}.listrow small{font-size:11px}.listfoot span{display:none}.track{min-width:510px}.initial{font-size:12px}.initial select{font-size:12px}.signals span{padding:3px}.recbody .flex{gap:4px}.recbody .flex button{padding:5px 7px}.brief{font-size:12px}.panel{padding:10px}.title .flex button{font-size:12px}.foot{font-size:11px}}
+
+.pin{padding:0}.ruler .rail{overflow:visible}.pin.timeout{color:white;cursor:pointer}.pin[data-pin]{touch-action:none}
+@media(max-width:680px){.actions{display:grid;grid-template-columns:1fr 1fr}.actions button{white-space:normal}.recbody .flex button{font-size:12px}}
+@media(min-width:961px) and (max-height:850px){.track{min-height:39px}.ruler{min-height:26px}.foot{margin:2px 0}.initial{padding-block:5px}}
+</style></head><body><header><div class="brand flex"><svg viewBox="0 0 28 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2 26 9v14l-12 7-12-7V9ZM2 9l12 7 12-7M14 16v14M8 6l12 7v7"/></svg>CV Scenario Studio</div><nav aria-label="编排方式对比"></nav><small>工程师端　 /　 交互草图</small></header><div class="shell" id="app"></div><dialog id="pop"></dialog><script>(()=>{
+ const paths={"logo":"M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10M7 9.5 17 4.5","bus":"M5 17h14M4 16V5q0-3 8-3t8 3v11q0 2-2 2H6q-2 0-2-2ZM4 11h16M4 6h16M7 14h1m8 0h1M6 18v3m12-3v3M2 7v4m20-4v4","door":"M3 21V4q0-2 2-2h14q2 0 2 2v17ZM12 2v19M6.5 6v7m11-7v7","open":"M2 21V3h20v18ZM6 3v18M18 3v18M8 12h8m-6-2-2 2 2 2m4-4 2 2-2 2","reset":"M3 4v6h6M3 10a9 9 0 1 1 1 7","focus":"M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M8 12h8m-4-4v8","top":"M3 9l9-6 9 6-9 6-9-6Zm0 5 9 6 9-6","side":"M2 5h20v13H2zM2 11h20M7 5v13M17 5v13","minus":"M5 12h14","plus":"M5 12h14M12 5v14","mouse":"M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v4","orbit":"M7 7C-3 9-1 17 12 17s15-8 5-10M8 13l4 4-4 4M12 3v8","gauge":"M3 18a10 10 0 1 1 18 0ZM12 14l5-6M5 12h1m6-7v2m6 5h1M11 15a1 1 0 1 1 2 0","person":"M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM5 21v-4a7 7 0 0 1 14 0v4Z","chair":"M9 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm1 4 1 6h6l3 6 2-1M11 10h5m-9 1a6 6 0 1 0 8 6","stroller":"M2 3h3l3 11h10l3-6H7M12 8V2a8 6 0 0 1 8 6M6 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm10 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z","priority":"M5 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM3 21v-5a5 5 0 0 1 10 0v5M18 4l1.5 3 3 .5-2.3 2.3.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.3-2.3 3-.5Z","sound":"M3 9h4l5-4v14l-5-4H3ZM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14","muted":"M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6","alert":"M5 17h14l-1-3V9a6 6 0 0 0-12 0v5ZM10 20q2 3 4 0M12 2v1","stop":"M8 2h8l6 6v8l-6 6H8l-6-6V8ZM8 12h8","code":"M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16","chevron":"M6 9l6 6 6-6","up":"M12 20V4m-6 6 6-6 6 6","down":"M12 4v16m-6-6 6 6 6-6","right":"M9 6l6 6-6 6","left":"M15 6l-6 6 6 6","info":"M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Zm9 4v-5m0-3v.1","check":"M4 12l5 5 11-11","bell":"M18.3 9a6.3 6.3 0 0 0-12.6 0c0 6-2.6 6-2.6 8h17.8c0-2-2.6-2-2.6-8M10 20q2 2.6 4 0M12 1v1","cane":"M14 4a1.8 1.8 0 1 1-3.6 0A1.8 1.8 0 1 1 14 4ZM5 12l3-4 3-1.2 3.2 5 3.6-.3M11 7l-2.1 6.1 4.1 2.6 1 5M9 13l-1.6 4L4 21m12-8q0-2 1.7-2t1.6 2v8","expand":"M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5","compact":"M3 8h5V3m8 0v5h5M3 16h5v5m13-5h-5v5","grid":"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z","pin":"M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 0 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"}
+ const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`
+const btn=(a,label,cls='',disabled=false)=>`<button type="button" data-act="${a}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
+const tag=(s,c='')=>`<span class="pill ${c}">${s}</span>`
+const $=s=>document.querySelector(s)
+const actions={press:'按普通下车键',close:'关闭 2 号门',block:'触发 2 号门防夹',release:'解除 2 号门防夹',open:'开启 2 号门'}
+const effects={lit:'铃铛与 STOP 亮，蜂鸣 1 声',none:'无新增响应',closing:'车门开始关闭',reopen:'中断关闭并重开',on:'防夹输入生效',off:'防夹输入解除',opening:'车门开始开启',held:'防夹阻止关门'}
+const states={open:'2 号门全开',closing:'2 号门关闭中',shut:'2 号门已关',opening:'2 号门开启中',dark:'两盏灯都灭'}
+const modes={delay:'固定间隔',wait:'等待指定状态',after:'状态满足后延时'}
+const tick=v=>Math.round(v*10),sec=t=>(t/10).toFixed(1),id=i=>String(i+1).padStart(2,'0')
+const fresh=(action,delay=0,expect='',mode='delay',state='open')=>({action,mode,state,delay,limit:40,expect,duration:13,tolerance:1,observe:10})
+const sample=()=>({name:'下车请求与关门防夹',initial:'open',rows:[fresh('press',0,'lit'),fresh('press',8,'none'),fresh('close',12,'closing'),fresh('block',5,'reopen','after','closing'),fresh('release',0,'off','wait','open')]})
+const choices=(k,opts,v,dis=false)=>`<select data-key="${k}" ${dis?'disabled':''}>${Object.entries(opts).map(([n,l])=>`<option value="${n}" ${n===v?'selected':''}>${l}</option>`).join('')}</select>`
+const num=(k,v,min=0,max=30)=>`<div class="numfield"><input aria-label="${k}" type="number" data-key="${k}" min="${min}" max="${max}" step="0.1" value="${sec(v)}"><span>秒</span></div>`
+const title=(name,side='')=>`<div class="title"><h2>${name}</h2>${side}</div>`
+const row=(txt,v)=>`<label class="field"><span>${txt}</span>${v}</label>`
+const expectation=r=>r.expect?(effects[r.expect]+(r.expect==='lit'?' · '+sec(r.duration)+' s':r.expect==='none'?' · 观察 '+sec(r.observe)+' s':'')):'待填写预期'
+const timing=r=>r.mode==='delay'?'间隔 '+sec(r.delay)+' s':states[r.state]+(r.mode==='after'?' 后 '+sec(r.delay)+' s':'')
+let flows=[sample()],fi=0,view=0,index=1,verified=false,history=[],preview,rec=null,lastRec=0,focusTime=null,drag=null,msg='',showDiff=false
+const flow=()=>flows[fi],items=()=>flow().rows
+function simulate(f,until=0){
+ let time=0,door=f.initial,moveEnd=0,block=false,litEnd=0
+ const res=[],events=[],windows=[],motion=[]
+ function advance(){
+  time++
+  if(time===moveEnd)door=door==='closing'?'shut':'open'
+ }
+ function move(phase){
+  if(motion.at(-1)?.end>time)motion.at(-1).end=time
+  door=phase;moveEnd=time+20;motion.push({phase,start:time,end:moveEnd})
+ }
+ const ok=s=>s==='dark'?time>=litEnd:door===s
+ let halted=false
+ for(const r of f.rows){
+  if(halted){res.push({status:'skip',text:'前一步超时，未执行',t:null});continue}
+  const start=time
+  if(r.mode==='delay'){while(time-start<r.delay)advance()}
+  else{
+   let since=null
+   while(time-start<=r.limit){
+    if(ok(r.state)){since??=time;if(time-since>=(r.mode==='after'?r.delay:0))break}
+    else since=null
+    if(time-start===r.limit){halted=true;break}
+    advance()
+   }
+   if(halted){res.push({status:'timeout',text:'等待 '+sec(r.limit)+' s 后超时，未执行',t:time,wait:start});continue}
+  }
+  let effect='none'
+  if(r.action==='press'&&time>=litEnd){effect='lit';litEnd=time+13;windows.push([time,litEnd])}
+  if(r.action==='close'&&door==='open'){if(block)effect='held';else{move('closing');effect='closing'}}
+  if(r.action==='open'&&['shut','closing'].includes(door)){move('opening');effect='opening'}
+  if(r.action==='block'&&!block){block=true;effect='on';if(door==='closing'){move('opening');effect='reopen'}}
+  if(r.action==='release'&&block){block=false;effect='off'}
+  events.push({t:time,effect})
+  const checks=[]
+  if(r.expect){
+   checks.push([effects[r.expect],effects[effect],r.expect===effect])
+   if(r.expect==='lit')checks.push([sec(r.duration)+' ± '+sec(r.tolerance)+' s',effect==='lit'?'1.3 s':'未点亮',effect==='lit'&&Math.abs(r.duration-13)<=r.tolerance])
+   if(r.expect==='none')checks.push(['观察 '+sec(r.observe)+' s',effect==='none'?'无新增触发':'按下即触发',effect==='none'])
+  }
+  const status=!r.expect?'missing':checks.every(x=>x[2])?'pass':'fail'
+  res.push({status,checks,effect,text:effects[effect]+(effect==='lit'?' · 1.3 s':''),t:time,wait:start})
+ }
+ while(time<until)advance()
+ return {time,door,block,light:litEnd>time,res,events,windows,motion}
+}
+function initEdit(){
+ history.push(structuredClone({flows,fi,index}));if(history.length>70)history.shift()
+ verified=false;showDiff=false;msg=''
+}
+function set(k,v){
+ initEdit()
+ if(k==='initial')flow().initial=v
+ else{
+ const r=items()[index];r[k]=v
+ if(k==='action')r.expect=''
+ }
+}
+const statusName={pass:'符合预期',fail:'有差异',timeout:'等待超时',missing:'缺预期',skip:'未执行'}
+function badge(i){
+ const r=items()[i],s=preview.res[i].status
+ if(!verified)return r.expect?tag('待验证','dim'):tag('缺预期','amber')
+ return tag(statusName[s],s==='pass'?'green':s==='fail'||s==='timeout'?'red':s==='missing'?'amber':'dim')
+}
+const timeAt=i=>preview.res[i].t===null||preview.res[i].status==='timeout'?'—':sec(preview.res[i].t)+'s'
+function list(){
+ return `<section class="paper">${title('流程步骤',`<div class="flex">${btn('move:-1',icon('up')+'上移','',!index)}${btn('move:1',icon('down')+'下移','',index===items().length-1)}${btn('add','＋ 添加步骤','accent')}</div>`)}
+ <div class="listrow labels"><span>序号</span><span>执行时刻</span><span>操作与自动时机</span><span>预期响应</span><span>验证</span></div>
+ <div class="rows">${items().map((r,i)=>showDiff&&preview.res[i].status==='pass'?'':btn('pick:'+i,`<code>${id(i)}</code><b>${timeAt(i)}</b><div><b>${actions[r.action]}</b><small>${timing(r)}</small></div><span class="expr">${expectation(r)}</span>${badge(i)}`,'listrow '+(index===i?'picked':''))).join('')}</div>
+ <div class="listfoot">${btn('copy','复制此步','plain')}${btn('delete','删除此步','plain',items().length===1)}<span>间隔从上一步操作算起</span></div></section>`
+}
+function timeline(){
+ const {res,windows,motion}=preview
+ const max=Math.max(50,...res.map((p,i)=>(p.t||0)+(items()[i].expect==='none'?items()[i].observe:0)+5),...motion.map(m=>m.end+2),...windows.map(m=>m[1]+2))
+ const end=Math.ceil(max/10)*10,at=t=>100*t/end+'%'
+ const scale=end>100?Math.ceil(end/90)*10:10
+ const band=(a,b,cls,text)=>`<span class="band ${cls}" style="left:${at(a)};width:${at(b-a)}" title="${text}">${text}</span>`
+ const ticks=Array.from({length:Math.floor(end/scale)+1},(_,i)=>`<span style="left:${at(i*scale)}">${i*scale/10}s</span>`).join('')
+ let track=items().map((r,i)=>{
+ const p=res[i],t=p.t
+ return `<div class="track ${index===i?'sel':''}">${btn('pick:'+i,id(i)+' '+actions[r.action],'axis')}<div class="rail" data-i="${i}">${t===null?'':band(p.wait,t,'interval','')+(r.expect==='none'&&p.status!=='timeout'?band(t,t+r.observe,'observe','观察'):'')+`<button class="pin ${index===i?'current':''} ${p.status==='timeout'?'timeout':''}" data-pin="${i}" data-act="pick:${i}" style="left:${at(t)}" title="${timing(r)}">${p.status==='timeout'?'超时':r.mode==='delay'?id(i):'◆'}</button>`}</div><code>${timeAt(i)}</code></div>`
+ }).join('')
+ return `<section class="paper">${title('演示时间轴',tag('单位 · 秒','dim'))}
+ <div class="chart" style="--grid:${at(scale)}" data-end="${end}"><div class="track ruler"><span>预演时刻</span><div class="rail">${ticks}</div></div>${track}
+ <div class="track signal"><span>铃铛 ＋ STOP</span><div class="rail">${windows.map(([a,b])=>band(a,b,'light','亮 1.3 s')).join('')}</div></div>
+ <div class="track signal"><span>2 号门运动</span><div class="rail">${motion.map(m=>band(m.start,m.end,'motion',m.phase==='opening'?'开门':'关门')).join('')}</div></div></div>
+ <div class="hint">拖动数字可调整间隔。◆ 由车辆状态决定，点选后在右侧编辑。下方两轨显示模拟响应。</div></section>`
+}
+function booth(){
+ const s=rec?simulate(rec,rec.clock):simulate({...flow(),rows:items().slice(0,index+1)})
+ const n=rec?rec.rows.length:0
+ return `<section class="paper">${title('实操录制',rec?tag('● 录制中　'+n+' 步','red'):tag('将新建独立草稿','dim'))}
+ <div class="cab"><div class="spread"><b>${rec?'录制时间':'所选步骤快照'}　${sec(s.time)} s</b><span>${states[s.door]}</span></div>
+ <div class="bus"><div class="door ${s.door==='open'?'open':''}"></div></div>
+ <div class="signals"><span class="${s.light?'lit':''}">${icon('bell')} 铃铛 ${s.light?'亮':'灭'}</span><span class="${s.light?'lit':''}">STOP ${s.light?'亮':'灭'}</span><span>防夹 ${s.block?'ON':'OFF'}</span></div></div>
+ <div class="recbody">${!rec?`<div class="spread"><small>从当前流程的初始条件开始</small>${btn('start','● 开始录制','record')}</div>`:`<div class="spread"><b>推进演示时间</b><div class="flex">${[5,8,15,20].map(t=>btn('time:'+t,'+'+sec(t)+'s')).join('')}</div></div>`}
+ <div class="actions">${Object.entries(actions).map(([k,l])=>btn('act:'+k,l,k==='press'?'accent':'',!rec)).join('')}</div>
+ ${rec?`<div class="tape">${rec.rows.map((r,i)=>`<span>${sec(s.res[i].t)}s　${actions[r.action]}</span>`).join('')||'<small>先按下车键，再点＋0.8s，再按一次。</small>'}</div><div class="spread"><div>${btn('cancel','取消录制','plain')}${btn('pop','撤销操作','plain',!n)}</div>${btn('finish','生成步骤草稿 →','primary',!n)}</div>`:''}</div>
+ <div class="hint">手动推进演示时间，停下来思考不会增加间隔。只录操作和间隔，预期由工程师填写。</div></section>`
+}
+function inspector(){
+ if(rec)return `<aside class="paper">${title('录制提示',tag('独立预期'))}<div class="tips"><h3>① 操作虚拟车辆</h3>按普通下车键，确认铃铛和 STOP 同时亮起。<h3>② 记录重复按键</h3>推进 0.8 秒，再按一次。每次真实点击都记为一步。<h3>③ 生成草稿</h3>返回步骤列表，分别填写首次和重复按键的预期，再验证。原流程仍可从顶部找回。</div></aside>`
+ const r=items()[index],p=preview.res[index]
+ let when=row('执行方式',choices('mode',modes,r.mode))
+ if(r.mode!=='delay')when+=row('等待条件',choices('state',states,r.state))
+ if(r.mode!=='wait')when+=row(r.mode==='delay'?'自动间隔':'满足后延时',num('delay',r.delay))
+ if(r.mode!=='delay')when+=row('等待上限',num('limit',r.limit,0.1))
+ let expected=row('预期响应',choices('expect',{'':'请选择预期',...effects},r.expect))
+ if(r.expect==='lit')expected+=row('响应持续时间',num('duration',r.duration,0.1))+row('计时容差 ±',num('tolerance',r.tolerance,0,2))
+ if(r.expect==='none')expected+=row('观察时长',num('observe',r.observe,0.1))
+ return `<aside class="paper">${title('步骤 '+id(index)+'　'+timeAt(index),badge(index))}
+ <div class="inspect">${row('执行操作',choices('action',actions,r.action))}
+ <h3>自动执行时机</h3>${when}<h3>预期与判定</h3>${expected}
+ <div class="help">${r.expect==='none'?'这段时间内，原有灯光按时熄灭仍符合预期。只检查这次操作引起的新响应。':r.mode!=='delay'?'等待上限从上一步操作开始计算，超时不会补发动作。':'预期独立填写。修改操作会清空该步预期。'}</div>
+ ${verified?resultBox(p):`<div class="unrun">${icon('info')} ${r.expect?'点击「验证全流程」核对实际响应。':'尚未填写预期，此步无法判为通过。'}</div>`}
+ </div></aside>`
+}
+function resultBox(p){
+ return `<div class="result ${p.status}"><b>${statusName[p.status]}</b>${p.checks?.length?`<div class="comparison"><span>预期</span><span>实际</span><span></span>${p.checks.map(([e,a,pass])=>`<span>${e}</span><span>${a}</span><b class="${pass?'good':'bad'}">${pass?'✓':'×'}</b>`).join('')}</div>`:`<p>${p.text}</p>`}${p.status==='timeout'?'<small>调整等待条件或上限后可重新验证。</small>':''}</div>`
+}
+function summary(){
+ const count=s=>preview.res.filter(x=>x.status===s).length
+ const bad=preview.res.findIndex(p=>p.status!=='pass')
+ return `<section class="paper panel"><div class="spread"><h2>验证结果</h2>${verified&&bad>=0?btn('find','定位未通过步骤 →','plain'):tag(verified?'已验证':'尚未验证',verified?'green':'dim')}</div>
+ ${verified?`<div class="stats">${Object.entries(statusName).map(([s,l])=>`<span class="${s}">${l} <b>${count(s)}</b></span>`).join('')}</div><div class="steps">${preview.res.map((p,i)=>btn('pick:'+i,id(i)+' '+statusName[p.status],p.status+(i===index?' selected':''))).join('')}</div>`:'<small>验证时从初始条件重新执行，逐步比对预期。等待超时后停止，后续步骤标记为未执行。</small>'}</section>`
+}
+function render(){
+ preview=simulate(flow())
+ $('nav').innerHTML=['F1　步骤列表','F2　时间轴','F3　实操录制'].map((s,i)=>`<button data-act="view:${i}" aria-pressed="${view===i}" ${rec&&i!==2?'disabled':''}>${icon(['grid','code','mouse'][i])}${s}</button>`).join('')
+ $('#app').innerHTML=`<div class="brief"><strong>试一试</strong>${['先验证样例，再把第 02 步的自动间隔从 0.8 秒改到 1.5 秒。','拖动第 02 步到 1.5 秒，观察它是否越过第一次亮灯的结束时间。','开始录制 → 按普通下车键 → 推进 0.8 秒 → 再按一次 → 生成草稿。'][view]}<span>${msg}</span></div>
+ <div class="bar paper"><div class="flex"><h1>演示流程</h1>${choices('flow',Object.fromEntries(flows.map((f,i)=>[i,f.name])),String(fi),!!rec)}${tag(items().length+' 步','dim')}</div><div class="flex">${btn('undo','撤销','',!history.length||!!rec)}${btn('reset','恢复样例','',!!rec)}${btn('verify','▶ 验证全流程','primary',!!rec)}</div></div>
+ <main><div class="stack"><div class="paper initial"><b>初始条件</b>${tag('ON 已上电','dim')}${tag('防夹 OFF','dim')}${choices('initial',{open:'2 号门全开',shut:'2 号门已关'},flow().initial,!!rec)}<small>关门用时 2 秒</small></div>
+ ${[list,timeline,booth][view]()}${rec?'':summary()}</div>${inspector()}</main>
+ <div class="foot"><span>合成订单 CV-2501　·　工程师离线草图　·　不保存或导出</span><small>样例固定响应　亮灯 1.3 秒 · 重复按键不重新触发 · 蜂鸣用文字表示</small></div>`
+ if(view===0){const parent=$('.rows'),el=$('.rows .picked');if(el&&el.offsetTop+el.offsetHeight>parent.clientHeight)parent.scrollTop=el.offsetTop-80}
+}
+let pointerAction=false
+document.addEventListener('pointerdown',e=>{pointerAction=!!e.target.closest('[data-act]')},true)
+document.addEventListener('pointerup',()=>{if(pointerAction)setTimeout(()=>{pointerAction=false},0)})
+document.addEventListener('change',e=>{
+ const {key:k}=e.target.dataset;if(!k)return
+ const raw=e.target.value
+ if(k==='flow'){fi=+raw;index=0;verified=false;msg=''}
+ else if(e.target.type==='number'){
+  if(!e.target.checkValidity()||raw===''){msg='请输入有效的秒数，精度为 0.1 秒';render();return}
+  set(k,tick(+raw));preview=simulate(flow());if(pointerAction)return
+ }else set(k,raw)
+ render()
+})
+document.addEventListener('click',e=>{
+ pointerAction=false
+ const el=e.target.closest('[data-act]');if(!el)return
+ const [a,v]=el.dataset.act.split(':')
+ msg=''
+ if(a==='view'){view=+v;window.brainstorm?.choice('F'+(view+1))}
+ if(a==='pick')index=+v
+ if(a==='verify'){
+  preview=simulate(flow());verified=true
+  const i=preview.res.findIndex(x=>x.status!=='pass')
+  if(i>=0)index=i
+  msg=i>=0?'已定位首个未通过步骤':'全部步骤符合预期'
+ }
+ if(a==='find'){index=preview.res.findIndex(x=>x.status!=='pass');view=0}
+ if(a==='add'||a==='copy'){initEdit();const r=a==='copy'?structuredClone(items()[index]):fresh('press',10);items().splice(++index,0,r)}
+ if(a==='delete'){initEdit();items().splice(index,1);index=Math.min(index,items().length-1)}
+ if(a==='move'){initEdit();const r=items().splice(index,1)[0];index+=+v;items().splice(index,0,r)}
+ if(a==='undo'&&history.length){const prev=history.pop();flows=prev.flows;fi=prev.fi;index=prev.index;verified=false}
+ if(a==='reset'){initEdit();flows[0]=sample();fi=0;index=1}
+ if(a==='start'){rec={name:'录制草稿 '+flows.length,initial:flow().initial,rows:[],clock:0};lastRec=0}
+ if(a==='act'){rec.rows.push(fresh(v,rec.clock-lastRec));lastRec=rec.clock}
+ if(a==='time'){rec.clock+=+v}
+ if(a==='pop'){const r=rec.rows.pop();lastRec-=r.delay}
+ if(a==='cancel')rec=null
+ if(a==='finish'){initEdit();delete rec.clock;flows.push(rec);rec=null;fi=flows.length-1;index=0;view=0;msg='录制已转为草稿，请逐步填写预期'}
+ render()
+})
+document.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('[data-pin]');if(!el)return
+ const i=+el.dataset.pin,r=items()[i]
+ if(r.mode!=='delay')return
+ el.setPointerCapture(e.pointerId)
+ drag={i,el,start:e.clientX,width:el.parentNode.clientWidth,span:+$('.chart').dataset.end,old:r.delay}
+})
+document.addEventListener('pointermove',e=>{
+ const a=drag;if(!a||Math.abs(e.clientX-a.start)<3&&!a.moved)return
+ a.moved=true
+ a.val=Math.min(300,Math.max(0,a.old+Math.round((e.clientX-a.start)*a.span/a.width)))
+ const t=preview.res[a.i].wait+a.val
+ a.el.style.left=Math.min(100,t*100/a.span)+'%';a.el.textContent=sec(t)+'s';a.el.classList.add('moving')
+})
+document.addEventListener('pointerup',()=>{
+ const a=drag;drag=null;if(!a?.moved)return
+ index=a.i;set('delay',a.val);render()
+})
+document.addEventListener('pointercancel',()=>{if(drag){drag=null;render()}})
+render()
+})()</script></body></html>

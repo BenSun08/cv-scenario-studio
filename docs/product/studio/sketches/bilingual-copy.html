@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Scenario Studio · 双语文案配置 · 三种配置方式</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#172f47;background:#edf2f7;--ink:#11293e;--blue:#145dcc;--pale:#eef5ff;--mut:#577088;--line:#dce5ed;--green:#047561;--amber:#a25100}
+body,h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit;accent-color:var(--blue)}button,select{background:white;border:1px solid #c6d4e2;padding:7px 12px;border-radius:7px;font-weight:550;cursor:pointer;min-width:0}
+button:disabled,select:disabled{opacity:.48;cursor:default}button:hover:not(:disabled),select:hover:not(:disabled){color:var(--blue);border-color:#5d98e9;background:#f4f9ff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #74b5fa;outline-offset:2px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}button.primary{background:#125dce;color:white;border-color:#125dce}button.primary:hover:not(:disabled){background:#084898;color:white}
+svg{width:17px;height:17px;flex:none;vertical-align:middle}
+.flex,header,nav,.seg,.line,.caption,.bar,.brief,.spread,.foot,.field{display:flex;gap:10px;align-items:center}.spread,.field,.bar,.foot{justify-content:space-between}
+header{background:#10293f;color:white;padding:10px 2.2vw;justify-content:space-between;gap:16px}
+.brand{font-weight:670;font-size:16px;letter-spacing:-.3px}.brand svg{width:24px;height:24px;color:#69d9ff}
+header small{color:#b5cde1}nav{gap:4px;padding:4px;background:#061b2c;border-radius:10px}
+nav button{color:#ccdeee;background:transparent;border:none;padding:7px 18px}
+nav button[aria-pressed=true]{color:#144f9e;background:white}
+.shell{padding:0 2.2vw;max-width:1690px;margin:auto}
+.brief{padding:12px 0;color:#355976;font-size:13px}.brief strong{color:var(--blue)}.brief span{margin-left:auto}.brief button{border:0;background:none;padding:3px 5px;font-size:13px}
+.paper{border-radius:12px;box-shadow:0 2px 6px #10365806;background:white;border:1px solid var(--line);min-width:0;overflow:hidden}
+.bar{padding:13px 18px;margin-bottom:14px;gap:14px}
+h1{font-size:19px}h2{font-size:16px}h3{font-size:14px}
+small,.sub,.foot{font-size:12.5px;color:var(--mut)}.sub{font-size:13px}
+code,.num{font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.25px}
+.pill{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-radius:6px;color:var(--blue);background:var(--pale);font-size:12px;padding:3px 8px;font-weight:600}
+.amber{color:var(--amber);background:#fff2da}.green{color:var(--green);background:#e2f7ef}.dim{background:#edf2f7;color:var(--mut)}
+
+:root{--img:url("assets/artic-4-side.png")}header{padding-block:6px}.brief{padding:9px 0}.bar{padding:9px 15px;margin-bottom:11px}button,select{font-size:13px;padding:7px 10px}nav button{font-size:14px;padding:7px 16px}.bar label{color:#536d87;font-size:13px;margin-left:11px}.bar select{margin-left:6px;color:#16334e}.plain{border:0;background:transparent;color:#125dbc;padding:4px 6px}.accent,button.on{background:#ebf3ff;color:#1258bd;border-color:#a9cafa}.reviewbtn{color:#a6461f;border-color:#efc698;background:#fff7ec}.red{background:#ffe8e5;color:#b63727}.violet{color:#7153ad;background:#f0eaff}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(338px,29vw,440px);align-items:start;gap:13px}#left{min-width:0}.title,.tabs,.tablefoot,.group,.refline,.confirm,.lock,.path,.screenbar{display:flex;gap:8px;align-items:center}.title,.tablefoot,.refline,.screenbar{justify-content:space-between}.title{padding:11px 15px;border-bottom:1px solid var(--line);min-height:50px}.title input{border:1px solid #cad7e4;border-radius:7px;padding:6px 12px;min-width:0;width:44%;font-size:13px}.tabs{padding:10px 15px;flex-wrap:wrap}.tabs button{font-size:13px;border:1px solid transparent;background:#f2f6fa;color:#375675;padding:6px 9px}.tabs button.on{background:#eaf3ff;color:#0e55ba;border-color:#bbd6fa}
+.row{display:grid;width:100%;grid-template-columns:112px 1fr 1.2fr 80px;text-align:left;align-items:center;gap:14px;padding:10px 15px;border:0;border-bottom:1px solid #e3ebf4;border-radius:0;font-weight:430;font-size:13.5px;overflow-wrap:anywhere}.row>span{min-width:0;white-space:pre-wrap}.row .pill{justify-self:end;white-space:nowrap}.row .place{display:flex;flex-direction:column;gap:1px}.row .place small{font-size:12px}.row.selected{box-shadow:inset 3px 0 #1363d6;background:#edf5ff;color:#0d4a9f}.row em{font-style:normal;color:#b03a29;font-weight:600}.col{font-size:12px;color:#506986;background:#f1f5fa;padding-block:8px;font-weight:600}.col span:last-child{text-align:right}
+#body{max-height:clamp(290px,calc(100vh - 371px),780px);overflow:auto;position:relative;scrollbar-gutter:stable}.tablefoot{padding:9px 14px}.empty{padding:30px}
+.inside{padding:12px 15px}.lock,.bound{color:#355a79;font-size:12.5px;padding:9px 10px;border-radius:7px;background:#edf4fb}.lock small{margin-left:auto}.inp{display:block;margin-top:11px}.inp>span{display:flex;align-items:center;justify-content:space-between;font-weight:650}.count{font-weight:450}.inp textarea{font:inherit;display:block;resize:vertical;line-height:1.5;color:inherit;border-radius:7px;border:1px solid #b8ccdf;min-height:65px;width:100%;margin-top:5px;padding:8px 10px}.inp textarea:focus{outline:2px solid #5198eb;outline-offset:1px}
+.reason{margin:12px 0;font-size:13px}.phrasebook{padding:9px 11px;background:#f5f7fc;border-radius:7px;font-size:13px}.phrasebook button{white-space:nowrap}.phrasebook small{display:block;margin-bottom:3px;color:#58708b}.confirm{margin:12px 0 7px}.confirm .primary{flex:1}.subtext{font-size:12px;color:#61788f}.refline{border-top:1px solid var(--line);margin-top:11px;padding-top:9px}.refline .plain{padding-inline:0;font-size:12px}.reftext{color:#50647a;line-height:1.65;font-size:13px;padding:5px 0}
+.props{display:grid;grid-template-columns:clamp(170px,16vw,240px) minmax(0,1fr);gap:12px;align-items:start}.menu{padding:8px}.menu h3{font-size:12px;color:#607690;margin:8px}.menu button{position:relative;width:100%;justify-content:flex-start;text-align:left;border:1px solid transparent;font-weight:500;margin:2px 0;padding:10px 6px}.menu button b{font-weight:600;font-size:12px;white-space:nowrap}.menu i{width:7px;height:7px;border-radius:50%;background:#e79630;margin-left:auto;flex:none}.profile{padding:14px}.path{margin:4px 0 15px}.bound{margin-block:8px}.busbox{padding:15px;background:#eff5fa;border-radius:8px}.bus{aspect-ratio:19/4;background:var(--img) top center/100% 200%}.local{display:block;text-align:left;width:100%;overflow-wrap:anywhere;padding:12px;margin:10px 0}.local span,.local small{display:block;margin-top:6px;font-weight:430;white-space:pre-wrap}.local small{font-size:13px}
+.group button{padding:5px 8px}.back{background:#122b41;overflow:auto;max-height:clamp(390px,calc(100vh - 290px),840px)}.screen{background:#081521;color:#e0eafa;margin:auto;padding:10px;overflow-wrap:anywhere}.screen.narrow{max-width:430px}.screenbar{padding:1px 6px 9px}.screenbar b{font:600 15px monospace;white-space:nowrap}.previewgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:9px}.previewgrid>div{min-width:0}.slab{padding:11px;border-radius:9px;background:#102236;border:1px solid #2c4861;margin-bottom:9px}.slab h3{margin-bottom:8px;color:#80ddfe;font-size:13px}.slab small{color:#9fc0da;font-size:12px}.screen .phrase{display:block;overflow-wrap:anywhere;width:100%;font-size:13px;text-align:left;line-height:1.48;color:#d6e8fa;border:1px solid transparent;font-weight:450;background:transparent;white-space:pre-wrap;padding:5px 6px;border-radius:5px}.screen .phrase:hover,.screen .chosen{border:1px dashed #52dafe!important;color:white!important;background:#153c59!important}.screen .unset{color:#ffc489!important;background:#4e3423!important}.screenbar .phrase{width:auto;text-align:right}.scenes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.scenes .phrase,.flowtitle .phrase{background:#193248;border-color:#2b4a64}.slab.car{background:radial-gradient(ellipse at center,#264b65,#102337);padding-block:21px}.keycap{display:flex;gap:12px;align-items:center}.keycap>b{width:57px;height:57px;display:grid;place-items:center;flex:none;border-radius:50%;color:white;background:radial-gradient(#70292a,#260f1d);border:4px solid #ff716e;box-shadow:0 0 0 3px #e9c674,0 0 13px #ff8a48;font:700 13px Arial}.keycap{padding:5px}.demoStep{border-top:1px solid #36506b;margin:7px 0;padding:7px 0 0}.demoStep .phrase+.phrase{color:#a3bfd6}.caption{display:block;padding:10px 14px}.narrow .previewgrid{grid-template-columns:1fr}
+.foot{padding:9px 0}dialog{width:min(500px,94%);border:1px solid var(--line);border-radius:12px;padding:0;color:inherit}dialog::backdrop{background:#0b233b77}.checkbody{padding:15px}.checkbody p{font-size:13px;color:var(--mut);margin:8px 0 12px}.issue{width:100%;justify-content:space-between;text-align:left;margin-top:6px}.issue small{display:block;margin-top:4px}.pass{background:#e0f6ee;padding:12px;color:var(--green)}
+@media(min-width:961px) and (max-height:850px){.brief{padding-block:5px}.bar{padding-block:6px;margin-bottom:8px}.title{padding-block:8px;min-height:43px}.tabs{padding-block:7px}.row{padding-block:8px}.col{padding-block:6px}.tablefoot{padding-block:6px}.inside{padding:10px 13px}.inp{margin-top:8px}.lock,.phrasebook{padding-block:6px}.reason,.confirm{margin-block:8px}.phrasebook small{margin:0}.refline{padding-top:6px;margin-top:8px}.inp textarea{min-height:60px}.foot{padding-block:5px}#body{max-height:calc(100vh - 325px)}.back{max-height:calc(100vh - 260px)}}
+@media(max-width:1180px){.shell{padding:0 12px}main{gap:9px}.brief span,header small{display:none}.row{grid-template-columns:84px 1fr 1.2fr 72px;padding-inline:9px;gap:7px;font-size:13px}.tabs{gap:5px;padding-inline:9px}.tabs button{padding-inline:6px}.previewgrid{grid-template-columns:1fr 1fr}.slab{padding:7px}.screen{padding:8px}.menu button{font-size:12px}.menu{padding:5px}.foot{flex-wrap:wrap}.profile{padding:9px}.props{gap:8px}}
+@media(max-width:960px){main{display:flex;flex-direction:column}main>*{width:100%}header,.bar,.bar .flex,.title{flex-wrap:wrap;gap:7px}.bar label{margin:0}header{justify-content:center}.foot small{display:none}#body{max-height:390px}.back{max-height:500px}.brief strong{white-space:nowrap}}
+@media(max-width:620px){nav button{font-size:12px;padding:6px}nav svg{display:none}.shell{padding:0 7px}.bar{padding:8px}.bar .flex{gap:6px}.bar h1{font-size:16px}.row{grid-template-columns:68px 1fr 1fr;gap:6px}.row .pill{grid-column:1/4;justify-self:start}.col span:last-child,.tablefoot small{display:none}.title{padding:8px}.props{grid-template-columns:1fr}.menu h3{display:none}.menu{display:flex;flex-wrap:wrap}.menu button{width:auto;padding:4px}.previewgrid{grid-template-columns:1fr}.scenes{grid-template-columns:1fr}.menu .on{background:#e5f1ff}.brief{font-size:12px}.screenbar{flex-wrap:wrap}.group{gap:4px}.group button{padding:4px}.bar .flex{font-size:12px}.caption{font-size:11px}}
+
+@media(min-width:961px) and (max-height:850px){#body{max-height:max(280px,calc(100vh - 350px))}.profile{padding:9px 12px}.local{margin:7px 0;padding:8px 11px}.local .pill{margin-top:0}.local>span,.local small{margin-top:4px}.busbox{padding:10px}.busbox .bus{max-width:550px;margin:auto}.foot{padding:5px 0}}
+.keycap>div{min-width:0}.phrasebook span,.issue span:first-child{overflow-wrap:anywhere}.screen .phrase{word-break:normal}.table .row em{white-space:normal}
+</style></head><body><header><div class="brand flex"><svg viewBox="0 0 28 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2 26 9v14l-12 7-12-7V9ZM2 9l12 7 12-7M14 16v14M8 6l12 7v7"/></svg>CV Scenario Studio</div><nav aria-label="双语文案方案"></nav><small>工程师端　 /　 交互草图</small></header><div class="shell" id="app"></div><dialog id="pop"></dialog><script>(()=>{
+ const paths={"logo":"M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10M7 9.5 17 4.5","bus":"M5 17h14M4 16V5q0-3 8-3t8 3v11q0 2-2 2H6q-2 0-2-2ZM4 11h16M4 6h16M7 14h1m8 0h1M6 18v3m12-3v3M2 7v4m20-4v4","door":"M3 21V4q0-2 2-2h14q2 0 2 2v17ZM12 2v19M6.5 6v7m11-7v7","open":"M2 21V3h20v18ZM6 3v18M18 3v18M8 12h8m-6-2-2 2 2 2m4-4 2 2-2 2","reset":"M3 4v6h6M3 10a9 9 0 1 1 1 7","focus":"M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M8 12h8m-4-4v8","top":"M3 9l9-6 9 6-9 6-9-6Zm0 5 9 6 9-6","side":"M2 5h20v13H2zM2 11h20M7 5v13M17 5v13","minus":"M5 12h14","plus":"M5 12h14M12 5v14","mouse":"M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v4","orbit":"M7 7C-3 9-1 17 12 17s15-8 5-10M8 13l4 4-4 4M12 3v8","gauge":"M3 18a10 10 0 1 1 18 0ZM12 14l5-6M5 12h1m6-7v2m6 5h1M11 15a1 1 0 1 1 2 0","person":"M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM5 21v-4a7 7 0 0 1 14 0v4Z","chair":"M9 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm1 4 1 6h6l3 6 2-1M11 10h5m-9 1a6 6 0 1 0 8 6","stroller":"M2 3h3l3 11h10l3-6H7M12 8V2a8 6 0 0 1 8 6M6 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm10 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z","priority":"M5 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM3 21v-5a5 5 0 0 1 10 0v5M18 4l1.5 3 3 .5-2.3 2.3.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.3-2.3 3-.5Z","sound":"M3 9h4l5-4v14l-5-4H3ZM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14","muted":"M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6","alert":"M5 17h14l-1-3V9a6 6 0 0 0-12 0v5ZM10 20q2 3 4 0M12 2v1","stop":"M8 2h8l6 6v8l-6 6H8l-6-6V8ZM8 12h8","code":"M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16","chevron":"M6 9l6 6 6-6","up":"M12 20V4m-6 6 6-6 6 6","down":"M12 4v16m-6-6 6 6 6-6","right":"M9 6l6 6-6 6","left":"M15 6l-6 6 6 6","info":"M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Zm9 4v-5m0-3v.1","check":"M4 12l5 5 11-11","bell":"M18.3 9a6.3 6.3 0 0 0-12.6 0c0 6-2.6 6-2.6 8h17.8c0-2-2.6-2-2.6-8M10 20q2 2.6 4 0M12 1v1","cane":"M14 4a1.8 1.8 0 1 1-3.6 0A1.8 1.8 0 1 1 14 4ZM5 12l3-4 3-1.2 3.2 5 3.6-.3M11 7l-2.1 6.1 4.1 2.6 1 5M9 13l-1.6 4L4 21m12-8q0-2 1.7-2t1.6 2v8","expand":"M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5","compact":"M3 8h5V3m8 0v5h5M3 16h5v5m13-5h-5v5","grid":"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z","pin":"M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 0 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"}
+ const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`
+const btn=(a,label,cls='',disabled=false)=>`<button type="button" data-act="${a}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
+const tag=(s,c='')=>`<span class="pill ${c}">${s}</span>`
+const $=s=>document.querySelector(s)
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const examples=[
+ ['model','车辆','车型说明','18 米铰接客车 · 四门','18 m articulated bus · 4 doors'],
+ ['standard','S01','场景名称','前车厢普通下车','Standard · Front section'],
+ ['loc','S01','安装位置','前车厢 · 侧墙','Front section · Handrail','Front section · Sidewall'],
+ ['cond','S01','条件说明','任意门开启时清除请求','Clears when any door opens'],
+ ['stroller','S03','场景名称','前车厢婴儿车下车','Baby carriage · Front section','Stroller · Front section'],
+ ['rear','S11','场景名称','后车厢普通下车','Standard · Rear section'],
+ ['flow','演示','流程名称','普通下车请求','Standard stop request'],
+ ['init','演示','初始条件','车门关闭，乘客自助开门未使能','Doors closed · Door buttons disabled'],
+ ['a1','步骤 01','操作说明','按下前车厢 STOP 按钮','Press the front section STOP button'],
+ ['e1','步骤 01','预期响应','铃铛与司机区 STOP 灯点亮，蜂鸣一声。','The stop request indicator and driver’s STOP light come on. The buzzer sounds once.'],
+ ['a2','步骤 02','操作说明','再次按下同一按钮','','Press the same button again'],
+ ['e2','步骤 02','预期响应','不再次鸣响，不重新计时。','No new beep or timer reset.'],
+ ['diff','步骤 02','差异提示','重复按键触发了新的响应。','The second press triggered a new response.']
+]
+const base=examples.map(([id,area,field,zh,en,hint])=>({id,area,field,zh,en,hint,checked:[id==='loc'?'前车厢 · 扶手':zh,en]}))
+const label={all:'全部',missing:'缺文案',review:'待核对',term:'术语提示',fixed:'印字不符',ok:'已核对'}
+const language={zh:'简体中文',en:'English'}
+const order=[10,2,4,0,1,3,5,6,7,8,9,11,12]
+const clone=structuredClone,ref=i=>base[i]
+let view=1,rows=clone(base),idx=10,lang='en',defaultLang='en',filter='all',q='',narrow=false,history=[],editing=null,info='',showRef=true
+const current=()=>rows[idx]
+const get=id=>rows.find(r=>r.id===id)
+const status=r=>{
+ if(!r.zh.trim()||!r.en.trim())return 'missing'
+ if(['a1','e1'].includes(r.id)&&(!r.en.includes('STOP')||!r.zh.includes('STOP')))return 'fixed'
+ if(r.id==='stroller'&&(!/\bstroller\b/i.test(r.en)||/baby carriage|pram/i.test(r.en)))return 'term'
+ if(r.checked[0]!==r.zh||r.checked[1]!==r.en)return 'review'
+ return 'ok'
+}
+const reason=r=>{
+ const s=status(r)
+ if(s==='missing')return [!r.zh.trim()?'缺中文':'',!r.en.trim()?'缺英文':''].filter(Boolean).join('、')
+ if(s==='fixed')return '请在中英文中保留 STOP'
+ if(s==='term')return '婴儿车统一使用 Stroller'
+ if(s==='review')return r.checked[0]!==r.zh&&r.checked[1]===r.en?'中文已改，核对英文':r.checked[0]===r.zh?'英文已改，核对中文':'两种文案都已修改'
+ return '已核对'
+}
+const badge=r=>tag(status(r)==='missing'?reason(r):label[status(r)],({ok:'green',missing:'red',fixed:'red',term:'violet',review:'amber'})[status(r)])
+const affected=()=>order.filter(i=>status(rows[i])!=='ok')
+const fieldTitle=r=>r.area+' · '+r.field
+const heading=(a,b='')=>`<div class="title"><h2>${a}</h2>${b}</div>`
+const snapshot=()=>{history.push({rows:clone(rows),idx,defaultLang});if(history.length>70)history.shift();info=''}
+function choose(i){
+ idx=+i;editing=null;info=''
+}
+function nextIssue(){
+ const a=affected(),start=order.indexOf(idx)
+ if(a.length)choose(a.find(i=>order.indexOf(i)>start)??a[0])
+ else info='样例文案已全部核对'
+}
+function go(i){choose(i);filter='all';q=''}
+function dataLabel(r){
+ return ({model:'CV-2501 · 18 m',loc:'S01 · 侧墙嵌装',cond:'S01 · 任意门开始开启',a1:'S01 · STOP',a2:'S01 · 自动间隔 0.8 s',e1:'S01 · 蜂鸣 1 声',e2:'S01 · 观察 1.0 s',diff:'步骤 02 · 无新增响应',init:'4 门关闭 · 使能 OFF',flow:'流程 01 · 2 步'})[r.id]||r.area+' · 下车请求'
+}
+function tableBody(){
+ const a=order.filter(i=>(filter==='all'||status(rows[i])===filter)&&[rows[i].zh,rows[i].en,fieldTitle(rows[i])].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ return a.map(i=>{
+ const r=rows[i]
+ return btn('pick:'+i,`<span class="place"><b>${r.area}</b><small>${r.field}</small></span><span>${esc(r.zh)||'<em>点击补充</em>'}</span><span lang="en">${esc(r.en)||'<em>＋ 补充英文</em>'}</span>${badge(r)}`,'row '+(i===idx?'selected':''))
+ }).join('')||'<p class="empty">没有匹配项。'+btn('all','查看全部','plain')+'</p>'
+}
+function filters(){
+ return ['all','missing','review','term','fixed','ok'].map(k=>{
+ const n=k==='all'?rows.length:rows.filter(r=>status(r)===k).length
+ return (n||k===filter||k!=='fixed')?btn('filter:'+k,label[k]+' '+n,filter===k?'on':''):''
+ }).join('')
+}
+function table(){
+ return `<section class="paper table">${heading('双语对照表',`<input id="search" type="search" aria-label="搜索中英文" placeholder="搜索场景、步骤或文案" value="${esc(q)}">`)}
+ <div id="filters" class="tabs">${filters()}</div>
+ <div class="row col"><span>位置</span><span>简体中文</span><span>English</span><span>检查</span></div>
+ <div id="body">${tableBody()}</div><div class="tablefoot"><small>点行编辑　·　共用同一套动作与时间参数</small>${btn('next','下一处待处理 →','plain',!affected().length)}</div></section>`
+}
+function props(){
+ const r=current(),area=r.area
+ const nav=['车辆','S01','S03','S11','演示','步骤 01','步骤 02']
+ const title={车辆:'订单信息',S01:'前车厢普通下车',S03:'前车厢婴儿车下车',S11:'后车厢普通下车',演示:'普通下车请求','步骤 01':'首次按键','步骤 02':'重复按键'}
+ return `<div class="props"><section class="paper">${heading('配置位置')}<div class="menu">${nav.map((a,n)=>{
+ const set=rows.filter(x=>x.area===a),first=set.find(x=>status(x)!=='ok')
+ return (n===0?'<h3>车辆与设备</h3>':n===4?'<h3>演示流程</h3>':'')+btn('pick:'+rows.indexOf(first||set[0]),`<b>${a}</b>${title[a]}${first?'<i></i>':''}`,a===area?'on':'')
+ }).join('')}</div></section>
+ <section class="paper">${heading(title[area],tag(area,'dim'))}<div class="profile">
+ ${area.startsWith('步骤')||area==='演示'?`<div class="path">${tag('S01　下车请求')} ${icon('right')} ${tag('重复按键')}</div>`:`<div class="busbox"><div class="bus"></div></div>`}
+ <div class="bound">${icon('pin')} ${dataLabel(r)}</div>
+ ${rows.map((x,i)=>x.area!==area?'':btn('pick:'+i,`<div class="spread"><b>${x.field}</b>${badge(x)}</div><span>${esc(x.zh)||'＋ 补充中文'}</span><small>${esc(x.en)||'＋ 补充英文'}</small>`,'local '+(idx===i?'on':''))).join('')}
+ </div></section></div>`
+}
+function customer(){
+ const en=lang==='en',tr=(z,e)=>en?e:z
+ const line=id=>{
+ const r=get(id),i=rows.indexOf(r)
+ return btn('pick:'+i,esc(r[lang])||tr('＋ 缺少中文','＋ Missing English'),`phrase ${idx===i?'chosen':''} ${!r[lang].trim()?'unset':''}`)
+ }
+ return `<section class="paper customer">${heading('客户文案预览',`<div class="group">${btn('size',narrow?'恢复宽度':'窄栏预览',narrow?'on':'')}${btn('lang:zh','中文',en?'':'on')}${btn('lang:en','EN',en?'on':'')}</div>`)}
+ <div class="back"><div class="screen ${narrow?'narrow':''}" lang="${lang}">
+ <div class="screenbar"><b>CV-2501</b>${line('model')}</div>
+ <div class="previewgrid"><div>
+ <div class="slab"><h3>${tr('选择场景','Select a scenario')}</h3><div class="scenes">${line('standard')}${line('stroller')}${line('rear')}</div></div>
+ <div class="slab car"><div class="bus"></div></div>
+ <div class="slab"><h3>${tr('按下乘客按钮','Press a passenger button')}</h3><div class="keycap"><b>STOP</b><div>${line('loc')}${line('cond')}</div></div></div>
+ </div><div><div class="slab"><h3>${tr('预设演示','Preset demonstrations')}</h3><div class="flowtitle">${line('flow')}</div>${line('init')}
+ ${[1,2].map(n=>`<div class="demoStep"><small>0${n}　${n===1?tr('开始','Start'):tr('自动间隔 0.8 s','Auto delay 0.8 s')}</small>${line('a'+n)}${line('e'+n)}</div>`).join('')}
+ <small>${tr('差异提示','Difference message')}</small>${line('diff')}</div></div>
+ </div></div></div><small class="caption">点文案就地编辑 · 模拟排版，客户侧只读 · 窄栏可滚动看全文</small></section>`
+}
+function actions(){
+ const r=current(),s=status(r)
+ return `<div class="spread reason"><b>${s==='missing'?'两种语言都需填写':s==='ok'?'当前状态':reason(r)}</b>${badge(r)}</div>
+ ${r.hint&&r.en!==r.hint?`<div class="phrasebook"><small>本地短语候选 · 样例</small><div class="spread"><span lang="en">${esc(r.hint)}</span>${btn('use','填入','plain')}</div></div>`:''}
+ <div class="confirm">${btn('confirm','核对完成并继续 →','primary',s!=='review')}${btn('next','跳过','',!affected().length)}</div>
+ <div class="subtext">${s==='ok'?'本条已核对。修改任一语言后将重新提示。':s==='review'?'核对两种语言的含义后确认。':'请先处理提示，再核对两种语言。'}</div>`
+}
+function editor(){
+ const r=current(),orig=ref(idx)
+ return `<aside class="paper editor">${heading(fieldTitle(r),btn(view===2?'to:1':'to:2',view===2?'回对照表':'看预览 →','plain'))}
+ <div class="inside"><div class="lock">${icon('pin')} ${dataLabel(r)}<small>只读</small></div>
+ ${Object.keys(language).map(l=>`<label class="inp"><span>${language[l]} <small class="count" id="count-${l}">${r[l].length} 字符</small></span><textarea rows="2" data-l="${l}" lang="${l}" placeholder="${l==='zh'?'填写中文':'填写英文'}">${esc(r[l])}</textarea></label>`).join('')}
+ <div id="decision">${actions()}</div>
+ <div class="refline">${btn('ref',(showRef?'▾':'▸')+' 参考单 CV-2408','plain')}${btn('revert','恢复样例值','plain')}</div>
+ ${showRef?`<div class="reftext">${idx===10?'参考单未提供此条英文':`<p>${esc(orig.checked[0])}</p><p>${esc(orig.checked[1])}</p>`}</div>`:''}
+ </div></aside>`
+}
+function progress(){
+ const a=affected(),n=a.filter(i=>['missing','fixed'].includes(status(rows[i]))).length
+ return btn('check',icon(a.length?'alert':'check')+(a.length?'检查 '+a.length+' 项':'检查通过'),n?'reviewbtn':'accent')
+}
+function refreshLeft(){
+ const top=$('#body')?.scrollTop||0
+ const y=$('.back')?.scrollTop||0
+ $('#left').innerHTML=[props,table,customer][view]()
+ if($('#body'))$('#body').scrollTop=top
+ if($('.back'))$('.back').scrollTop=y
+ $('#check').innerHTML=progress()
+}
+function render(jump=false){
+ const y=$('.back')?.scrollTop||0,top=$('#body')?.scrollTop||0
+ $('nav').innerHTML=['T1　就地编辑','T2　集中对照','T3　预览编辑'].map((s,i)=>`<button data-act="to:${i}" aria-pressed="${view===i}">${icon(['pin','grid','expand'][i])}${s}</button>`).join('')
+ $('#app').innerHTML=`<div class="brief"><strong>试一试</strong>${['切到 S01 查看安装位置，对照新中文和旧英文。','补齐步骤 02 的英文，再核对 S01 安装位置和 S03 术语。','点击客户文案修改，切到窄栏查看长英文换行。'][view]}<span role="status">${esc(info)||'共用草稿 · 自动保留本次修改'}</span></div>
+ <div class="bar paper"><div class="flex"><h1>双语文案</h1><code>CV-2501</code><label>订单默认语言 <select id="default">${Object.entries(language).map(([l,t])=>`<option value="${l}" ${defaultLang===l?'selected':''}>${t}</option>`).join('')}</select></label></div><div class="flex">${btn('undo','撤销','',!history.length)}${btn('reset','恢复样例')}<div id="check">${progress()}</div></div></div>
+ <main><div id="left">${[props,table,customer][view]()}</div>${editor()}</main>
+ <div class="foot"><span>合成订单 · 13 条样例文案 · 不联网翻译 · 刷新即恢复</span><small>初始语言与临时预览语言独立　·　现场印字 STOP 保持不变</small></div>`
+ if($('#body')){
+  const b=$('#body'),p=b.querySelector('.selected')
+  b.scrollTop=top
+  if(jump&&p&&(p.offsetTop<top||p.offsetTop+p.offsetHeight>b.clientHeight+top))b.scrollTop=Math.max(0,p.offsetTop-55)
+ }
+ if($('.back')){const b=$('.back');b.scrollTop=y;const p=$('.chosen');if(jump&&p){const top=p.getBoundingClientRect().top-b.getBoundingClientRect().top;if(top<0||top+p.offsetHeight>b.clientHeight)b.scrollTop+=top-100}}
+}
+function check(){
+ const a=affected()
+ $('#pop').innerHTML=heading('交付前文案检查',btn('close','关闭','plain'))+`<div class="checkbody"><b>已核对 ${rows.length-a.length} / ${rows.length} 条</b>
+ <p>缺文案 ${a.filter(i=>status(rows[i])==='missing').length}　待核对 ${a.filter(i=>status(rows[i])==='review').length}　术语或印字 ${a.filter(i=>['fixed','term'].includes(status(rows[i]))).length}。语义由工程师确认。</p>${a.map(i=>btn('jump:'+i,`<span><b>${fieldTitle(rows[i])}</b><small>${reason(rows[i])}</small></span>${badge(rows[i])}`,'issue')).join('')||'<div class="pass">样例文案均已核对</div>'}</div>`
+ $('#pop').showModal()
+}
+document.addEventListener('input',e=>{
+ const el=e.target,l=el.dataset.l
+ if(el.id==='search'){q=el.value;$('#body').innerHTML=tableBody();return}
+ if(!l)return
+ if(editing!==el){snapshot();editing=el}
+ current()[l]=el.value
+ $('#count-'+l).textContent=el.value.length+' 字符'
+ $('#decision').innerHTML=actions()
+ $('[data-act="undo"]').disabled=false
+ $('[role="status"]').textContent='已更新本次草稿'
+ refreshLeft()
+})
+document.addEventListener('focusout',e=>{if(editing===e.target)editing=null})
+document.addEventListener('change',e=>{
+ if(e.target.id==='default'){snapshot();defaultLang=e.target.value;info='下次进入预览时按订单默认语言打开';render()}
+})
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return
+ const [a,v]=el.dataset.act.split(':')
+ if(a==='check')return check()
+ if(a==='close')return $('#pop').close()
+ if(a==='to'){if(+v===2&&view!==2)lang=defaultLang;view=+v;info='';filter='all';q='';window.brainstorm?.choice('T'+(view+1))}
+ if(a==='size')narrow=!narrow
+ if(a==='lang')lang=v
+ if(a==='pick')choose(+v)
+ if(a==='all'){q='';filter='all'}
+ if(a==='filter'){filter=v;q='';const n=order.find(i=>status(rows[i])===v);if(v!=='all'&&n!==undefined&&status(current())!==v)choose(n)}
+ if(a==='jump'){$('#pop').close();view=1;go(+v)}
+ if(a==='use'){snapshot();current().en=current().hint;info='已填入候选，待人工核对'}
+ if(a==='confirm'){snapshot();current().checked=[current().zh,current().en];filter='all';q='';nextIssue()}
+ if(a==='next'){filter='all';q='';nextIssue()}
+ if(a==='ref')showRef=!showRef
+ if(a==='revert'){snapshot();rows[idx]=clone(ref(idx));info='已恢复本条样例值'}
+ if(a==='reset'){snapshot();rows=clone(base);go(10);lang=defaultLang='en';narrow=false}
+ if(a==='undo'&&history.length){const h=history.pop();rows=h.rows;defaultLang=h.defaultLang;go(h.idx);info='已撤销上一次修改'}
+ render(true)
+ if(a==='pick'||a==='jump'){
+  const r=current(),l=view===2?lang:!r.zh.trim()?'zh':'en'
+  const box=$('[data-l="'+l+'"]');box.focus({preventScroll:true})
+ }
+})
+render()
+})()</script></body></html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Scenario Studio · 车门控制与条件配置 · 三种配置方式</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#172f47;background:#edf2f7;--ink:#11293e;--blue:#145dcc;--pale:#eef5ff;--mut:#577088;--line:#dce5ed;--green:#047561;--amber:#a25100}
+body,h1,h2,h3,p{margin:0}button,select,input{font:inherit;color:inherit;accent-color:var(--blue)}button,select{background:white;border:1px solid #c6d4e2;padding:7px 12px;border-radius:7px;font-weight:550;cursor:pointer;min-width:0}
+button:disabled,select:disabled{opacity:.48;cursor:default}button:hover:not(:disabled),select:hover:not(:disabled){color:var(--blue);border-color:#5d98e9;background:#f4f9ff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #74b5fa;outline-offset:2px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}button.primary{background:#125dce;color:white;border-color:#125dce}button.primary:hover:not(:disabled){background:#084898;color:white}
+svg{width:17px;height:17px;flex:none;vertical-align:middle}
+.flex,header,nav,.seg,.line,.caption,.bar,.brief,.spread,.foot,.field{display:flex;gap:10px;align-items:center}.spread,.field,.bar,.foot{justify-content:space-between}
+header{background:#10293f;color:white;padding:10px 2.2vw;justify-content:space-between;gap:16px}
+.brand{font-weight:670;font-size:16px;letter-spacing:-.3px}.brand svg{width:24px;height:24px;color:#69d9ff}
+header small{color:#b5cde1}nav{gap:4px;padding:4px;background:#061b2c;border-radius:10px}
+nav button{color:#ccdeee;background:transparent;border:none;padding:7px 18px}
+nav button[aria-pressed=true]{color:#144f9e;background:white}
+.shell{padding:0 2.2vw;max-width:1690px;margin:auto}
+.brief{padding:12px 0;color:#355976;font-size:13px}.brief strong{color:var(--blue)}.brief span{margin-left:auto}.brief button{border:0;background:none;padding:3px 5px;font-size:13px}
+.paper{border-radius:12px;box-shadow:0 2px 6px #10365806;background:white;border:1px solid var(--line);min-width:0;overflow:hidden}
+.bar{padding:13px 18px;margin-bottom:14px;gap:14px}
+h1{font-size:19px}h2{font-size:16px}h3{font-size:14px}
+small,.sub,.foot{font-size:12.5px;color:var(--mut)}.sub{font-size:13px}
+code,.num{font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.25px}
+.pill{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border-radius:6px;color:var(--blue);background:var(--pale);font-size:12px;padding:3px 8px;font-weight:600}
+.amber{color:var(--amber);background:#fff2da}.green{color:var(--green);background:#e2f7ef}.dim{background:#edf2f7;color:var(--mut)}
+
+:root{--bus:url("assets/artic-4-side.png")}header{padding-block:6px}nav button{font-size:14px}button,select{font-size:13px;padding:6px 10px}.brief{padding:8px 0}.bar{padding:9px 15px;margin-bottom:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,33vw,510px);gap:14px;align-items:start}.stack{display:grid;gap:12px;min-width:0}.title,.inner{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}.title{border-bottom:1px solid var(--line)}.inner{border-top:1px solid var(--line);padding-bottom:2px}.title svg{margin-right:4px;color:#1465ca}.plain{color:#125bbb;border-color:transparent;background:transparent;padding:3px 5px}.on,button.on{background:#eaf3ff;border-color:#b0d1fa;color:#1058b9}
+.car{background:linear-gradient(#d9e7f388 1px,transparent 1px),linear-gradient(90deg,#d9e7f388 1px,transparent 1px),#f6faff;background-size:24px 24px}.carbody{padding:51px 18px 0}.bus{max-width:780px;aspect-ratio:19/4;margin:auto;background:var(--bus) top center / 100% 200%;position:relative}
+.pin,.mask{position:absolute}.pin{top:-37px;transform:translateX(-50%);font-size:13px;white-space:nowrap;padding:5px 10px;box-shadow:0 2px 4px #34517a12}.pin:after{content:'';position:absolute;left:50%;top:100%;height:18px;border-left:1px solid #6890b8}.sel{background:#115cce;color:white;border-color:#115cce}.mask{width:7.58%;top:0;height:100%;padding:0;border:0;background:transparent;border-radius:0}.mask.opened,.mask.opened:hover:not(:disabled){background:var(--bus) var(--p) bottom / 1319.26% 200%}.mask:after{position:absolute;inset:13% 0 8%;border-radius:6px;content:''}.mask.ring:after,.mask:hover:after{outline:2px solid #1b71e6;box-shadow:0 0 0 4px #fff9}.mask:hover:not(:disabled){background:transparent}
+.carfoot{padding:3px 16px 10px}.hardware,.params{display:grid;align-items:end;gap:11px;padding:12px 16px}.hardware{grid-template-columns:1.35fr 1fr 1fr 1fr}.params{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}label{display:grid;gap:4px;min-width:0;color:#445f79;font-size:12.5px}select{color:var(--ink);padding:7px 6px;max-width:100%;width:100%;font-weight:520}.edited{background:#fff5db;border-color:#edbf6a}.tabs{display:flex;gap:5px;padding:4px;margin:10px 16px 0;background:#eef3f9;border-radius:9px}.tabs button{flex:1;color:#475e76;background:transparent;border-color:transparent;padding:7px 3px;flex-wrap:wrap}.tabs small{font-size:12px}.tabs .on{border-color:#c4daf9;color:var(--blue);background:white;box-shadow:0 1px 4px #15395412}.hint,.ref{font-size:13px;display:flex;align-items:center;gap:8px;border-radius:7px;margin:2px 16px 14px;background:#edf5ff;color:#32577e;padding:10px 12px}.ref{background:#f5f8fb}
+.dark{color:white;background:#10293f;padding:13px 15px}.dark code{color:#77e4ed}.snapshot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.status{text-align:left;display:grid;justify-content:stretch;gap:3px;color:#b5cce2;background:#1b384f;border-color:#35526a;min-height:62px;padding:8px 10px}.status span{font-size:12px}.status b{font-size:13px}.status.blocked{color:#ffe4af;background:#483724;border-color:#99713a}.status.live{background:#083f3e;color:#7be8c9;border-color:#217767}.status.selected{outline:2px solid #66bfff;outline-offset:1px}
+.controls{padding:12px 15px}.points,.manual{display:flex;align-items:center;gap:5px;margin:8px 0 13px}.points button,.manual button,.manual span{flex:1;padding:6px 2px;font-size:13px}.manual span{text-align:center;color:var(--mut)}.manual{gap:7px;margin:7px 0}.records{border-top:1px solid var(--line);padding-top:6px;margin-top:11px}.events{height:105px;overflow:auto}.events div{font-size:12.5px;display:flex;align-items:center;gap:12px;line-height:25px}.events code{color:#61798f;width:32px;font-size:12px}.events div:last-child{color:#1262bb;font-weight:620}
+.scroll{overflow:auto}table{text-align:center;border-collapse:collapse;width:100%;font-size:13px}th,td{padding:11px 7px;white-space:nowrap;border-bottom:1px solid #e5ecf4}thead,.labels,.legend{color:#58718c;background:#f5f8fb}.picked{background:#f0f7ff}.legend{font-size:12px;padding:10px 16px}td button{width:100%}.maprow{display:grid;grid-template-columns:1fr 1.5fr 1.4fr;gap:15px;align-items:center;padding:11px 16px;border-bottom:1px solid #e5ecf4;font-size:13px}.maprow .plain{justify-content:flex-start}.labels{margin-top:10px;font-weight:600}.maprow+.hint{margin-top:10px}.twins{display:flex;gap:5px}.twins button{flex:1}.causes{padding:8px 16px 14px}.causes>div{display:flex;align-items:center;gap:12px;padding:6px 0}.foot{padding-top:9px}
+dialog{padding:0;border-radius:13px;border:1px solid var(--line);color:inherit;width:min(510px,94%)}dialog::backdrop{background:#091e3477}.detail{padding:17px}.detail .spread{border-bottom:1px solid var(--line);padding:12px 0}.end{justify-content:flex-end;margin-top:15px}
+@media(min-width:961px) and (max-height:850px){.brief{padding:5px 0}.bar{padding-block:6px;margin-bottom:8px}.title{padding-block:8px}.inner{padding-top:8px}.hardware,.params{padding-block:9px}.tabs{margin-top:6px}.stack{gap:9px}.carbody{padding-top:44px}.bus{max-width:706px}.hint{padding:8px 11px;margin-bottom:10px}.carfoot{padding-bottom:6px}.dark{padding-block:10px}.controls{padding-block:8px}.events{height:99px}.events div{line-height:24px}.maprow{padding-block:9px}.status{min-height:58px}.foot{padding-top:5px}}
+@media(max-width:1180px){.shell{padding:0 12px}main{gap:10px;grid-template-columns:minmax(0,1fr) 350px}.controls,.dark{padding-inline:10px}.status{padding-inline:6px}.status b{font-size:12px}.hardware,.params{padding-inline:10px;gap:6px}.params{grid-template-columns:repeat(auto-fit,minmax(97px,1fr))}.hardware select,.params select,.tabs button,.twins button,td select,td button{font-size:12px;padding-inline:3px}.maprow{gap:8px;padding-inline:9px}th,td{padding:9px 3px;font-size:12px}.tabs{margin-inline:10px}.brief span{display:none}.twins{gap:3px}.hint{font-size:12px}}
+@media(max-width:960px){main{display:flex;flex-direction:column}main>*{width:100%}header small,.bar small,.foot small{display:none}header,.bar{flex-wrap:wrap;gap:7px}.stack{gap:9px}.status b{font-size:13px}.carbody{padding-inline:10px}.carfoot small{font-size:11px}nav button{padding-inline:9px}}
+@media(max-width:620px){.shell{padding:0 7px}.hardware,.params{grid-template-columns:1fr 1fr}.bar{padding:8px}.brief strong{white-space:nowrap}.brief{font-size:12px}.inner small{font-size:11px}header{justify-content:center}nav button{font-size:12px;padding:6px 5px}nav svg{display:none}.pin{font-size:11px;padding:5px 6px}.carbody{padding-top:44px}.tabs button{font-size:12px;flex-direction:column}.status b{font-size:12px}.maprow{grid-template-columns:.82fr 1.3fr 1fr;font-size:12px}.twins{flex-direction:column}.maprow button,.maprow select{font-size:11px;padding-inline:3px}.title{padding:9px}h2{font-size:15px}.carfoot small:last-child{display:none}.hint{margin:8px}.inner{padding-inline:10px}}
+
+@media(min-width:961px) and (max-height:850px){.points{margin:4px 0 7px}.maprow{padding-block:7px}.causes>div{padding-block:4px}.causes{padding:6px 16px 8px}.events{height:94px}.events div{line-height:23px}.records{margin-top:7px}.manual{margin:6px 0}.snapshot{margin-top:7px}.foot{padding:3px 0}}
+@media(max-width:1180px){.controls h3{font-size:13px}}</style></head><body><header><div class="brand flex"><svg viewBox="0 0 28 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2 26 9v14l-12 7-12-7V9ZM2 9l12 7 12-7M14 16v14M8 6l12 7v7"/></svg>CV Scenario Studio</div><nav aria-label="车门控制方案"></nav><small>工程师端　 /　 交互草图</small></header><div class="shell" id="app"></div><dialog id="pop"></dialog><script>(()=>{
+ const paths={"logo":"M12 2 2 7l10 5 10-5-10-5ZM2 7v10l10 5 10-5V7M12 12v10M7 9.5 17 4.5","bus":"M5 17h14M4 16V5q0-3 8-3t8 3v11q0 2-2 2H6q-2 0-2-2ZM4 11h16M4 6h16M7 14h1m8 0h1M6 18v3m12-3v3M2 7v4m20-4v4","door":"M3 21V4q0-2 2-2h14q2 0 2 2v17ZM12 2v19M6.5 6v7m11-7v7","open":"M2 21V3h20v18ZM6 3v18M18 3v18M8 12h8m-6-2-2 2 2 2m4-4 2 2-2 2","reset":"M3 4v6h6M3 10a9 9 0 1 1 1 7","focus":"M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M8 12h8m-4-4v8","top":"M3 9l9-6 9 6-9 6-9-6Zm0 5 9 6 9-6","side":"M2 5h20v13H2zM2 11h20M7 5v13M17 5v13","minus":"M5 12h14","plus":"M5 12h14M12 5v14","mouse":"M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v4","orbit":"M7 7C-3 9-1 17 12 17s15-8 5-10M8 13l4 4-4 4M12 3v8","gauge":"M3 18a10 10 0 1 1 18 0ZM12 14l5-6M5 12h1m6-7v2m6 5h1M11 15a1 1 0 1 1 2 0","person":"M9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM5 21v-4a7 7 0 0 1 14 0v4Z","chair":"M9 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm1 4 1 6h6l3 6 2-1M11 10h5m-9 1a6 6 0 1 0 8 6","stroller":"M2 3h3l3 11h10l3-6H7M12 8V2a8 6 0 0 1 8 6M6 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0Zm10 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z","priority":"M5 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM3 21v-5a5 5 0 0 1 10 0v5M18 4l1.5 3 3 .5-2.3 2.3.6 3.2-2.8-1.6-2.8 1.6.6-3.2-2.3-2.3 3-.5Z","sound":"M3 9h4l5-4v14l-5-4H3ZM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14","muted":"M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6","alert":"M5 17h14l-1-3V9a6 6 0 0 0-12 0v5ZM10 20q2 3 4 0M12 2v1","stop":"M8 2h8l6 6v8l-6 6H8l-6-6V8ZM8 12h8","code":"M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16","chevron":"M6 9l6 6 6-6","up":"M12 20V4m-6 6 6-6 6 6","down":"M12 4v16m-6-6 6 6 6-6","right":"M9 6l6 6-6 6","left":"M15 6l-6 6 6 6","info":"M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Zm9 4v-5m0-3v.1","check":"M4 12l5 5 11-11","bell":"M18.3 9a6.3 6.3 0 0 0-12.6 0c0 6-2.6 6-2.6 8h17.8c0-2-2.6-2-2.6-8M10 20q2 2.6 4 0M12 1v1","cane":"M14 4a1.8 1.8 0 1 1-3.6 0A1.8 1.8 0 1 1 14 4ZM5 12l3-4 3-1.2 3.2 5 3.6-.3M11 7l-2.1 6.1 4.1 2.6 1 5M9 13l-1.6 4L4 21m12-8q0-2 1.7-2t1.6 2v8","expand":"M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5","compact":"M3 8h5V3m8 0v5h5M3 16h5v5m13-5h-5v5","grid":"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z","pin":"M19 10c0 5-7 12-7 12s-7-7-7-12a7 7 0 0 1 14 0Zm-4 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"}
+ const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]}"/></svg>`
+const btn=(a,label,cls='',disabled=false)=>`<button type="button" data-act="${a}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
+const tag=(s,c='')=>`<span class="pill ${c}">${s}</span>`
+const $=s=>document.querySelector(s), nums=[1,2,3,4], sources=['手动','车内自助','车外自助'],available=n=>n===1?[0]:n===4?[0,1]:[0,1,2]
+const modes={A:'A 手动',B:'B 定时',C:'C 条件＋定时'},seconds=ns=>Object.fromEntries(ns.map(n=>[n,n+' 秒']))
+const opts={sensor:{both:'关门前＋关门中',pre:'仅关门前',mid:'仅关门中',none:'未配备'},up:seconds([1,2,3,4]),down:seconds([1,2,3,4]),hold:{yes:'关联',no:'不关联'},rule:modes,delay:seconds([3,5,8,10]),gate:{on:'要求开启',off:'要求关闭',any:'不限制'},mem:{0:'不保留',3:'记忆 3 秒',5:'记忆 5 秒',8:'记忆 8 秒',99:'至执行或取消'},extra:{on:'使能开启',off:'使能关闭',baby:'婴儿车 OFF'}}
+const label={sensor:'防夹时点',up:'开门时长',down:'关门时长',hold:'婴儿车保持',rule:'关门方式',delay:'自动延时',gate:'开门使能',mem:'未满足时',extra:'附加条件'}
+const base={}
+for(const n of nums){
+ const sensor=n===2||n===3
+ base[n]={sensor:sensor?'both':'none',up:2,down:2,hold:n===2?'yes':'no',src:available(n).map(k=>({rule:!k||!sensor?'A':n===2?'C':'B',delay:5,gate:k?'on':'any',mem:n===3&&k===2?8:0,extra:'on'}))}
+}
+const clone=structuredClone
+let cfg=clone(base),d=2,src=2,tab=0,cond='hold',history=[],sim,changes,warning=null,sample=3,commands=[],shown=''
+const points=[0,2,5,8,10,12,17,18],examples=['两门全开','婴儿车 ON','观察 3 号门','触发 2 号门防夹','婴儿车 OFF','解除防夹','观察 2 号门','关闭途中触发防夹']
+const plan=[[],['t2','baby'],['t3'],['t3','p2'],['t2','baby'],['t2','p2'],['t5'],['t1','p2']]
+const go=i=>{sample=i;commands=plan.slice(0,i+1).flat();shown=''}
+go(3)
+function calc(){
+ const s={time:0,enable:true,baby:false,log:[],doors:{}}
+ const note=(n,m)=>s.log.push([s.time,(n?n+' 号门 · ':'')+m])
+ const match=g=>g==='any'||(g==='on')===s.enable
+ const can=(n,k)=>!k||match(cfg[n].src[k].gate)
+ for(const n of nums)s.doors[n]={n,stage:'关',left:0,src:0,block:false,wait:null,remain:null,reopened:false}
+ function why(o){
+  const c=cfg[o.n],p=c.src[o.src],a=[]
+  if(c.hold==='yes'&&s.baby)a.push('婴儿车保持')
+  if(o.block&&c.sensor!=='none'&&(c.sensor!=='mid'||o.reopened))a.push('防夹阻挡')
+  if(p.rule==='C'&&(p.extra==='baby'?s.baby:!match(p.extra)))a.push(p.extra==='baby'?'等待婴儿车 OFF':'等待'+opts.extra[p.extra])
+  return a
+ }
+ function sync(o){
+  const p=cfg[o.n].src[o.src]
+  o.reasons=o.stage==='开'?why(o):[]
+  if(o.stage!=='开'||o.reasons.length||p.rule==='A'){
+   if(o.remain!==null&&o.reasons.length)note(o.n,'取消倒计时')
+   o.remain=null
+  }else if(o.remain===null){o.remain=p.delay;note(o.n,'开始 '+p.delay+' 秒倒计时')}
+ }
+ function open(o,k,reopen=false){
+  const c=cfg[o.n]
+  if(!can(o.n,k)&&!reopen){
+   const m=c.src[k].mem
+   if(m&&o.stage==='关'&&!o.wait)o.wait={k,end:m===99?Infinity:s.time+m}
+   note(o.n,'许可未满足 · '+(o.wait?'等待使能条件':'需重按'));return
+  }
+  o.wait=null
+  if(o.stage==='开'){if(o.remain!==null){o.remain=null;note(o.n,'重置延时')}return}
+  if(o.stage==='开门中')return
+  o.stage='开门中';o.src=k;o.left=c.up;o.reopened=reopen;o.remain=null
+  note(o.n,reopen?'防夹重开':'开始开启 · '+sources[k])
+ }
+ function close(o,manual=false){
+  if(o.stage!=='开')return
+  if(why(o).some(r=>!manual||!r.startsWith('等待'))){note(o.n,'当前仍有保持原因');return}
+  o.stage='关门中';o.left=cfg[o.n].down;o.remain=null;note(o.n,'开始关闭')
+  if(o.block&&['both','mid'].includes(cfg[o.n].sensor))open(o,o.src,true)
+ }
+ if(sample!==-1)for(const n of [2,3]){let o=s.doors[n];o.src=2;o.stage='开';note(n,'车外自助 · 已全开')}
+ const all=Object.values(s.doors)
+ all.forEach(sync)
+ for(const a of commands){
+  if(a[0]==='t'){
+   for(let i=0;i<+a.slice(1);i++){
+    s.time++
+    for(const o of all){
+     if(o.wait&&o.wait.end<=s.time){note(o.n,'请求已过期');o.wait=null}
+     if(o.left&&!--o.left){o.stage=o.stage==='开门中'?'开':'关';note(o.n,o.stage==='开'?'完全打开':'已关闭')}
+     else if(o.remain!==null&&!--o.remain)close(o)
+     sync(o)
+    }
+   }
+  }else if(a==='baby'){s.baby=!s.baby;note(0,'婴儿车 '+(s.baby?'ON':'OFF'))}
+  else if(a==='enable'){s.enable=!s.enable;note(0,'开门使能 '+(s.enable?'ON':'OFF'))
+   for(const o of all)if(o.wait&&can(o.n,o.wait.k))open(o,o.wait.k)
+  }else if(a==='clear'){all.forEach(o=>o.wait=null);note(0,'已清除待执行请求')}
+  else{
+   const n=+a[1],o=s.doors[n]
+   if(a[0]==='p'&&cfg[n].sensor!=='none'){
+    o.block=!o.block;note(n,o.block?'防夹触发':'防夹解除')
+    if(!o.block)o.reopened=false
+    if(o.stage==='关门中'&&o.block&&cfg[n].sensor!=='pre')open(o,o.src,true)
+   }
+   if(a[0]==='o')open(o,+a[2])
+   if(a[0]==='c')close(o,true)
+  }
+  all.forEach(sync)
+ }
+ return s
+}
+const has=n=>cfg[n].sensor!=='none'
+const policy=p=>p.rule==='A'?'手动':p.rule==='B'?`定时 ${p.delay}s`:`条件 ${p.delay}s`
+const get=(n,k,obj=cfg)=>k<0?obj[n]:obj[n].src[k]
+function delta(){
+ const a=[]
+ for(const n of nums)for(const k of [-1,...available(n)])for(const key in opts){
+  const v=get(n,k)[key],r=get(n,k,base)[key]
+  if(v!==r)a.push({n,k,key,v,r})
+ }
+ return a
+}
+function choose(n,k=src){d=n;src=available(n).includes(k)?k:available(n).at(-1)}
+function change(n,k,key,v,approved=false){
+ const prev=get(n,k)[key]
+ if(prev===v)return
+ if(!approved&&key==='sensor'&&v==='none'&&cfg[n].src.some(p=>p.rule!=='A')){
+  warning={n,k,key,v};showWarn();return
+ }
+ history.push(clone(cfg));get(n,k)[key]=v
+ if(key==='sensor'&&v==='none')for(const p of cfg[n].src)p.rule='A'
+ choose(n,k<0?src:k);shown='已按新配置重放操作'
+}
+function pick(n,k,key,disabled=false){
+ const v=get(n,k)[key],old=get(n,k,base)[key]
+ return `<select aria-label="${n} 号门 ${k<0?'':sources[k]} ${label[key]}" data-field="${n}:${k}:${key}" ${disabled?'disabled':''} class="${v!==old?'edited':''}">${Object.entries(opts[key]).map(([x,name])=>`<option value="${x}" ${String(v)===x?'selected':''} ${key==='rule'&&x!=='A'&&!has(n)?'disabled':''}>${name}</option>`).join('')}</select>`
+}
+function state(o){
+ if(o.wait)return '等待许可'+(o.wait.end===Infinity?'':' · '+(o.wait.end-sim.time)+'s')
+ if(o.left)return (o.reopened&&o.stage==='开门中'?'防夹重开':o.stage)+' · '+o.left+'s'
+ if(o.stage==='关')return '已关闭'
+ if(o.reasons.length)return o.reasons.join(' ＋ ')
+ return o.remain===null?'等待手动关门':o.remain+' 秒后关门'
+}
+const head=(name,extra='')=>`<div class="title"><h2>${name}</h2>${extra}</div>`
+const field=(key,k=src,off=false)=>`<label><span>${label[key]}</span>${pick(d,k,key,off)}</label>`
+const hold=(n)=>btn('hold:'+n,cfg[n].hold==='yes'?'✓ 已关联':'＋ 关联',cfg[n].hold==='yes'?'on':'')
+const doors=()=>nums.map((n,i)=>{
+ const o=sim.doors[n],x=[8.63,36.32,68.16,91.58][i],open=o.stage==='开'
+ return `<button class="pin ${n===d?'sel':''}" data-act="door:${n}" style="left:${x}%">${n} 号门</button><button class="mask ${n===d?'ring':''} ${open?'opened':''}" style="left:${x-3.79}%;--p:${(x-3.79)/92.42*100}%" data-act="door:${n}" aria-label="定位 ${n} 号门"></button>`
+}).join('')
+function car(){
+ return `<section class="paper car"><div class="carbody"><div class="bus">${doors()}</div></div><div class="carfoot spread"><small>← 车头　　点击门号切换配置</small><small>车图显示全开、全关两个位置</small></div></section>`
+}
+function sourceTabs(){
+ return `<div class="tabs">${sources.map((name,k)=>btn('cell:'+d+':'+k,name+'开门 <small>'+(cfg[d].src[k]?policy(cfg[d].src[k]):'未装')+'</small>',k===src?'on':'',!cfg[d].src[k])).join('')}</div>`
+}
+function fields(){
+ const p=cfg[d].src[src]
+ return `<div class="params">${field('rule',src,!has(d))}${field('delay',src,p.rule==='A')}${p.rule==='C'?field('extra'):''}${src?field('gate')+field('mem',src,p.gate==='any'):''}</div>
+ <div class="hint">${icon('info')}${!has(d)?'本门未配防夹传感器，所有开门来源只能手动关闭。':p.rule==='A'?'此来源开门后等待手动关闭。防夹按整扇门的设置生效。':'全开'+(p.rule==='C'?'、'+opts.extra[p.extra]:'')+'且所有保持原因解除后，重新等待完整的 '+p.delay+' 秒。'}</div>`
+}
+function one(){
+ return car()+`<section class="paper">${head(d+' 号门　设备与动作',tag(d<=2?'前车厢':'后车厢','dim'))}
+ <div class="hardware">${field('sensor',-1)}${field('up',-1)}${field('down',-1)}${field('hold',-1)}</div>
+ <div class="inner"><h3>按开门来源设置</h3><small>修改只作用于所选来源</small></div>${sourceTabs()}${fields()}</section>`
+}
+function matrix(){
+ return `<section class="paper">${head('全车关门规则',tag('点单元格编辑'))}<div class="scroll"><table><thead><tr><th>门区</th><th>防夹时点</th>${sources.map(s=>'<th>'+s+'开门后</th>').join('')}</tr></thead><tbody>${nums.map(n=>`<tr class="${d===n?'picked':''}"><th>${btn('door:'+n,n+' 号门','plain')}</th><td>${pick(n,-1,'sensor')}</td>${sources.map((_,k)=>{
+ let p=cfg[n].src[k];return `<td>${p?btn('cell:'+n+':'+k,policy(p)+(changes.some(a=>a.n===n&&a.k===k)?' •':''),d===n&&src===k?'on':''):'未装'}</td>`
+ }).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="legend">• 本单有改动　　未配防夹时只允许手动关门</div></section>
+ <section class="paper">${head(d+' 号门 · '+sources[src]+'开门后',btn('to:0','查看整门设置 →','plain'))}${fields()}<div class="ref">参考单　${policy(base[d].src[src])}　 →　 当前单　<b>${policy(cfg[d].src[src])}</b></div></section>`
+}
+const conds={hold:'婴儿车保持',sensor:'防夹保护',gate:'使能与记忆'}
+function mapping(){
+ const rows=nums.map(n=>`<div class="maprow ${d===n?'picked':''}">${btn('door:'+n,icon('door')+n+' 号门','plain')}${cond==='hold'?hold(n):cond==='sensor'?pick(n,-1,'sensor'):`<div class="twins">${[1,2].map(k=>cfg[n].src[k]?btn('cell:'+n+':'+k,(k===1?'内':'外')+' · '+(cfg[n].src[k].gate==='any'?'不限':cfg[n].src[k].gate==='on'?'开启':'关闭'),d===n&&src===k?'on':''):'').join('')||'无自助按钮'}</div>`}<span>${state(sim.doors[n])}</span></div>`).join('')
+ const o=sim.doors[d]
+ return `<section class="paper">${head('从条件查看关联门',tag('按门独立判断','dim'))}<div class="tabs">${Object.keys(conds).map(k=>btn('cond:'+k,conds[k],k===cond?'on':'')).join('')}</div>
+ <div class="maprow labels"><span>门区</span><span>${conds[cond]}配置</span><span>当前试演结果</span></div>${rows}
+ <div class="hint">${icon('info')}${{hold:'同一开关可以关联多扇门。OFF 只解除婴儿车保持。',sensor:'关门前触发会阻止关闭，关闭中触发可中断并重开。',gate:'点击车内或车外按钮，设置该来源的许可条件与记忆。'}[cond]}</div></section>
+ <section class="paper">${head(d+' 号门 · '+(cond==='gate'?sources[src]+'许可':'关门判定'),btn('to:0','逐门编辑 →','plain'))}
+ ${cond==='gate'?(src?fields():'<div class="hint">手动开门不使用乘客按钮的使能和记忆设置。</div>'):
+ `<div class="causes">${o.stage==='开'?`<div>${tag('门已全开','green')}<span>${sources[o.src]}开门 · ${policy(cfg[d].src[o.src])}</span></div>${o.reasons.map(r=>`<div>${tag('阻止关门','amber')}<span>${r}</span></div>`).join('')}<div>${tag('判定结果')}<b>${o.reasons.length?'保持开启 · 无倒计时':state(o)}</b></div>`:`<div>${tag('门状态')}<b>${state(o)}</b></div><small>完全打开后检查是否允许自动关闭。</small>`}</div>`}</section>`
+}
+function runner(){
+ const o=sim.doors[d]
+ const snap=nums.map(n=>{
+  const a=sim.doors[n]
+  return btn('door:'+n,`<span>${n} 号门　${a.stage==='开'?'已全开':has(n)?'配防夹':'无防夹'}</span><b>${state(a)}</b>`,'status '+(d===n?'selected ':'')+(a.reasons.length?'blocked':a.stage!=='关'?'live':''))
+ }).join('')
+ const togg=(a,name,v)=>btn('act:'+a,name+'　'+(v?'ON':'OFF'),v?'on':'')
+ const prompt=sample<0?(sample===-1?'手动试演 · 初始全关':'手动试演 · 接续双门示例'):!has(2)&&[3,5,7].includes(sample)?'2 号门未配防夹 · 跳过输入':examples[sample]
+ return `<section class="paper runner">${head(icon('focus')+' 条件试演',btn('reset',icon('reset')+' 全关复位','plain'))}
+ <div class="dark"><div class="spread"><b>${prompt}</b><code>${sim.time} s</code></div><div class="snapshot" role="status">${snap}</div></div>
+ <div class="controls"><div class="spread"><h3>2、3 号门 · 车外自助全开后</h3>${btn('next',sample<0||sample===7?'从头开始':'下一步 →','plain')}</div>
+ <div class="points">${points.map((t,i)=>`<button data-act="step:${i}" title="${examples[i]}" class="${sample===i?'on':''}">${t}s</button>`).join('')}</div>
+ <div class="spread"><h3>手动操作</h3><small>${d} 号门 · ${sources[src]}开门</small></div>
+ <div class="manual">${togg('enable','使能',sim.enable)}${togg('baby','婴儿车',sim.baby)}${has(d)?togg('p'+d,'防夹',o.block):'<span>未配防夹</span>'}</div>
+ <div class="manual">${btn('act:o'+d+src,src?'按'+(src===1?'车内':'车外')+'键':'手动开门','primary')}${btn('act:c'+d,'手动关门','',o.stage!=='开')}${btn('act:clear','清除请求')}</div>
+ <div class="manual">${[1,2,5].map(x=>btn('act:t'+x,'＋ '+x+' 秒')).join('')}</div>
+ <div class="spread records"><h3>动作记录</h3>${btn('back','退一步','plain',!commands.length)}</div>
+ <div class="events">${sim.log.map(([t,m])=>`<div><code>${t}s</code><span>${m}</span></div>`).join('')||'<small>选择开门来源后试按。</small>'}</div></div></section>`
+}
+function render(){
+ sim=calc();changes=delta()
+ $('nav').innerHTML=['G1　逐门配置','G2　来源矩阵','G3　条件联动'].map((s,i)=>`<button data-act="to:${i}" aria-pressed="${tab===i}">${icon(['door','grid','code'][i])}${s}</button>`).join('')
+ $('#app').innerHTML=`<div class="brief"><strong>试一试</strong>查看 8s → 10s → 12s，观察 2 号门何时重新计时。<span>${shown||'三个视图共用配置与试演记录'}</span></div>
+ <div class="paper bar"><div class="flex"><h1>车门控制与条件</h1><code>CV-2501</code><small>18 m · 两节四门</small></div><div class="flex">${btn('undo','撤销修改','',!history.length)}${btn('diff','对照变更 '+changes.length,'on')}${btn('fresh','恢复样例')}</div></div>
+ <main><div class="stack">${[one,matrix,mapping][tab]()}</div>${runner()}</main>
+ <div class="foot"><span>${['按门选设备，再分别配置三种开门来源。','横向比较同一扇门，纵向比较相同开门来源。','查看开关影响哪些门，核对每一项保持原因。'][tab]}</span><small>合成订单 · 已上电 · 手动推进时间 · 仅供交互评审</small></div>`
+ $('.events').scrollTop=$('.events').scrollHeight
+}
+function popup(title,html){
+ $('#pop').innerHTML=head(title,btn('close','关闭','plain'))+'<div class="detail">'+html+'</div>'
+ if(!$('#pop').open)$('#pop').showModal()
+}
+function showWarn(){
+ const n=warning.n
+ popup('取消 '+n+' 号门防夹传感器？',`<p>以下来源将同步改成手动关门。其他车门保持不变。</p>${cfg[n].src.map((p,k)=>p.rule==='A'?'':`<div class="spread"><b>${sources[k]}开门后</b><span>${policy(p)} → 手动</span></div>`).join('')}<div class="flex end">${btn('close','取消')}${btn('confirm','确认并改为手动','primary')}</div>`)
+}
+function compare(){
+ popup('与参考单 CV-2408 的差异',changes.map(({n,k,key,v,r})=>`<div class="spread"><div><b>${n} 号门 · ${k<0?'整门':sources[k]} · ${label[key]}</b><p>${opts[key][r]} → ${opts[key][v]}</p></div>${btn('jump:'+n+':'+k,'定位 →','plain')}</div>`).join('')||'当前配置与参考单一致。')
+}
+document.addEventListener('change',e=>{
+ if(!e.target.dataset.field)return
+ const [n,k,key]=e.target.dataset.field.split(':'),v=e.target.value
+ change(+n,+k,key,['up','down','mem','delay'].includes(key)?+v:v);render()
+})
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return
+ const [a,v,k]=el.dataset.act.split(':');shown=''
+ if(a==='to'){tab=+v;window.brainstorm?.choice('G'+(tab+1))}
+ if(a==='door')choose(+v)
+ if(a==='cell')choose(+v,+k)
+ if(a==='cond')cond=v
+ if(a==='hold')change(+v,-1,'hold',cfg[v].hold==='yes'?'no':'yes')
+ if(a==='jump'){$('#pop').close();choose(+v,+k<0?src:+k);tab=0}
+ if(a==='close')return $('#pop').close()
+ if(a==='confirm'){const {n,k,key,v}=warning;$('#pop').close();change(n,k,key,v,true)}
+ if(a==='diff')return compare()
+ if(a==='step')go(+v)
+ if(a==='next')go(sample<0||sample===7?0:sample+1)
+ if(a==='reset'){sample=-1;commands=[]}
+ if(a==='act'){commands.push(v);if(sample>=0)sample=-2}
+ if(a==='back'){commands.pop();if(sample>=0)sample=-2}
+ if(a==='undo'&&history.length){cfg=history.pop();shown='已撤销上一次配置修改'}
+ if(a==='fresh'){cfg=clone(base);d=2;src=2;history=[];cond='hold';go(3)}
+ render()
+})
+render()
+})()</script></body></html>

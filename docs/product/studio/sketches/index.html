@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Scenario Studio · 工程师端交互草图</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#15293c;font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1136px,94%);margin:3vh auto}
+header{background:#10283f;color:white;border-radius:16px;padding:30px 34px;display:flex;align-items:center;gap:20px;overflow:hidden}
+header div{flex:1;min-width:0}
+figure{overflow:hidden;width:43%;margin:0}img{width:100%;height:auto;display:block;margin-bottom:-21.43%}
+small,em{letter-spacing:.09em;font-weight:650;font-style:normal;font-size:13px;color:#80dfcc}
+h1{margin:8px 0;font-size:clamp(25px,3.4vw,38px)}p{margin:0;color:#d3e0ef}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+h2{margin:24px 2px 10px;font-size:18px}
+a{display:grid;grid-template-columns:36px 1fr auto;gap:0 12px;align-items:center;text-decoration:none;
+  border:1px solid #d4dfeb;color:inherit;background:white;border-radius:12px;padding:16px}
+a:hover,a:focus-visible{border-color:#127769;background:#f6fffd;outline:2px solid #127769;outline-offset:1px}
+b{font-size:17px}em{color:#116d63;letter-spacing:0}
+i{grid-row:span 2;font-style:normal;text-align:center;color:#315984;font-weight:650;background:#eaf1fa;line-height:36px;border-radius:10px}
+span{grid-column:2/-1;font-size:14px;color:#4b6178;margin-top:3px}
+footer{font-size:14px;color:#506275;margin:24px 2px}
+@media(max-width:850px){section{grid-template-columns:1fr}figure{display:none}header{padding:22px}}
+@media(max-width:470px){a{grid-template-columns:36px 1fr}em{grid-column:2}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>CV SCENARIO STUDIO　 /　设计档案</small>
+<h1>工程师端交互草图</h1>
+<p>从复制相似订单到交付一份 HTML。每页都有独立的合成订单，打开后可切换原方案对照，返回本页继续。</p></div>
+<figure><img src="assets/artic-4-side.png" alt="银蓝色四门铰接车侧视"></figure></header>
+<h2>新建订单与配置车辆</h2>
+<section>
+<a href="order-entry.html"><i>01</i><b>订单入口</b><em>A · 订单库 ↗</em><span>复制参考单并切换车型，查看无法沿用的引用。</span></a>
+<a href="workbench.html"><i>02</i><b>配置工作台</b><em>W1 主视图 ↗</em><span>在车身上选门，再到 W2 核对同一参数。</span></a>
+<a href="vehicle-devices.html"><i>03</i><b>车辆与设备</b><em>D1 主视图 ↗</em><span>从清单选按钮，切换门区和仪表反查。</span></a>
+<a href="equipment-placement.html"><i>04</i><b>添加与布置</b><em>两种入口 ↗</em><span>在清单或车图上添加设备，调整数量和代表位置。</span></a>
+<a href="button-feedback.html"><i>05</i><b>按钮与反馈</b><em>P2 分组设置 ↗</em><span>修改组合上车键的反馈，试按后用 P3 比较参考单。</span></a>
+<a href="w3-logic.html"><i>06</i><b>逻辑视图</b><em>L1 分步规则 ↗</em><span>修改开门记忆，在 L2 查条件，在 L3 跟踪分支。</span></a>
+</section>
+<h2>核对行为与准备交付</h2>
+<section>
+<a href="door-controls.html"><i>07</i><b>车门与条件</b><em>G1 逐门配置 ↗</em><span>比较三种开门来源，查看保持原因及重新计时。</span></a>
+<a href="demo-flow.html"><i>08</i><b>流程编排与验证</b><em>F1 步骤列表 ↗</em><span>用 F3 录制两次按键，返回填写预期并核对时间轴。</span></a>
+<a href="bilingual-copy.html"><i>09</i><b>双语文案</b><em>T2 集中对照 ↗</em><span>修复缺失译文，切换到 T3 核对展示位置。</span></a>
+<a href="delivery-preview.html"><i>10</i><b>预览与交付</b><em>E1 并排交付 ↗</em><span>加载异常样例，处理阻断项，比较 3 秒与 5 秒的差异。</span></a>
+</section>
+<footer>本地打开即可。刷新会重置草图，页面之间不共享状态。第 10 页可下载合成演示文件。页面保留了比较用的备选方案和早期限制，正式行为以产品与技术设计文档为准。</footer>
+</main>
+</body></html>
