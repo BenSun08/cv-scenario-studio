@@ -1,11 +1,13 @@
 # CV Scenario Studio
 
-Explore how bus doors, indicators and the buzzer respond to passenger requests. Both offline demos use illustrative data and never connect to a vehicle.
+Explore how bus doors, indicators and the buzzer respond to passenger requests. The offline demos use illustrative data and never connect to a vehicle.
 
 | Version | Where to start |
 | --- | --- |
 | **M1 · v0.1.0 · Chinese UI** | [Download and run](#download-v010) · [Presenter guide / 双语演示指南](deliverables/m1/README.txt) · [Release notes](CHANGELOG.md) |
-| **Customer Demo A1 · English / 中文 · 原型评审中，尚未进入正式开发** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
+| **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
+| **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
+| **Studio · Design approved · 设计已确认** | [产品设计与当前阶段](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [技术设计](docs/superpowers/specs/2026-12-24-studio-design.md) · [架构评审与验证基线](docs/qa/2026-12-24-studio-review.md) |
 
 ## Download v0.1.0
 
@@ -42,7 +44,7 @@ The original M1 verification used Node 24.14.0 and npm 11.21.1. [Recorded macOS 
 
 ## Contributing
 
-[Agent instructions](AGENTS.md) · [M1 specification, code map and verification](docs/contributing.md) · [Task status](docs/superpowers/tasks/m1-tasks.md) · [Deferred work](docs/backlog/next-version.md)
+[Agent instructions](AGENTS.md) · [Studio design and contracts](docs/contributing.md#studio-design-and-contracts) · [Verification by artifact](docs/contributing.md#verification) · [M1 code map](docs/contributing.md#m1-code-and-contracts) · [M1 task status](docs/superpowers/tasks/m1-tasks.md) · [Deferred work](docs/backlog/next-version.md)
 
 ## License
 
