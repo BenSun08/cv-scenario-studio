@@ -7,3 +7,4 @@
 # upstream indentation and trailing spaces. Review edits in the sources.
 /deliverables/Customer-Demo-Prototype-A/Customer-Demo-A.html -text whitespace=-blank-at-eol,-space-before-tab
 /deliverables/Customer-Demo-Prototype-A1/Customer-Demo-A1.html -text whitespace=-blank-at-eol,-space-before-tab
+/deliverables/Export-PoC/*.html -text whitespace=-blank-at-eol,-space-before-tab
