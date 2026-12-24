@@ -7,7 +7,7 @@ This record covers the separately authorized prototype. The English M1 contract 
 - Single HTML, 1,171,405 bytes. SHA-256 `74bca93d277db9067a2256fa963b5e965b98dca0e1bb5317550ce99026729378`.
 - Node 24.14.0, npm 11.21.1, React 19.2.8, Three.js 0.187.0, React Three Fiber 9.8.2 and Vite 8.2.2. Installation used the reviewed lockfile and a task-owned temporary cache.
 - macOS 26.7.3, Google Chrome 158.0.8127.108 headless through Playwright 1.62.1, device scale factor 1. WebGL 2 reported ANGLE Metal on Intel Iris Plus Graphics.
-- [Browser script](../../e2e/visual-prototype.cjs) and [reproduction steps](../../README.md#visual-verification). Local evidence under `test-results/visual-3d/` includes the byte-identical HTML copy, `verification.json`, the four layout PNGs, initial view, rotation, close-up, fallback and viewport captures. A new run replaces these generated files.
+- [Browser script](../../../e2e/visual-prototype.cjs) and [reproduction steps](../../../README.md#visual-verification). Local evidence under `test-results/visual-3d/` includes the byte-identical HTML copy, `verification.json`, the four layout PNGs, initial view, rotation, close-up, fallback and viewport captures. A new run replaces these generated files.
 
 ## Checks
 

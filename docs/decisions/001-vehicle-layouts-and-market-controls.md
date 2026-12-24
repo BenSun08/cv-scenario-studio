@@ -1,6 +1,6 @@
 # ADR-001 车型选择与市场专用门控的版本边界
 
-2026-12-14 · 已纳入 M1 范围定义。M2 仅记录候选需求，产品负责人尚未决定启动。本文记录取舍，[英文规范](../superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md) REQ-23、REQ-24 定义行为。
+2026-12-14 · 已纳入 M1 范围定义。M2 仅记录候选需求，产品负责人尚未决定启动。本文记录取舍，[英文规范](../archive/m1/specification.md) REQ-23、REQ-24 定义行为。
 
 ## 决定
 

@@ -1,6 +1,6 @@
 # ADR-004 逐门配置自动关门，区分关门前和关门中的防夹响应
 
-2026-12-22 · [Customer Demo 需求访谈](../backlog/2026-12-22-customer-demo.md) 第四轮已确认的产品决定，适用于新版离线演示。原版 [M1 规范](../superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md) 和 [ADR-002](002-m1-vehicle-views.md) 仍描述 v0.1.0。
+2026-12-22 · [Customer Demo 需求访谈](../research/2026-12-22-customer-demo.md) 第四轮已确认的产品决定，适用于新版离线演示。原版 [M1 规范](../archive/m1/specification.md) 和 [ADR-002](002-m1-vehicle-views.md) 仍描述 v0.1.0。
 
 ## 为什么按门区分
 

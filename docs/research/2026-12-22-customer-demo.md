@@ -1,6 +1,6 @@
 # Customer Demo 需求访谈 · 2026-12-22
 
-**访谈已结束，九轮共 72 项决定全部确认。** 查阅新版产品要求与验收条件请从[新版 PRD](../product/customer-demo/PRD.md)选择分册。本页保留访谈题号、原始决定和推演示例。已发布的 [M1 规范](../superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md) 仍描述 v0.1.0。此次确认不改变原版验收状态，也不代表批准开发。用语见[术语表](../../GLOSSARY.md)。
+**访谈已结束，九轮共 72 项决定全部确认。** 查阅新版产品要求与验收条件请从[新版 PRD](../product/customer-demo/PRD.md)选择分册。本页保留访谈题号、原始决定和推演示例。已发布的 [M1 规范](../archive/m1/specification.md) 仍描述 v0.1.0。此次确认不改变原版验收状态，也不代表批准开发。用语见[术语表](../glossary.md)。
 
 ## 按功能查阅
 

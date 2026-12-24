@@ -4,7 +4,7 @@
 
 M1 首版 [v0.1.0](https://github.com/BenSun08/cv-scenario-studio/releases/tag/v0.1.0) 沿用已验证的 3d6eb05 集成产物。发布变更仅涉及仓库文档和打包输入的换行设置。用 `git rev-parse v0.1.0^{commit}` 定位发布提交，按[发布记录](../../../CHANGELOG.md)核对 ZIP。原始验证单对应 3d6eb05。Windows 演练及产品负责人决定均 PENDING。F15-R1 自定义同步计时器支持延后。
 
-恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](../../qa/m1-feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
+恢复先读 `git status -sb -uall`、`git log -10 --oneline --decorate`、`git branch -vv`、`git worktree list`，再核对运行进程、下表、[独立审查](qa/feature-reviews.md)和本地验证记录。最后一次进度提交本身的 SHA 由 `git rev-parse HEAD` 提供。不要重做已有提交或把旧包的证据带到新包。
 
 ## 范围与验收
 
@@ -31,7 +31,7 @@ M1 首版 [v0.1.0](https://github.com/BenSun08/cv-scenario-studio/releases/tag/v
 
 ## 集成索引
 
-各项对应的测试与复验详见[独立审查](../../qa/m1-feature-reviews.md)和下方执行记录。里程碑按 Git 首父历史排序。
+各项对应的测试与复验详见[独立审查](qa/feature-reviews.md)和下方执行记录。里程碑按 Git 首父历史排序。
 
 | Feature | 实施检查点 | 修复或补测 | 本地集成 |
 |---|---|---|---|
@@ -47,27 +47,27 @@ M1 首版 [v0.1.0](https://github.com/BenSun08/cv-scenario-studio/releases/tag/v
 | F14 | 246456a | d85831b | e4125e0 |
 | F15 | 88eb75f | 7c33d49、d57bda2 | 以 `git log -1 --first-parent --format=%H --grep="(F15)" codex/m1-integration` 定位 |
 
-[交付验证](../../qa/m1-delivery-verification.md)列出摘要、使用方法、未完成的实机环节与复验顺序。本地文件为 `deliverables/CV-Scenario-Studio-M1.zip`、同名 `.sha256` 和 `deliverables/CV-Scenario-Studio-M1/CV-Scenario-Studio.html`。各阶段遵循[实施计划](../plans/2026-08-31-cv-scenario-studio-m1-customer-demo.md)。后续建议见 [Backlog](../../backlog/next-version.md)。
+[交付验证](qa/delivery-verification.md)列出摘要、使用方法、未完成的实机环节与复验顺序。本地文件为 `deliverables/CV-Scenario-Studio-M1.zip`、同名 `.sha256` 和 `deliverables/CV-Scenario-Studio-M1/CV-Scenario-Studio.html`。各阶段遵循[实施计划](plan.md)。后续建议见 [Backlog](../../planning/backlog.md)。
 
 以下按时间倒序保留各次检查时的状态。当前结论以页首、审查和交付验证为准。
 
 ## 执行记录
 
-- F15 · 两位独立审查人已复验 7c33d49，最终文档与 QA 证据复核至 d57bda2。仅合入本地集成分支，最终提交、干净安装、完整验证和直接打开证据见[交付核对方法](../../qa/m1-delivery-verification.md)及本地交接单。若交接单不存在或摘要、提交不匹配，须先重跑验证，暂勿交付。不进入 M2。
+- F15 · 两位独立审查人已复验 7c33d49，最终文档与 QA 证据复核至 d57bda2。仅合入本地集成分支，最终提交、干净安装、完整验证和直接打开证据见[交付核对方法](qa/delivery-verification.md)及本地交接单。若交接单不存在或摘要、提交不匹配，须先重跑验证，暂勿交付。不进入 M2。
 
-- F15 · 修复版 c6eb72c5…d850 干净安装后 `npm run verify` 零退出。880 项 M1、历史 16、打包 38、开发生命周期、53 项浏览器均通过。51 项实际解压加载与 2 项隔离坏样本无外部请求和页面错误。核对 648 个独立激活标题、108 张门状态截图，保留 18 张[新包原图](../../qa/m1-browser-qa.md)。
+- F15 · 修复版 c6eb72c5…d850 干净安装后 `npm run verify` 零退出。880 项 M1、历史 16、打包 38、开发生命周期、53 项浏览器均通过。51 项实际解压加载与 2 项隔离坏样本无外部请求和页面错误。核对 648 个独立激活标题、108 张门状态截图，保留 18 张[新包原图](qa/browser-qa.md)。
 
-- F15 · F15-R2（同 F15-OFFLINE-01）与 F15-R1 见[审查表](../../qa/m1-feature-reviews.md)。旧包禁用 WebGL 的 1024 和正常 768 回归均失败。修复后 32 个平面渲染、688 次尺寸检查、类型检查、构建、包校验和 38 项包测试通过。已按新摘要重新解压，三个文件完全匹配。
+- F15 · F15-R2（同 F15-OFFLINE-01）与 F15-R1 见[审查表](qa/feature-reviews.md)。旧包禁用 WebGL 的 1024 和正常 768 回归均失败。修复后 32 个平面渲染、688 次尺寸检查、类型检查、构建、包校验和 38 项包测试通过。已按新摘要重新解压，三个文件完全匹配。
 
 - F15 · 88eb75f 的跨模块审查同时覆盖独立 648 激活、浏览器和归档。两人均确认 1024×768 两栏选择单节两门时 Side/Top 为 0×0。首轮干净 `npm ci` 与 `verify` 均通过仍未发现，原断点套件只在单栏穷举四车型。停止使用该摘要，补实际绘图、尺寸与间距用例。
 
 - F15 · e4125e0 已独立检查 ZIP 结构、CRC 和外部哈希，系统 unzip 解压得到的三个文件逐字节符合构建产物和双语文档。差异检查确认历史样例和已保留图稿未改变，原型临时状态和示意图已被正式模型和视图替代。已启动干净安装的完整检查。
 
-- F14 · d85831b 经独立复审通过。完整 `npm run verify` 退出 0，880 项正式、16 项历史、38 项包测试、开发模式与 51 项浏览器通过。49 项来自同一 SHA-256 的真实 ZIP，另有两项损坏样本。50 次实包本地文档请求、0 外部请求、0 页面或控制台错误。见[浏览器记录](../../qa/m1-browser-qa.md)。
+- F14 · d85831b 经独立复审通过。完整 `npm run verify` 退出 0，880 项正式、16 项历史、38 项包测试、开发模式与 51 项浏览器通过。49 项来自同一 SHA-256 的真实 ZIP，另有两项损坏样本。50 次实包本地文档请求、0 外部请求、0 页面或控制台错误。见[浏览器记录](qa/browser-qa.md)。
 
 - F14 · 246456a 审查 1 P2 和 1 P3。隐藏车辆和异常子窗口的隔离测试原先通过，改用门洞像素和浏览器上下文监听后均按预期失败。正常包 12 门位、类型、构建和 38 项打包检查重跑通过，完整套件与独立复审继续。
 
-- F14 · 首次入口检查明确识别旧 dist 路径。首轮完整验证 50/51，悬停区差异影响特写还原。修正指针和过渡后，npm run verify 退出 0，880 项、历史 16、打包 38、开发模式、Chrome 51（实包 49、隔离 2）通过。已目视 36 组三视图、两档桌面全屏和按钮，见[浏览器 QA](../../qa/m1-browser-qa.md)。阻断回环请求反例退出 1。
+- F14 · 首次入口检查明确识别旧 dist 路径。首轮完整验证 50/51，悬停区差异影响特写还原。修正指针和过渡后，npm run verify 退出 0，880 项、历史 16、打包 38、开发模式、Chrome 51（实包 49、隔离 2）通过。已目视 36 组三视图、两档桌面全屏和按钮，见[浏览器 QA](qa/browser-qa.md)。阻断回环请求反例退出 1。
 
 - F14 · 增加解压路径和内容断言、18 激活和四种联动演练、改选/重选/刷新、播放重试、12 个门特写、桌面全屏与局部截图。目标为实包离线、请求和错误监控、可归属的浏览器报告。
 
@@ -85,7 +85,7 @@ M1 首版 [v0.1.0](https://github.com/BenSun08/cv-scenario-studio/releases/tag/v
 
 - F09–12 · 162c26c 的 1 P1、2 P2 和 1 P3 均复现并新增回归，修复键盘重复命令、窄屏平面图、特写和旋转标记。880 项单测、类型、构建、开发模式和 23 项 Chrome（13 个视口）通过，待两位审查人复核。
 
-- F09–12 · 实现双语请求、两种复位、静音和播放反馈、四路仪表、可折叠信号与事件，修复 1440 px 滚动和长信号名断行。三项界面测试和开发模式初次失败，接线后 19 项 Chrome、12 视口与 Strict Mode 卸载和恢复通过。880 项、类型和构建通过。见[浏览器 QA](../../qa/m1-browser-qa.md)。交付包另验。
+- F09–12 · 实现双语请求、两种复位、静音和播放反馈、四路仪表、可折叠信号与事件，修复 1440 px 滚动和长信号名断行。三项界面测试和开发模式初次失败，接线后 19 项 Chrome、12 视口与 Strict Mode 卸载和恢复通过。880 项、类型和构建通过。见[浏览器 QA](qa/browser-qa.md)。交付包另验。
 
 - F07/F08 · eba955a 原探针独立复审四项全部关闭。真实计时、故障和四路输出、侦听器释放、门位及 108 图差分通过。正式 UI、交付包与实机另验。
 

@@ -27,8 +27,8 @@
 | `CV-Scenario-Studio-M1.zip` | 1,880,390 | 转交的三条目压缩包 |
 | `CV-Scenario-Studio-M1.zip.sha256` | 92 | 传输完整性检查 |
 | `CV-Scenario-Studio.html` | 3,400,659 | 解压后直接打开 |
-| [README.txt](../../deliverables/m1/README.txt) | 5,816 | 中英文使用方法与演示流程 |
-| [REHEARSAL.md](../../deliverables/m1/REHEARSAL.md) | 7,718 | 空白双语演练表，填写时另存副本 |
+| [README.txt](../../../../deliverables/m1/README.txt) | 5,816 | 中英文使用方法与演示流程 |
+| [REHEARSAL.md](../../../../deliverables/m1/REHEARSAL.md) | 7,718 | 空白双语演练表，填写时另存副本 |
 
 | 对象 | SHA-256 |
 |---|---|
@@ -39,10 +39,10 @@
 
 ## 验证基线
 
-- 开始于 `main` 的 `dd33461`。先在本地 `codex/m1-integration` 用 `0f4a7fe` 原样保存 5 份已修改文件和未跟踪的 ADR-001，再对齐中英文规范和计划。后续保持主分支不动。完成本地验证时尚未推送或发布。随后 3d6eb05 已推送至集成分支。[v0.1.0](../../CHANGELOG.md) 使用同一摘要的交付包，发布状态与实机演练、产品验收分别记录。
+- 开始于 `main` 的 `dd33461`。先在本地 `codex/m1-integration` 用 `0f4a7fe` 原样保存 5 份已修改文件和未跟踪的 ADR-001，再对齐中英文规范和计划。后续保持主分支不动。完成本地验证时尚未推送或发布。随后 3d6eb05 已推送至集成分支。[v0.1.0](../../../../CHANGELOG.md) 使用同一摘要的交付包，发布状态与实机演练、产品验收分别记录。
 - 正式业务替代样例。原型的 `Diagram.tsx` 与 `vehicle.ts` 已分别由配准栅格、车型契约及统一运行时替代。历史 v2/v3/v4、脚本、既有图稿、原型 QA 和 `dd33461` 可单独追溯。
 - 技术顺序调整为先定车型和产出同源图，再做完整配置校验。生命周期与输出矩阵、三视图与降级、四项界面工作分别合并为三个审查单元。包测试走独立 Node 测试进程。React 开发模式单独用回环服务，客户 HTML 不需要它。
-- [任务记录](../superpowers/tasks/m1-tasks.md)给出各批依赖与提交，[审查表](m1-feature-reviews.md)给出固定范围、发现、处理和复验，[浏览器记录](m1-browser-qa.md)给出操作、截图、故障注入和警告。
+- [任务记录](../tasks.md)给出各批依赖与提交，[审查表](feature-reviews.md)给出固定范围、发现、处理和复验，[浏览器记录](browser-qa.md)给出操作、截图、故障注入和警告。
 - 基于 `e4125e0` 集成版，按 `88eb75f` 审查意见修正两栏显示。后续审查或记录提交须以同一 ZIP 摘要复验。最终集成提交在 `codex/m1-integration` 上以 `git rev-parse HEAD` 读取，确切 SHA 和该次结果随最终交接单记录。同一目录包含 `verify.log`、`browser-evidence.json`、`handoff-checks.json`、`raster-layouts-688.json` 与 `independent/independent-summary.json`，分别对应安装及验证、浏览器、交付路径直开、尺寸探针与独立复验。
 
 ## 分层证据
@@ -60,7 +60,7 @@
 
 ### 独立审查结论
 
-合并重复编号后共 27 项。P0 为 0，4 项 P1、8 项 P2 全部修复复验。15 项 P3 中 14 项已修正，F15-R1 已明确约束，非标准调度器支持延后。固定范围、逐项复现与处置见[完整记录](m1-feature-reviews.md)。
+合并重复编号后共 27 项。P0 为 0，4 项 P1、8 项 P2 全部修复复验。15 项 P3 中 14 项已修正，F15-R1 已明确约束，非标准调度器支持延后。固定范围、逐项复现与处置见[完整记录](feature-reviews.md)。
 
 - final_runtime 复核 648 激活、35,712 条命令和 336,420 项值，另测 500 轮快速重激活、延迟播放和旧回调。浏览器实测隐藏 3D 后丢失上下文，原计时 1502.3 ms，播放与暂停各一次。51 个视口、四车型和三个视图的 612 次检查全部通过。
 - final_offline 在新导出副本重建，逐字节比对 ZIP、校验文件、HTML 和两份说明。复核 18 次激活、四车型联动、键盘、重选、两种复位、声音和刷新。独立的 108 图实际开关门差分中，每次目标区有 1,056–6,245 个明显变化像素，其余门区变化少于 5 个。全部关回后全图还原。7 组实包探针仅有 9 次本地文档导航。真实上下文丢失后，单节两门与两节四门分别在 1502 与 1501 ms 到期。
@@ -77,13 +77,13 @@ git ls-files -ci --exclude-standard
 git status --short --branch --untracked-files=all
 ```
 
-`verify` 分别运行 `npm test`、`npm run test:prototype`、`npm run package:offline`（含 `npm run build`、`npm run typecheck`）、`npm run verify:package`、`npm run test:package`、`npm run test:dev`、`npm run test:browser`。任何一步失败均退出。开发环境可能显示两个 macOS 可选依赖的 fsevents 脚本策略提示。不需要变更脚本策略。附带的说明与表单内容未变。首个包因两栏视图问题弃用，详见 [F15-R2](m1-feature-reviews.md)。
+`verify` 分别运行 `npm test`、`npm run test:prototype`、`npm run package:offline`（含 `npm run build`、`npm run typecheck`）、`npm run verify:package`、`npm run test:package`、`npm run test:dev`、`npm run test:browser`。任何一步失败均退出。开发环境可能显示两个 macOS 可选依赖的 fsevents 脚本策略提示。不需要变更脚本策略。附带的说明与表单内容未变。首个包因两栏视图问题弃用，详见 [F15-R2](feature-reviews.md)。
 
 ### 已知限制
 
 - 设备与图形后端会影响 WebGL 支持和抗锯齿。3D 故障仍可使用 Side 和 Top。Top 为去顶、约 15° 倾斜的正交图，便于看清门叶。车辆、座椅和门位均为演示模型，不能替代工程图。
 - 1366×768、1920×1080 是浏览器内容区宽高。工具栏或系统缩放会减少内容高度，较矮窗口和单、双栏可能需要纵向滚动。可按 F11。
-- `Available` 只表示浏览器允许播放。1.5 秒为逻辑间隔，实际回调受事件循环影响。只使用浏览器异步计时器，外部同步重入调度器未获支持。图形库弃用提示及后续候选见 [Backlog](../backlog/next-version.md)。
+- `Available` 只表示浏览器允许播放。1.5 秒为逻辑间隔，实际回调受事件循环影响。只使用浏览器异步计时器，外部同步重入调度器未获支持。图形库弃用提示及后续候选见 [Backlog](../../../planning/backlog.md)。
 
 ### Windows 验收仍需完成
 

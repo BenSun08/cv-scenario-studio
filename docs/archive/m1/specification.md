@@ -22,9 +22,9 @@ Repository-relative references:
 
 | Reference | Role |
 |---|---|
-| `docs/qa/visual-3d.md` | Accepted silver/blue geometry, orbit and camera controls, dark three-column presentation and collapsible technical details. Replace the sample logic and emergency diagram. |
-| `docs/qa/prototype-v3-design-qa.md` | Recorded direct-switching, direction-button and independent-door changes |
-| `design-qa.md` | Recorded v4 imagery and allowed-direction corrections; pending visual/browser acceptance |
+| `docs/archive/prototypes/visual-3d.md` | Accepted silver/blue geometry, orbit and camera controls, dark three-column presentation and collapsible technical details. Replace the sample logic and emergency diagram. |
+| `docs/archive/prototypes/v3-design-qa.md` | Recorded direct-switching, direction-button and independent-door changes |
+| `docs/archive/prototypes/v4-design-qa.md` | Recorded v4 imagery and allowed-direction corrections; pending visual/browser acceptance |
 | `deliverables/CV-Scenario-Studio-Offline-Prototype-v4/README.txt` | Prototype operation and limitations |
 | `prototype/v4-vehicle-view.js`, `prototype/v4-vehicle-view.css` | Inspectable door-view implementation references |
 | `prototype/assets/v4-vehicle-art.json`, `prototype/assets/v4-art-provenance.md` | Raster registration and art provenance |

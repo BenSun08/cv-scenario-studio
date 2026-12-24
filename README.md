@@ -7,10 +7,10 @@ Explore how bus doors, indicators and the buzzer respond to passenger requests. 
 | **Use the released demo · M1 v0.1.0 · 中文界面** | [Download and run](#download-v010) · [Presenter guide / 双语演示指南](deliverables/m1/README.txt) · [Release notes](CHANGELOG.md) |
 | **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
 | **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
-| **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/superpowers/specs/2026-12-24-studio-design.md#按业务模块查找设计与验收) |
-| **Studio · M2–M8 · 正式执行基线已确认** | [实施计划与验收标准](tasks/plan.md) · [开发任务、进度与证据](tasks/todo.md#当前状态) |
+| **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/architecture/README.md#按业务模块查找设计与验收) |
+| **Studio · M2–M8 · 正式执行基线已确认** | [实施计划与验收标准](docs/planning/plan.md) · [开发任务、进度与证据](docs/planning/todo.md#当前状态) |
 
-Studio targets v1.0.0. See the [task tracker](tasks/todo.md#当前状态) for development status. To try A1, the export experiment or the sketches, download the files and open the HTML locally. Keep the entire `sketches/` folder together.
+Studio targets v1.0.0. See the [task tracker](docs/planning/todo.md#当前状态) for development status. To try A1, the export experiment or the sketches, download the files and open the HTML locally. Keep the entire `sketches/` folder together.
 
 ## Download v0.1.0
 
@@ -45,11 +45,11 @@ Run `npm test` for M1 behavior or `npm run verify` for the full M1 suite with Ch
 
 For the archived 3D prototype at `dd33461`, use the [historical reproduction steps](docs/contributing.md#historical-assets-and-cleanup).
 
-The original M1 verification used Node 24.14.0 and npm 11.21.1. [Recorded macOS Chrome evidence](docs/qa/m1-delivery-verification.md) applies to the tested archive. **Windows Edge and Chrome rehearsal, physical audio checks and product owner acceptance remain pending.** Save observations in a copy of the [rehearsal form](deliverables/m1/REHEARSAL.md) with the tested hash.
+The original M1 verification used Node 24.14.0 and npm 11.21.1. [Recorded macOS Chrome evidence](docs/archive/m1/qa/delivery-verification.md) applies to the tested archive. **Windows Edge and Chrome rehearsal, physical audio checks and product owner acceptance remain pending.** Save observations in a copy of the [rehearsal form](deliverables/m1/REHEARSAL.md) with the tested hash.
 
 ## Contributing
 
-[Agent instructions](AGENTS.md) · [Studio task and contract map](docs/contributing.md#studio-design-and-contracts) · [M1 code map](docs/contributing.md#m1-code-and-contracts) · [Documentation checks](docs/contributing.md#documentation-changes) · [Deferred work](docs/backlog/next-version.md)
+[Documentation / 文档导航](docs/README.md) · [Agent instructions](AGENTS.md) · [Studio task and contract map](docs/contributing.md#studio-design-and-contracts) · [M1 code map](docs/contributing.md#m1-code-and-contracts) · [Documentation checks](docs/contributing.md#documentation-changes) · [Deferred work](docs/planning/backlog.md)
 
 ## License
 

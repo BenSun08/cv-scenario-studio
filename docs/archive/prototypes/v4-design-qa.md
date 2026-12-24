@@ -5,7 +5,7 @@ final result: blocked
 ## Evidence and scope
 
 - Approved change: front/middle/rear doors (1/2/3) independently open in Side and Top views; only Wheelchair/Stroller support boarding.
-- Source visual target: `.design-references/selected-revised-option-1.png` (1487 × 1058), inspected. Existing v3 layout remains the baseline. Its previous report is retained in `docs/qa/prototype-v3-design-qa.md`.
+- Source visual target: `.design-references/selected-revised-option-1.png` (1487 × 1058), inspected. Existing v3 layout remains the baseline. Its previous report is retained in `docs/archive/prototypes/v3-design-qa.md`.
 - Raster assets and measured registration: `prototype/assets/v4-vehicle-art.json`; main agent opened and inspected generated source sheets.
 - Implementation: `deliverables/CV-Scenario-Studio-Offline-Prototype-v4/CV-Scenario-Studio.html`.
 - Implementation screenshot, viewport, CSS dimensions and density: unavailable. Earlier local-HTML navigation was blocked by browser security policy. No alternate server/browser/CDP workaround was attempted.

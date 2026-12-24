@@ -1,6 +1,6 @@
 # 订单与交付
 
-[返回新版 PRD](PRD.md) · 面向工程师和交付人员。以下定义客户文件需要表达的数据及约束。另见[配置工作台](../studio/workbench.md)与[工程文件设计](../../architecture/studio/engineering.md)。
+[返回新版 PRD](PRD.md) · 面向工程师和交付人员。以下定义客户文件需要表达的数据及约束。另见[配置工作台](../studio/workbench.md)与[工程文件设计](../../architecture/engineering.md)。
 
 ## ORD-01 一份订单，一份演示（Q1、Q50）
 

@@ -22,9 +22,9 @@ M1 提供四种预设车型、Order A/B/C、每订单四类乘客、单个活动
 
 | 参考资料 | 用途 |
 |---|---|
-| `docs/qa/visual-3d.md` | 已验收的银蓝色几何模型、旋转与镜头操作、深色三栏界面及折叠技术详情。替换示例逻辑和应急状态图。 |
-| `docs/qa/prototype-v3-design-qa.md` | 已记录的直接切换、方向按钮和独立车门修改 |
-| `design-qa.md` | 已记录的 v4 图像及允许方向修正；待完成的视觉/浏览器验收 |
+| `docs/archive/prototypes/visual-3d.md` | 已验收的银蓝色几何模型、旋转与镜头操作、深色三栏界面及折叠技术详情。替换示例逻辑和应急状态图。 |
+| `docs/archive/prototypes/v3-design-qa.md` | 已记录的直接切换、方向按钮和独立车门修改 |
+| `docs/archive/prototypes/v4-design-qa.md` | 已记录的 v4 图像及允许方向修正；待完成的视觉/浏览器验收 |
 | `deliverables/CV-Scenario-Studio-Offline-Prototype-v4/README.txt` | 原型操作说明与限制 |
 | `prototype/v4-vehicle-view.js`, `prototype/v4-vehicle-view.css` | 可检查的车门视图实现参考 |
 | `prototype/assets/v4-vehicle-art.json`, `prototype/assets/v4-art-provenance.md` | 栅格图像配准与素材来源 |

@@ -1,6 +1,6 @@
 # ADR-003 每份客户演示固定一辆车，允许多项乘客请求共存
 
-2026-12-22 · [Customer Demo 需求访谈](../backlog/2026-12-22-customer-demo.md)前三轮已确认的产品方向。适用于[新版订单](../product/customer-demo/order.md)和[乘客请求](../product/customer-demo/requests.md)。v0.1.0 仍按 [M1 规范](../superpowers/specs/2026-08-31-cv-scenario-studio-product-architecture-design.md) 验收。
+2026-12-22 · [Customer Demo 需求访谈](../research/2026-12-22-customer-demo.md)前三轮已确认的产品方向。适用于[新版订单](../product/customer-demo/order.md)和[乘客请求](../product/customer-demo/requests.md)。v0.1.0 仍按 [M1 规范](../archive/m1/specification.md) 验收。
 
 ## 交付边界
 

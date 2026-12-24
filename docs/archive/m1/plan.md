@@ -1,6 +1,6 @@
 # CV Scenario Studio M1 Customer Demo Implementation Plan
 
-> The [task tracker](../tasks/m1-tasks.md) records feature dependencies, branches, commits, checks and outstanding review work. Use the current user instruction for scope and permissions.
+> The [task tracker](tasks.md) records feature dependencies, branches, commits, checks and outstanding review work. Use the current user instruction for scope and permissions.
 
 **Revision:** 2026-12-15. Adopt the approved 3D view alongside four pairs of registered Side/Top rasters. Existing document paths stay stable.
 
@@ -10,7 +10,7 @@
 
 **Tech Stack:** TypeScript, React, Three.js, React Three Fiber, Vite, Vitest, Playwright, `vite-plugin-singlefile`, JSZip, parse5, Lightning CSS and embedded raster/audio assets. Prefer Node 24.14+ (24.x) with npm 11. For existing Node 20 environments, use 20.19+ (20.x) with npm 10 and the reviewed lockfile.
 
-**Spec:** [Normative English specification](../specs/2026-08-31-cv-scenario-studio-product-architecture-design.md), revision 2026-12-15. [Chinese translation](../specs/2026-08-31-cv-scenario-studio-product-architecture-design-zh-CN.md). All `REQ-01`–`REQ-24` definitions belong to the spec; this plan maps them to work and evidence.
+**Spec:** [Normative English specification](specification.md), revision 2026-12-15. [Chinese translation](specification-zh-CN.md). All `REQ-01`–`REQ-24` definitions belong to the spec; this plan maps them to work and evidence.
 
 ## Global constraints
 
@@ -38,7 +38,7 @@ All paths below are repository-relative. Inspect applicable `AGENTS.md` instruct
 | Presentation/assets | `src/presentation/project-runtime.ts` (including projection types), `src/assets/vehicle-layout.ts`, `src/assets/raster-images.ts`, `src/assets/vehicle/**` | Derived view data, fixed registered raster layers |
 | UI | `src/main.tsx`, `src/visual/App.tsx`, `src/visual/{Scene,VehicleStage,VehicleView,Profile,Icon}.tsx`, presenter components in `src/visual/`, `src/styles/app.css` | Accessible controls and synchronized display |
 | Automated evidence | `tests/config/**`, `tests/runtime/**`, `tests/adapters/**`, `tests/presentation/**`, `tests/fixtures/m1-expectations.ts`, `tests/packaging/**`, `e2e/**` | Layer-specific assertions and offline browser flows |
-| Packaging/records | `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/{README.txt,REHEARSAL.md}`, `docs/qa/m1-browser-qa.md`, `README.md` | Archive, verification, pending/completed evidence and instructions |
+| Packaging/records | `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/{README.txt,REHEARSAL.md}`, `docs/archive/m1/qa/browser-qa.md`, `README.md` | Archive, verification, pending/completed evidence and instructions |
 
 Use one `VehicleView` parameterized by `side`/`top` when their rendering logic is shared. Keep small projections together; split modules only when responsibilities require it. No general component catalog or layout framework is needed.
 
@@ -175,7 +175,7 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 
 **Covers:** REQ-16 startup failure presentation; REQ-19; browser/package portions of REQ-20; browser/visual portion of REQ-21.
 
-**Create:** `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/README.txt`, `deliverables/m1/REHEARSAL.md`, `tests/packaging/{package-offline,resources}.test.mjs`, `e2e/{customer-demo-ui,offline-demo}.spec.ts`, `e2e/{setup,door-gallery}.mjs`, `e2e/demo.ts`, `docs/qa/m1-browser-qa.md`. **Modify:** `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts` for delivery scripts and a separately invoked Node test suite. Keep the Vitest boundary unchanged.
+**Create:** `scripts/package-offline.mjs`, `scripts/verify-package.mjs`, `scripts/verify-resources.mjs`, `scripts/license-notices.ts`, `deliverables/m1/README.txt`, `deliverables/m1/REHEARSAL.md`, `tests/packaging/{package-offline,resources}.test.mjs`, `e2e/{customer-demo-ui,offline-demo}.spec.ts`, `e2e/{setup,door-gallery}.mjs`, `e2e/demo.ts`, `docs/archive/m1/qa/browser-qa.md`. **Modify:** `package.json`, `package-lock.json`, `vite.config.ts`, `playwright.config.ts` for delivery scripts and a separately invoked Node test suite. Keep the Vitest boundary unchanged.
 
 **Interfaces:** `npm run package:offline` builds and creates the exact archive/hash in REQ-19. `npm run verify:package` inspects its entries, integrity/hash/resource references and extracts it into a temporary directory. Browser tests use a fresh extraction of that archive, not the source HTML or merely `dist/index.html`. Clean up only task-owned temporary files.
 
@@ -189,8 +189,8 @@ Expected: pure projection assertions pass and the complete UI builds. Rendered b
 - [x] Check the painted dimensions, pixels and label spacing of Side and Top for each layout in single and two columns with WebGL disabled, and at both two-column edges after switching from 3D. Check that market-only controls and signals are absent. Verify all 36 combinations in each rendered view, full-bus and door cameras, WebGL failure before startup and during ACTIVE, correct door membership after switching layouts, vehicle click non-interactivity, centered single alighting buttons and keyboard Tab/Enter/Space. Monitor errors and requests before navigation. Fail on any external attempt, even if blocked.
 - [x] Verify startup validation errors with a deliberately invalid test fixture through the app's normal validation entry point. Keep the invalid fixture isolated.
 - [x] Verify the final package contains only the approved data.
-- [x] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px. Inspect column counts, readability, primary controls and overflow at those sizes and widths of 320, 767, 768, 1199 and 1200 CSS px. Record actual device scale, browser/version and findings in `docs/qa/m1-browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
-Browser evidence is valid only after direct-file checks and visual inspection. If blocked, record the missing evidence and keep browser acceptance pending. See [the local QA record](../../qa/m1-browser-qa.md).
+- [x] Capture initial and ACTIVE screenshots, all 36 layout/door combinations and both button layouts. Review full-screen and door/button crops at 1366×768 and 1920×1080 CSS px. Inspect column counts, readability, primary controls and overflow at those sizes and widths of 320, 767, 768, 1199 and 1200 CSS px. Record actual device scale, browser/version and findings in `docs/archive/m1/qa/browser-qa.md`. Inspect seams, geometry, focus and text fit rather than only asserting DOM layer visibility.
+Browser evidence is valid only after direct-file checks and visual inspection. If blocked, record the missing evidence and keep browser acceptance pending. See [the local QA record](qa/browser-qa.md).
 
 Stage checks:
 

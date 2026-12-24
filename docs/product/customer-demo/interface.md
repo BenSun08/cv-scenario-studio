@@ -1,6 +1,6 @@
 # 界面与操作
 
-[返回新版 PRD](PRD.md) · [方案 A1 双语原型](../../../prototype/customer-demo-a/README.md) 沿用车辆与按钮同栏。原[方案 A 草图](../../backlog/assets/2026-12-22-customer-demo-layout-a.png)仅供追溯。
+[返回新版 PRD](PRD.md) · [方案 A1 双语原型](../../../prototype/customer-demo-a/README.md) 沿用车辆与按钮同栏。原[方案 A 草图](../../research/assets/2026-12-22-customer-demo-layout-a.png)仅供追溯。
 
 ## UI-01 首屏与三栏（Q51、Q57）
 
