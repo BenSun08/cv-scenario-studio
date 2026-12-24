@@ -40,7 +40,7 @@ For a walkthrough, preview **Standard stop request** under **Preset demonstratio
 
 ## 本地复现
 
-只体验已有 HTML 可跳过构建。修改源码时，先按[仓库环境说明](../../README.md#run-the-project)安装依赖，再从根目录按下表顺序执行。两项 Chrome 检查读取磁盘上的 A1 HTML，跳过构建会检查旧版文件。
+直接体验已有 HTML 无需构建。只读核对模拟逻辑时运行第一条即可。修改源码时，先按[仓库环境说明](../../README.md#run-the-project)安装依赖，再从根目录按下表顺序执行。构建会覆盖 A1 HTML，布局检查会覆盖截图。两项 Chrome 检查读取磁盘上的 A1 HTML，跳过构建会检查旧版文件。
 
 | 命令 | 用途 |
 | --- | --- |

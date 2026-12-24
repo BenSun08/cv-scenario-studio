@@ -1,6 +1,6 @@
 # 订单导出技术验证
 
-这是独立、可丢弃的方案 A 原型。它复用 [A1 客户界面](../customer-demo-a/README.md)，验证工程师能否只用离线浏览器配置订单、预览并导出一个能独立运行的文件。所有样例均为合成数据。
+这是独立归档的方案 A 原型。它复用 [A1 客户界面](../customer-demo-a/README.md)，验证工程师能否只用离线浏览器配置订单、预览并导出一个能独立运行的文件。所有样例均为合成数据。正式交付要求见 [Studio 交付检查与导出](../../docs/product/studio/delivery.md#交付检查与导出)。
 
 ## 直接体验
 
@@ -32,7 +32,7 @@ CUSTOM-03 首次显示实际 3 秒、预期 5 秒，符合样例设计。立即�
 
 ## 本地复现
 
-按[仓库环境说明](../../README.md#run-the-project)准备开发依赖。在根目录依次运行以下命令。
+按[仓库环境说明](../../README.md#run-the-project)准备开发依赖。在仓库根目录做只读检查时仅运行第一条。需要重新生成归档文件时才依次运行全部命令，后两条会写入 `deliverables/Export-PoC/`。
 
 ```sh
 node --test prototype/export-poc/config.test.mjs prototype/export-poc/runtime.test.mjs

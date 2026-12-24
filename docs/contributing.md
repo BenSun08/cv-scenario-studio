@@ -1,19 +1,22 @@
 # Working on CV Scenario Studio
 
-For Studio, start with [design and contracts](#studio-design-and-contracts). For the next Customer Demo, choose the [requirements by task](product/customer-demo/PRD.md#按任务选读) or the [A1 prototype source map](../prototype/customer-demo-a/README.md#原型维护). The application in `src/` is M1.
+[Studio M2–M8](#studio-design-and-contracts) · [Released M1](#m1-code-and-contracts) · [Setup](#setup-and-dependencies) · [Checks by artifact](#verification) · [Historical assets](#historical-assets-and-cleanup) · [Documentation](#documentation-changes)
 
 ## Studio design and contracts
 
-Check the [current phase](product/studio/PRD.md#当前阶段) before resuming. The [module map](superpowers/specs/2026-12-24-studio-design.md#按业务模块查找设计与验收) connects interaction choices to contracts and acceptance cases. Read the row for your task.
+When resuming a task, start with the [tracker and current status](../tasks/todo.md#当前状态). Use the [execution plan](../tasks/plan.md#里程碑与交接) for milestone exits and the [module map](superpowers/specs/2026-12-24-studio-design.md#按业务模块查找设计与验收) for one feature's behavior, contract and checks. The [planned package paths](../tasks/plan.md#职责分配) describe the intended layout. The application in `src/` is M1.
 
 | Task | First reference |
 | --- | --- |
-| Author orders or inspect the UI | [Workbench](product/studio/workbench.md) or [flows and delivery](product/studio/delivery.md). Use the [offline sketches](product/studio/sketches/index.html) to compare alternatives |
-| Change a device, binding or rule | [Domain model and state ownership](architecture/studio/model.md) |
-| Evaluate timing, door motion, retries or evidence | [Simulation and flow semantics](architecture/studio/runtime.md) and the corresponding [customer behavior](product/customer-demo/PRD.md#按任务选读) |
-| Save, validate, export or upgrade | [Project and release contracts](architecture/studio/engineering.md) and [delivery scope](product/studio/delivery.md#通用检查范围) |
+| [M2 foundation](../tasks/todo.md#m2) | [Workspace boundaries](superpowers/specs/2026-12-24-studio-design.md#代码边界与技术栈), [failure cases](qa/2026-12-24-studio-review.md#已复现的高优先级问题) and [Windows conditions](../tasks/plan.md#windows-条件) |
+| [M3 simulation and player](../tasks/todo.md#m3) | [Customer behavior by task](product/customer-demo/PRD.md#按任务选读) and [simulation and flow semantics](architecture/studio/runtime.md) |
+| [M4 orders and devices](../tasks/todo.md#m4) | [Order workflow](product/studio/PRD.md#从建单到再次交付), [workbench](product/studio/workbench.md) and [project exchange](architecture/studio/engineering.md#s2-离线工程与交换) |
+| [M5 rules and door control](../tasks/todo.md#m5) | [Editing rules](product/studio/workbench.md#逻辑核对与试演) and [domain model and state ownership](architecture/studio/model.md) |
+| [M6 flows, languages and validation](../tasks/todo.md#m6) | [Authoring](product/studio/delivery.md), [observations and retries](architecture/studio/runtime.md#fl3-执行和判定分开) and [key rule checks](architecture/studio/engineering.md#val3-六层校验) |
+| [M7 export and recovery](../tasks/todo.md#m7) | [Release conditions](product/studio/delivery.md#放行规则), [candidate identity](architecture/studio/engineering.md#ar-05-从候选到交付原件) and [version compatibility](architecture/studio/engineering.md#comp3-版本与再交付) |
+| [M8 acceptance](../tasks/todo.md#m8) | [Measurements](../tasks/plan.md#测量与判定), [human trials](../tasks/plan.md#人工验收判据) and [G01–G18](../tasks/plan.md#发布评审) |
 
-The [architecture review](qa/2026-12-24-studio-review.md) distinguishes reproduced prototype problems from target acceptance criteria. M1 checks do not establish Studio behavior. Keep the original prototypes and dated evidence intact.
+For product questions, the [Studio PRD](product/studio/PRD.md#文档边界) distinguishes editor workflows from exported behavior. Use the [glossary](../GLOSSARY.md) for terms, the [interview](backlog/2026-12-22-customer-demo.md#按功能查阅) for history and the [offline sketches](product/studio/sketches/index.html) for comparisons. Preserve dated observations. The [backlog](backlog/next-version.md) tracks deferred work.
 
 ## M1 code and contracts
 
@@ -38,9 +41,14 @@ For deliberate dependency changes update [package.json](../package.json) and [pa
 
 ## Verification
 
-For **A1**, follow the [standalone checks](../prototype/customer-demo-a/README.md#本地复现). They run separately from `npm run verify`. The similarly named `npm run test:prototype` covers historical prototypes.
-
-For **Studio design**, follow the [documentation checks](#studio-documentation-changes). Use the [risk matrix](qa/2026-12-24-studio-review.md#技术风险与通过条件) to identify what still needs runtime evidence.
+| Artifact | Check first | What the result covers |
+| --- | --- | --- |
+| Studio plan or design | [Documentation checks](#studio-documentation-changes) | Coverage and consistency. Runtime evidence belongs in the [tracker](../tasks/todo.md#执行记录) |
+| Studio code, when authorized | [Task completion criteria](../tasks/plan.md#通用完成条件) | M2 establishes the Studio checks. Record actual commands as they become available. Root npm results cover M1 and its listed fixtures |
+| A1 | [Source map](../prototype/customer-demo-a/README.md#原型维护) and [standalone checks](../prototype/customer-demo-a/README.md#本地复现) | The simulation runs in memory. The build replaces the A1 HTML. Browser checks read that file |
+| Export PoC | [Commands and write effects](#order-export-experiment) | Two layouts and limited order options. Check the [known retry issue](../prototype/export-poc/README.md#已知限制与正式设计) |
+| M1 release | [M1 checks](#m1-checks) and [visual verification](#visual-verification) | The exact build or archive tested. The full suite rebuilds the ZIP and replaces browser evidence |
+| v3/v4 prototypes | `npm run test:prototype` | [Historical prototypes](#historical-assets-and-cleanup) only. A1 and the PoC have separate tests |
 
 ### Order export experiment
 
@@ -78,7 +86,9 @@ Reverify any rebuilt archive and extract it into a fresh directory. Report local
 
 The [v3 scoped controls report](qa/prototype-v3-design-qa.md) and [v4 three-door imagery report](../design-qa.md) record verification gaps for those historical prototypes. Keep their original findings separate from M1, A1 and Studio acceptance.
 
-Retain v2/v3/v4 HTML, README files, scripts, tests, selected artwork, [provenance](../prototype/assets/v4-art-provenance.md) and QA records. The v3 build reads v2, v4 reads v3, and historical tests read v3/v4. For the approved prototype alone, reproduce [historical 3D checks](qa/visual-3d.md) in a separate `dd33461` checkout with Chrome and Playwright 1.62.1. Build there and run `node e2e/visual-prototype.cjs`. Its output replaces `test-results/visual-3d/` in that checkout.
+Retain the [v2 folder](../deliverables/CV-Scenario-Studio-Offline-Prototype-v2), [v3 folder](../deliverables/CV-Scenario-Studio-Offline-Prototype-v3), [v4 folder](../deliverables/CV-Scenario-Studio-Offline-Prototype-v4), scripts, tests, selected artwork, [provenance](../prototype/assets/v4-art-provenance.md) and QA records. Each folder pairs its offline HTML with its own README. The [v3 build](../scripts/build_prototype_v3.mjs) reads v2, the [v4 build](../scripts/build_prototype_v4.mjs) reads v3, and both replace their respective HTML. Tests read v3/v4.
+
+For the approved prototype alone, reproduce [historical 3D checks](qa/visual-3d.md) in a separate `dd33461` checkout with Chrome and Playwright 1.62.1. Build there and run `node e2e/visual-prototype.cjs`. Its output replaces `test-results/visual-3d/` in that checkout.
 
 Cleanup `7baa732` removed duplicate exports, archives and rejected artwork. Leave them in history (pre-cleanup tree `a7875d9`). Keep generated DOCX, ZIP, checksum, extraction, Python and macOS caches out of Git. After ignore changes `git ls-files -ci --exclude-standard` must print nothing. Inspect matches with `git check-ignore -v` before changing any tracking.
 
@@ -94,6 +104,8 @@ Keep shared rules and task links in [AGENTS.md](../AGENTS.md). Put working instr
 
 1. Follow the [module map](superpowers/specs/2026-12-24-studio-design.md#按业务模块查找设计与验收) to the affected interaction, technical contract and acceptance case. Keep confirmed behavior distinct from implementation suggestions and pending verification.
 2. For customer-visible changes, reconcile the matching customer chapter, [glossary](../GLOSSARY.md) and examples. For export changes, check both selected flows and free operation, including zero flows.
-3. Check that the referenced AR, risk and TEST identifiers resolve in the [review](qa/2026-12-24-studio-review.md). Preserve historical observations when adding new acceptance criteria. If sketch paths change, open the [gallery](product/studio/sketches/index.html) offline and verify the affected pages and local assets.
+3. Resolve R1–R3, AR-01–08, P0-01–08, P1-09 and TEST-001–014 in the [architecture review](qa/2026-12-24-studio-review.md). Resolve TEST-015–020 in the [supplemental cases](../tasks/plan.md#补充回归用例) and G01–G18 in the [release review](../tasks/plan.md#发布评审).
+4. For plan or tracker edits, compare parent counts per milestone, child IDs, prerequisite references, cycles and the final handoff. Check that an agent can find the current task, governing contract, acceptance case and evidence from [AGENTS.md](../AGENTS.md). The automated documentation checks are planned in [M2-06](../tasks/todo.md#目标机先行).
+5. If sketch paths change, open the [gallery](product/studio/sketches/index.html) offline and verify the affected pages and local assets.
 
 This layout follows [Codex instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md#how-codex-discovers-guidance) and [OpenAI's repository guidance](https://openai.com/index/harness-engineering/). Codex discovers project instructions along the path to the working directory at startup. The task links are explicit reading directions, so a session started at the repository root can also find specialized material.

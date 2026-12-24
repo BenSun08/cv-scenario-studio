@@ -1,6 +1,6 @@
 # CV Scenario Studio 工程师端与客户播放器技术设计
 
-2026-12-24 · 产品负责人已确认设计文档、AR-01 至 AR-08 和两项计时规则。当前实施与验证进度以 [Studio 当前阶段](../../product/studio/PRD.md#当前阶段)为准。设计确认不授予实施、提交、远程构建或发布权限。M1 发布契约与历史原型保持独立。
+2026-12-24 · 产品负责人已确认设计文档、AR-01 至 AR-08 和两项计时规则。实施范围与交接按 [M2～M8 正式执行基线](../../../tasks/plan.md#依据与边界)，进度与证据见[任务清单](../../../tasks/todo.md#当前状态)。设计确认不授予实施、提交、远程构建或发布权限。M1 发布契约与历史原型保持独立。
 
 ## 阅读地图
 
@@ -15,18 +15,18 @@
 
 ## 按业务模块查找设计与验收
 
-先读对应交互与契约，再按编号查[架构补充 AR](../../qa/2026-12-24-studio-review.md#调整和八项补充)、[技术风险 P0 / P1](../../qa/2026-12-24-studio-review.md#技术风险与通过条件)和[回归场景 TEST](../../qa/2026-12-24-studio-review.md#回归场景目录)。编号用于定位验收条件，实际结果须另有运行证据。
+先读对应交互与契约，再按编号查[架构补充 AR](../../qa/2026-12-24-studio-review.md#调整和八项补充)、[技术风险 P0 / P1](../../qa/2026-12-24-studio-review.md#技术风险与通过条件)、[评审用例 TEST-001～014](../../qa/2026-12-24-studio-review.md#回归场景目录)或[计划补充 TEST-015～020](../../../tasks/plan.md#补充回归用例)。编号用于定位验收条件，实际结果须另有运行证据。
 
 | 业务模块 | 交互入口 | 技术契约 | 重点验收 |
 | --- | --- | --- | --- |
-| 订单复用与修订 | [A 订单库](../../product/studio/PRD.md#从建单到再次交付) | [S2 工程交换](../../architecture/studio/engineering.md#s2-离线工程与交换)、[COMP3 兼容](../../architecture/studio/engineering.md#comp3-版本与再交付) | AR-06、AR-07、P0-07、TEST-010 |
+| 订单复用与修订 | [A 订单库](../../product/studio/PRD.md#从建单到再次交付) | [S2 工程交换](../../architecture/studio/engineering.md#s2-离线工程与交换)、[COMP3 兼容](../../architecture/studio/engineering.md#comp3-版本与再交付) | AR-06、AR-07、P0-07、TEST-010、TEST-015、TEST-017、TEST-019 |
 | 车辆与布局 | [W1 / W2](../../product/studio/workbench.md#工作台与选择)、[D1 / D2](../../product/studio/workbench.md#车辆与设备) | [V2 安装空间](../../architecture/studio/model.md#v2-车辆与安装空间) | P0-08、TEST-003 |
-| 按钮与反馈 | [P1–P3](../../product/studio/workbench.md#按钮属性与反馈)、[D3 反查](../../product/studio/workbench.md#车辆与设备) | [EQ3 类型](../../architecture/studio/model.md#eq3-类型与实例)、[R3 独立反馈](../../architecture/studio/model.md#r3-请求与独立反馈) | AR-04、P0-03、TEST-001、TEST-002、TEST-004、TEST-013 |
+| 按钮与反馈 | [P1–P3](../../product/studio/workbench.md#按钮属性与反馈)、[D3 反查](../../product/studio/workbench.md#车辆与设备) | [EQ3 类型](../../architecture/studio/model.md#eq3-类型与实例)、[R3 独立反馈](../../architecture/studio/model.md#r3-请求与独立反馈) | AR-04、P0-03、TEST-001、TEST-002、TEST-004、TEST-013、TEST-020 |
 | 逻辑规则 | [W3 与 L1–L3](../../product/studio/workbench.md#逻辑核对与试演) | [K3 动作意图](../../architecture/studio/model.md#k3-与-dc3-的接口)、[写入权](../../architecture/studio/model.md#ar-03-唯一写入权) | AR-03、TEST-005 |
 | 车门与条件 | [G1–G3](../../product/studio/workbench.md#车门与条件) | [DC3 逐门运行](../../architecture/studio/runtime.md#逐门运行)、[断电保持](../../architecture/studio/runtime.md#订单断电保持) | P0-04、TEST-005 至 TEST-008 |
-| 演示编排与验证 | [F1–F3](../../product/studio/delivery.md#流程编排) | [SIM3 时间线](../../architecture/studio/runtime.md#sim3-一条时间线)、[FL3 执行与判定](../../architecture/studio/runtime.md#fl3-执行和判定分开) | AR-01、AR-02、P0-02、P0-05、TEST-009、TEST-014 |
+| 演示编排与验证 | [F1–F3](../../product/studio/delivery.md#流程编排)、[零流程验证](../../product/studio/delivery.md#仅交付自由操作) | [SIM3 时间线](../../architecture/studio/runtime.md#sim3-一条时间线)、[FL3 执行与判定](../../architecture/studio/runtime.md#fl3-执行和判定分开) | AR-01、AR-02、P0-02、P0-05、TEST-009、TEST-014、TEST-016 |
 | 双语文案 | [T1–T3](../../product/studio/delivery.md#双语文案) | [事件与历史参数](../../architecture/studio/runtime.md#ar-01-操作与因果)、[客户语言切换](../../product/customer-demo/demonstrations.md#flow-06-双语演示与记录) | TEST-011 |
-| 预览与导出 | [E1–E3](../../product/studio/delivery.md#交付检查与导出) | [VAL3 校验](../../architecture/studio/engineering.md#val3-六层校验)、[交付原件](../../architecture/studio/engineering.md#ar-05-从候选到交付原件)、[隔离](../../architecture/studio/engineering.md#ar-08-输入和预览隔离) | AR-05、AR-08、P0-06、TEST-011、TEST-012 |
+| 预览与导出 | [E1–E3](../../product/studio/delivery.md#交付检查与导出) | [VAL3 校验](../../architecture/studio/engineering.md#val3-六层校验)、[交付原件](../../architecture/studio/engineering.md#ar-05-从候选到交付原件)、[隔离](../../architecture/studio/engineering.md#ar-08-输入和预览隔离) | AR-05、AR-08、P0-06、TEST-011、TEST-012、TEST-016 至 TEST-018 |
 
 ## 目标与边界
 
@@ -101,4 +101,6 @@ flowchart TD
 
 按[架构评审](../../qa/2026-12-24-studio-review.md)先核对高风险链路。工程师既可复用订单也可独立建立最小订单。交付验证包含离线独立打开、双语、2D 回退、时间因果、选择性交付及历史恢复。客户体验以 [A1](../../../prototype/customer-demo-a/README.md) 为基准，历史代码的重试等问题不能固化成正式预期。
 
-包内目录、队列容器、索引建立时机、压缩实现、快照保存密度及具体组件 API 由实现者选择。分册中标明“建议起点”的技术细节可用等效方案替换，须保持已确认的用户可见行为。反馈续计范围和跳过后的计时起点按 TEST-013、TEST-014 验收。待验证数据、目标环境与首次支持的具体车型集合见评审。测试建议不构成版本承诺。
+包内目录、队列容器、索引建立时机、压缩实现、快照保存密度及具体组件 API 由实现者选择。分册中标明“建议起点”的技术细节可用等效方案替换，须保持已确认的用户可见行为。反馈续计范围和跳过后的计时起点按 TEST-013、TEST-014、TEST-020 验收。
+
+首版按[连续验收订单](../../../tasks/plan.md#连续验收订单)覆盖四种布局、四种门型和混装。具体客户车型与设备按订单确认。目标机证据按 [Windows 条件](../../../tasks/plan.md#windows-条件)记录。

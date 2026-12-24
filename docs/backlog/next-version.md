@@ -2,15 +2,17 @@
 
 ## 已确认的新版产品范围
 
-已确认范围与验收条件见[新版 Customer Demo PRD](../product/customer-demo/PRD.md#按任务选读)。[A1 双语原型](../../prototype/customer-demo-a/README.md)是已确认的展示基准。工程师端另立阶段，[产品设计](../product/studio/PRD.md)与[技术设计](../superpowers/specs/2026-12-24-studio-design.md)已覆盖可视化配置、受约束的规则、工程持久化和单文件交付。正式开发另行安排。设备与响应仍须依据具体订单确认。[ADR-001](../decisions/001-vehicle-layouts-and-market-controls.md)保留 M1 的范围和订单取证依据。
+Studio M2～M8 已纳入[正式执行基线](../../tasks/plan.md#依据与边界)。查进度与前置条件用[任务清单](../../tasks/todo.md#当前状态)。本页保留已转入计划的事项和[延后候选](#仍待单独安排的事项)。
+
+[客户 PRD](../product/customer-demo/PRD.md#按任务选读)定义播放器行为，[A1 双语原型](../../prototype/customer-demo-a/README.md)是展示基准。[Studio PRD](../product/studio/PRD.md#文档边界)定义工程师端工作流。具体设备与响应仍须按订单确认。[ADR-001 的 M2 调研](../decisions/001-vehicle-layouts-and-market-controls.md#m2-调研记录要求)指 M1 之后的需求调研，现行 M2 指工程基础与高风险验证。
 
 ## Studio 工程基础建设
 
-文档自动化检查留到 Studio 工程基础建设阶段，尚未实现。编写实施计划时安排链接与锚点、访谈与场景覆盖、评审编号、草图资源和命令引用检查。当前按[文档维护指南](../contributing.md#documentation-changes)核对。阶段状态见 [Studio PRD](../product/studio/PRD.md#当前阶段)。
+文档自动化检查已排入 [M2-06](../../tasks/todo.md#目标机先行)，覆盖链接与锚点、访谈与场景、评审编号、草图资源和命令引用。工具落地前按[文档维护指南](../contributing.md#documentation-changes)逐项核对。
 
 ## 仍待单独安排的事项
 
-以下为延后候选，均未启动。产品负责人作出 M1 决定后再确认优先级和权限。
+以下事项尚未纳入正式执行基线，优先级与实施范围另行确认。
 
 - Excel/CSV 导入、任意脚本编排仍在当前设计范围外。共享目录、组合模板等扩展见[架构评审](../qa/2026-12-24-studio-review.md)。
 - 按客户证据另立实车集成、CAN、账号、后端或云服务的安全和交付边界。
