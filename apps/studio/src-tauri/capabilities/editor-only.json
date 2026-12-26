@@ -3,5 +3,8 @@
   "description": "Only the local Studio webview can request the fixed workspace operations.",
   "local": true,
   "webviews": ["studio"],
-  "permissions": ["allow-probe-workspace"]
+  "permissions": [
+    "allow-probe-workspace", "allow-read-project", "allow-stage-project",
+    "allow-commit-project", "allow-write-export"
+  ]
 }

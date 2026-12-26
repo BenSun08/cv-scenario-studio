@@ -20,9 +20,9 @@ assert.equal(probe(process.env), 0, 'WebView2 preflight failed');
 assert.equal(probe({ ...process.env, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: join(base, 'missing') }), 2,
   'missing runtime was not rejected');
 
-async function trial(dir, userDir, runtime) {
+async function trial(dir, userDir, mode, runtime) {
   const profile = mkdtempSync(join(tmpdir(), 'cv-profile-'));
-  const start = performance.now();
+  const start = Date.now();
   const child = spawn(join(dir, executable), ['--workspace', userDir], {
     cwd: dir, stdio: 'inherit',
     env: {
@@ -34,10 +34,12 @@ async function trial(dir, userDir, runtime) {
   });
   const exit = once(child, 'exit');
   try {
-    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
-      '-AppId', String(child.pid), '-Workspace', userDir, ...(runtime ? ['-Runtime', runtime] : [])],
-    { timeout: 60000, stdio: 'inherit' });
-    const elapsed = performance.now() - start;
+    const log = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
+      '-AppId', String(child.pid), '-Workspace', userDir, '-Mode', mode, ...(runtime ? ['-Runtime', runtime] : [])],
+    { timeout: 100000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+    console.log(log);
+    const elapsed = Number(log.match(/Usable controls observed at epoch ms (\d+)/)?.[1]) - start;
+    assert.ok(elapsed > 0, 'Missing startup timing');
     assert.equal(readFileSync(join(userDir, '中文路径验证.txt'), 'utf8'), 'DEMO-ARCH-001 · 车外延时 5 秒');
     return elapsed;
   } finally {
@@ -57,8 +59,19 @@ try {
   assert.throws(() => writeFileSync(join(root, 'write-test'), ''), /EPERM|EACCES/);
   assert.equal(probe(process.env), 0, 'program must remain executable in a read-only directory');
   assert.equal(sha(readFileSync(program)), sha(files.get(executable)));
-  const elapsed = await trial(root, workspace);
+  const elapsed = await trial(root, workspace, 'edit');
   console.log('M2 first extraction launch incl. harness attachment (ms)', elapsed);
+  const before = readFileSync('tests/fixtures/m2/demo-v2-5s.cvproj');
+  const after = readFileSync('tests/fixtures/m2/demo-v2-3s.cvproj');
+  const name = 'DEMO-ARCH-001.cvproj';
+  assert.deepEqual(readFileSync(join(workspace, name)), after);
+  assert.deepEqual(readFileSync(join(workspace, '备份-' + sha(before) + '.cvproj')), before);
+  const second = join(base, '另一工作区');
+  mkdirSync(second);
+  cpSync(join(workspace, name), join(second, name));
+  await trial(root, second, 'reopen');
+  assert.deepEqual(readFileSync(join(second, name)), after);
+  console.log('Confirmed exact project and recovery copy, restart and workspace change', sha(after));
   // Trial a private, pinned folder inside this disposable runner only. This
   // is a loading/ACL test, not permission to redistribute the installed runtime.
   const installed = join(process.env['ProgramFiles(x86)'], 'Microsoft', 'EdgeWebView', 'Application');
@@ -72,7 +85,7 @@ try {
   }
   cpSync(join(installed, version), alternate, { recursive: true });
   assert.equal(probe({ ...process.env, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: alternate }), 0);
-  await trial(root, join(base, '独立运行时工程'), alternate);
+  await trial(root, join(base, '独立运行时工程'), 'baseline', alternate);
   console.log('Confirmed WebView2 child loaded from the private copy', version);
   assert.deepEqual(readdirSync(root).sort(), [...files.keys()].sort());
   for (const [name, bytes] of files) assert.equal(sha(readFileSync(join(root, name))), sha(bytes));

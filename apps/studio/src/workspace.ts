@@ -1,0 +1,100 @@
+import { invoke } from '@tauri-apps/api/core';
+import { decodeProject, digest, encodeProject, example, sameBytes, type Project } from '@cv/project';
+import { desktop } from './native';
+
+const key = () => window.__CV_EDITOR_KEY__;
+const binary = (data: string) => Uint8Array.from(atob(data), c => c.charCodeAt(0));
+const base64 = (data: Uint8Array) => {
+  let result = '';
+  for (let i = 0; i < data.length; i += 8192) result += String.fromCharCode(...data.subarray(i, i + 8192));
+  return btoa(result);
+};
+export const projectName = 'DEMO-ARCH-001.cvproj';
+
+function download(name: string, contents: Uint8Array, type: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([new Uint8Array(contents)], { type }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
+export async function writeExport(html: string, hash: string) {
+  const data = new TextEncoder().encode(html);
+  if (await digest(data) !== hash) throw new Error('预览内容已变更');
+  if (desktop) {
+    const path = await invoke<string>('write_export', { key: key(), html, digest: hash });
+    return '已保存并回读 ' + path;
+  }
+  const name = 'DEMO-ARCH-001-' + hash.slice(0, 16) + '.html';
+  download(name, data, 'text/html');
+  return '已发起下载 ' + name + '，请选取下载件核对。';
+}
+
+// The rehearsal editor handles just the named demo, preserving non-edited
+// fields. A different but schema-valid project must never replace this one.
+function supported(project: Project) {
+  const { order } = project;
+  const target = order.doors[1];
+  const flow = order.flows.find(f => f.id === project.selected[0]);
+  if (order.id !== 'DEMO-ARCH-001' || project.projectId !== 'M2-EXAMPLE' || order.layout !== 'solo-3' ||
+      target?.id !== 'D2' || !target.outsideMs || target.outsideMs % 1000 !== 0 || !target.insideMs ||
+      project.selected.length !== 1 || flow?.id !== 'flow-out' || flow.doorId !== target.id || flow.buttonId !== 'outside' ||
+      !order.rules.some(r => r.buttonId === 'outside' && r.action === 'outside'))
+    throw new Error('仅支持 DEMO-ARCH-001 实验工程');
+  return project;
+}
+
+async function check(bytes: Uint8Array, expected: Uint8Array) {
+  if (!sameBytes(bytes, expected)) throw new Error('回读不一致，请保留原件');
+  return supported(await decodeProject(bytes));
+}
+
+export class Workspace {
+  private cached: Uint8Array | undefined;
+  private lastRead: string | null = null;
+  private initialized = false;
+
+  async open() {
+    const contents = desktop
+      ? await invoke<string | null>('read_project', { key: key() }).then(value => value === null ? null : binary(value))
+      : this.cached;
+    if (!contents) {
+      if (this.initialized) throw new Error('原件已移动，请确认工作区');
+      return this.save(example(), true);
+    }
+    const project = supported(await decodeProject(contents));
+    this.lastRead = await digest(contents);
+    this.initialized = true;
+    return project;
+  }
+
+  async importFile(file: File) {
+    if (desktop || file.size > 2 * 1024 * 1024) throw new Error('仅支持不超过 2 MiB 的浏览器工程副本');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const project = supported(await decodeProject(bytes));
+    this.cached = bytes;
+    this.initialized = true;
+    return project;
+  }
+
+  async save(project: Project, initial = false) {
+    const bytes = await encodeProject(supported(project));
+    let verified: Project;
+    if (desktop) {
+      const [ticket, payload] = await invoke<[string, string]>('stage_project', {
+        key: key(), payload: base64(bytes), baseline: this.lastRead,
+      });
+      await check(binary(payload), bytes);
+      const final = await invoke<string>('commit_project', { key: key(), ticket });
+      verified = await check(binary(final), bytes);
+    } else {
+      verified = await check(bytes.slice(), bytes);
+      if (!initial) download(projectName, bytes, 'application/octet-stream');
+      this.cached = bytes;
+    }
+    this.initialized = true;
+    this.lastRead = await digest(bytes);
+    return verified;
+  }
+}

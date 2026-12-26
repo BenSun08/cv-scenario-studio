@@ -1,0 +1,58 @@
+.cv-vehicle {
+  --stage: #eff5fb;
+  --grid: #c3d4e54d;
+  --tag: #fff;
+  --line: #b9cde2;
+  --ink: #244667;
+  --active: #085dcd;
+  --on: white;
+  position: relative; display: flex; flex-direction: column; flex: 1;
+  color: var(--ink); overflow: hidden; isolation: isolate;
+  background-color: var(--stage);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg,var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.cv-viewbar, .cv-caption { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 12px 16px; font-size: 12px; }
+.cv-viewbar { flex-wrap: wrap; position: relative; z-index: 2; }
+.cv-options, .cv-reset { display: inline-flex; gap: 2px; align-items: center; border: 1px solid var(--line); border-radius: 7px; background: var(--tag); padding: 2px; }
+.cv-options button, button.cv-reset { font: inherit; font-weight: 600; color: var(--ink); padding: 6px 12px; line-height: 18px; }
+.cv-options button { border: 0; background: transparent; border-radius: 5px; min-width: 42px; }
+.cv-options button[aria-pressed=true], .cv-door[aria-pressed=true] span { color: var(--on); background: var(--active); border-color: var(--active); }
+.cv-options button:enabled:hover, .cv-reset:hover { box-shadow: inset 0 0 0 1px var(--active); }
+.cv-options button:disabled { opacity: .45; }
+button.cv-reset { gap: 6px; }
+.cv-body-frame { display: grid; place-items: center; padding-block: 20px 0; flex: 1; min-height: 0; }
+.cv-board { width: 100%; position: relative; touch-action: pan-y; user-select: none; }
+.cv-vehicle[data-view="3d"] .cv-board { cursor: grab; }
+.cv-vehicle[data-view="3d"] .cv-board:active { cursor: grabbing; }
+.cv-vehicle[data-view=detail] .cv-board { max-width: 348px; }
+.cv-plane { display: block; position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 9px 5px #00183333); }
+button.cv-door, button.cv-pin {
+  position: absolute; transform: translate(-50%, -50%); padding: 0;
+  border: 2px solid transparent; border-radius: 5px; background: transparent;
+  font: 600 12px/1.5 system-ui, sans-serif; white-space: nowrap;
+}
+.cv-door span {
+  position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); background: var(--tag);
+  color: var(--ink); padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
+  box-shadow: 0 2px 4px #081f3212;
+}
+.cv-door span::after { content: ''; position: absolute; top: 100%; left: 50%; height: 14px; border-left: 1px solid var(--line); }
+.cv-door[aria-pressed=true] span::after { border-color: var(--active); }
+.cv-door[aria-pressed=true], .cv-door:hover { border-color: #47cdff; background: #1689ff29; box-shadow: 0 0 0 3px #178cff30; }
+button.cv-pin {
+  width: 24px; height: 24px; border: 5px solid #fff; border-radius: 50%;
+  background: #0a65d3; box-shadow: 0 0 0 5px #30c3ff52,0 1px 8px #04153482;
+}
+button.cv-pin:hover { box-shadow: 0 0 0 7px #30c3ff90; }
+.cv-vehicle button { cursor: pointer; }
+.cv-vehicle button:focus-visible { outline: 3px solid #e57714; outline-offset: 3px; }
+@container (width < 450px) { .cv-caption { padding: 8px; font-size: 11px; } }
+@media (max-width: 580px) {
+  .cv-viewbar, .cv-caption { padding: 8px; font-size: 11px; }
+  .cv-options button, button.cv-reset { padding: 5px 8px; }
+  .cv-door span { font-size: 11px; padding: 2px 4px; }
+  .cv-door span::after { height: 10px; }
+  .cv-body-frame { padding-block: 36px 8px; }
+  button.cv-pin { width: 19px; height: 19px; border-width: 3px; }
+}

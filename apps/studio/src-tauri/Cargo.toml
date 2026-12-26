@@ -12,6 +12,8 @@ tauri-build = { version = "=2.8.1", features = [] }
 [dependencies]
 tauri = { version = "=2.13.1", default-features = false, features = ["wry", "compression", "custom-protocol", "common-controls-v6"] }
 uuid = { version = "1", features = ["v4"] }
+sha2 = "=0.11.3"
+base64 = "=0.23.1"
 tempfile = "=3.27.0"
 rfd = { version = "=0.18.0", default-features = false }
 

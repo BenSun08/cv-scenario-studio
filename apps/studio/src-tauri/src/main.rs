@@ -1,4 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod files;
+use base64::prelude::*;
+use std::sync::{Mutex, MutexGuard};
 
 use std::{
     fs,
@@ -30,6 +33,7 @@ fn editor_url(url: &tauri::Url) -> bool {
 struct Workspace {
     root: PathBuf,
     key: String,
+    store: Mutex<files::Store>,
 }
 
 impl Workspace {
@@ -45,6 +49,7 @@ impl Workspace {
             return Err(io::Error::other("Choose a separate workspace"));
         }
         Ok(Self {
+            store: Mutex::new(files::Store::new(root.clone())),
             root,
             key: uuid::Uuid::new_v4().to_string(),
         })
@@ -70,6 +75,15 @@ impl Workspace {
         Ok(())
     }
 
+    fn editor_store(
+        &self,
+        webview: &tauri::Webview,
+        key: &str,
+    ) -> Result<MutexGuard<'_, files::Store>, String> {
+        self.require_editor(webview, key)?;
+        self.store.lock().map_err(|_| "请重启后重新读取工程".into())
+    }
+
     fn require_editor(&self, webview: &tauri::Webview, key: &str) -> Result<(), String> {
         if authorized(webview.label(), key, &self.key)
             && webview.url().is_ok_and(|url| editor_url(&url))
@@ -89,6 +103,66 @@ fn probe_workspace(
     state.require_editor(&webview, &key)?;
     state.probe().map_err(|e| e.to_string())?;
     Ok(state.root.join(PROBE).display().to_string())
+}
+
+#[tauri::command]
+fn read_project(
+    webview: tauri::Webview,
+    state: tauri::State<Workspace>,
+    key: String,
+) -> Result<Option<String>, String> {
+    let store = state.editor_store(&webview, &key)?;
+    Ok(store
+        .read()
+        .map_err(|e| e.to_string())?
+        .map(|data| BASE64_STANDARD.encode(data)))
+}
+
+#[tauri::command]
+fn stage_project(
+    webview: tauri::Webview,
+    state: tauri::State<Workspace>,
+    key: String,
+    payload: String,
+    baseline: Option<String>,
+) -> Result<[String; 2], String> {
+    let mut store = state.editor_store(&webview, &key)?;
+    if payload.len() > files::MAX_PROJECT.div_ceil(3) * 4 {
+        return Err("工程体积超限".into());
+    }
+    let bytes = BASE64_STANDARD
+        .decode(payload)
+        .map_err(|_| "工程数据损坏")?;
+    let entry = store
+        .stage(&bytes, baseline.as_deref())
+        .map_err(|e| e.to_string())?;
+    Ok([entry.ticket, BASE64_STANDARD.encode(entry.bytes)])
+}
+
+#[tauri::command]
+fn commit_project(
+    webview: tauri::Webview,
+    state: tauri::State<Workspace>,
+    key: String,
+    ticket: String,
+) -> Result<String, String> {
+    let mut store = state.editor_store(&webview, &key)?;
+    Ok(BASE64_STANDARD.encode(store.commit(&ticket).map_err(|e| e.to_string())?))
+}
+
+#[tauri::command]
+fn write_export(
+    webview: tauri::Webview,
+    state: tauri::State<Workspace>,
+    key: String,
+    html: String,
+    digest: String,
+) -> Result<String, String> {
+    let store = state.editor_store(&webview, &key)?;
+    let path = store
+        .export(html.as_bytes(), &digest)
+        .map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
 }
 
 fn launch() -> tauri::Result<()> {
@@ -118,7 +192,7 @@ fn launch() -> tauri::Result<()> {
                 .build()?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![probe_workspace])
+        .invoke_handler(tauri::generate_handler![probe_workspace, read_project, stage_project, commit_project, write_export])
         .run(tauri::generate_context!())
 }
 

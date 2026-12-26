@@ -13,10 +13,10 @@ const version = JSON.parse(readFileSync(desktop + '/tauri.conf.json', 'utf8')).v
 const tree = run('cargo', ['tree', '--locked', '--manifest-path', desktop + '/Cargo.toml', '--target', target,
   '--edges', 'normal', '--prefix', 'none', '--format', '{p} | {l}']);
 const dependencies = [...new Set(tree.split(/\r?\n/).slice(1).map(line => line.replace(/ \(\*\)$/, '')))].sort();
-const notices = ['react', 'react-dom', 'scheduler', 'three', '@tauri-apps/api'].map(name => {
+const notices = ['react', 'react-dom', 'scheduler', 'three', 'zod', 'jszip', '@tauri-apps/api'].map(name => {
   const dir = 'node_modules/' + name;
   const pkg = JSON.parse(readFileSync(dir + '/package.json', 'utf8'));
-  return name + ' ' + pkg.version + '\n' + readFileSync(dir + (name === '@tauri-apps/api' ? '/LICENSE-MIT' : '/LICENSE'), 'utf8');
+  return name + ' ' + pkg.version + '\n' + readFileSync(dir + (name === '@tauri-apps/api' ? '/LICENSE-MIT' : name === 'jszip' ? '/LICENSE.markdown' : '/LICENSE'), 'utf8');
 });
 const files = new Map([
   [executable, readFileSync(join(release, 'cv-studio.exe'))],

@@ -1,4 +1,4 @@
-﻿param([int]$AppId, [string]$Workspace, [string]$Runtime)
+﻿param([int]$AppId, [string]$Workspace, [string]$Runtime, [string]$Mode)
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 Add-Type -AssemblyName UIAutomationClient
@@ -32,6 +32,26 @@ function Invoke-Button([string]$Name) {
 }
 
 $null = Find-Element 'DEMO-ARCH-001'
+Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+if ($Mode -eq 'edit') {
+    Invoke-Button '减少一秒'
+    $null = Find-Element '4 s'
+    Invoke-Button '减少一秒'
+    $null = Find-Element '3 s'
+    Invoke-Button '保存工程'
+    $null = Find-Element '保存成功 · 已回读验证'
+    Invoke-Button '关闭工程'
+    Invoke-Button '重新打开'
+}
+if ($Mode -in @('edit', 'reopen')) {
+    $null = Find-Element '3 s'
+    $null = Find-Element '车内延时 7 秒'
+    Invoke-Button '开始仿真'
+    $null = Find-Element '发现差异'
+    $null = Find-Element '实际 3 秒'
+    $null = Find-Element '预期 5 秒'
+    Write-Host 'Confirmed 3 s outside, 7 s inside, expected 5 s' $Mode
+}
 Invoke-Button '检查工作区'
 $probe = Join-Path $Workspace '中文路径验证.txt'
 $limit = [datetime]::UtcNow.AddSeconds(10)

@@ -5,10 +5,10 @@ import { parseSync } from 'rolldown/utils';
 
 const react = ['react', 'react-dom/client', 'react/jsx-runtime'];
 const allowed = {
-  core: [],
+  core: ['zod'],
   scenario: ['@cv/core'],
   visuals: ['@cv/core', 'three', ...react],
-  project: ['@cv/core', '@cv/scenario'],
+  project: ['@cv/core', '@cv/scenario', 'zod', 'jszip'],
   player: ['@cv/core', '@cv/scenario', '@cv/visuals', ...react],
   studio: ['@cv/core', '@cv/scenario', '@cv/visuals', '@cv/project', '@tauri-apps/api/core', ...react],
 };
