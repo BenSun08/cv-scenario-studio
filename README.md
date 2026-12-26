@@ -39,6 +39,23 @@ npm run dev
 
 Open the printed loopback URL. The initial install usually requires network access. For a standalone build run `npm run build` and open `dist/index.html`. To create the ZIP and checksum in `deliverables/`, run `npm run package:offline` followed by `npm run verify:package`.
 
+## Studio workspaces
+
+Use the same clean install from the root. These commands cover the M2 workspaces separately from M1.
+
+| Command | Scope |
+| --- | --- |
+| `npm run check:boundaries` | Import and environment rules plus negative fixtures |
+| `npm run typecheck:studio` | All six workspaces, tests and build configurations |
+| `npm run test:studio` | Vitest in Node, without a WebView |
+| `npm run build:packages` | Compile core, scenario, visuals and project independently |
+| `npm run build:player` | Build the offline player at `apps/player/dist/index.html` |
+| `npm run build:studio` | Build the player then Studio at `apps/studio/dist/index.html` |
+| `npm run test:studio:browser` | Open the built files offline in Chrome |
+| `npm run verify:studio` | Run the Studio checks and builds in sequence |
+
+See [M2 evidence](docs/planning/todo.md#执行记录) for current scope and limitations.
+
 ## Visual verification
 
 Run `npm test` for M1 behavior or `npm run verify` for the full M1 suite with Chrome and WebGL 2. The [verification guide](docs/contributing.md#verification) maps each artifact to its checks, including the separate A1 checks.

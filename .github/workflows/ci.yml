@@ -1,0 +1,76 @@
+name: Verification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  legacy:
+    name: M1 regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.0
+          cache: npm
+      - run: npm ci --engine-strict
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:prototype
+      - run: node --test prototype/export-poc/config.test.mjs prototype/export-poc/runtime.test.mjs
+      - run: npm run build
+
+  contracts:
+    name: Studio contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.0
+          cache: npm
+      - run: npm ci --engine-strict
+      - run: npm audit --audit-level=high
+      - run: npm run verify:studio
+
+  offline:
+    name: Offline verification
+    runs-on: ubuntu-24.04
+    needs: [legacy, contracts]
+    if: always()
+    timeout-minutes: 15
+    steps:
+      - name: Require both upstream checks before packaging
+        env:
+          LEGACY: ${{ needs.legacy.result }}
+          CONTRACTS: ${{ needs.contracts.result }}
+        run: test "$LEGACY" = success && test "$CONTRACTS" = success
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.0
+          cache: npm
+      - run: npm ci --engine-strict
+      - run: npm run package:offline
+      - run: npm run verify:package
+      - run: npm run test:package
+      - run: npm run test:dev
+      - run: npm run test:browser

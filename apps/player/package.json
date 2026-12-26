@@ -1,0 +1,15 @@
+{
+  "name": "@cv/player",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@cv/core": "0.0.0",
+    "@cv/scenario": "0.0.0",
+    "@cv/visuals": "0.0.0"
+  }
+}
