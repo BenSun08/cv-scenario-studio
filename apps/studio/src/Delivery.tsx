@@ -62,12 +62,16 @@ function Preview({ project, candidate, session, writing, setWriting }: SessionPr
   const [result, setResult] = useState('');
   const [verified, setVerified] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const selection = useRef(0);
   const confirmed = Object.fromEntries(Object.entries(reasons).filter(([id]) => accepted[id]));
   const ready = allowed(candidate, receipt, session, confirmed);
   const { challenge, html } = candidate;
 
   function invalidate(message: string) {
     live.current = false;
+    selection.current++;
+    setVerified(false);
+    setResult('');
     setReceipt(null);
     setError(message);
   }
@@ -100,6 +104,7 @@ function Preview({ project, candidate, session, writing, setWriting }: SessionPr
 
   async function save() {
     if (!receipt || !ready || !live.current || writing) return;
+    selection.current++;
     setWriting(true);
     setError('');
     setVerified(false);
@@ -115,17 +120,24 @@ function Preview({ project, candidate, session, writing, setWriting }: SessionPr
   }
 
   async function verify(input: File) {
+    const attempt = ++selection.current;
+    const current = () => live.current && selection.current === attempt;
     setError('');
     setVerified(false);
-    const expected = new TextEncoder().encode(html);
-    if (input.size === expected.length) {
-      const data = new Uint8Array(await input.arrayBuffer());
-      if (await digest(data) === challenge.digest && sameBytes(expected, data)) {
-        setVerified(true);
-        return;
+    try {
+      const expected = new TextEncoder().encode(html);
+      if (input.size === expected.length) {
+        const data = new Uint8Array(await input.arrayBuffer());
+        if (!current()) return;
+        if (await digest(data) === challenge.digest && sameBytes(expected, data)) {
+          if (current()) setVerified(true);
+          return;
+        }
       }
+      if (current()) setError('文件与本次预览不一致，请核对所选下载件。');
+    } catch {
+      if (current()) setError('回读失败，请再次选择文件。');
     }
-    setError('文件与本次预览不一致，请核对所选下载件。');
   }
 
   return <div className="delivery-layout">
@@ -172,7 +184,7 @@ function Preview({ project, candidate, session, writing, setWriting }: SessionPr
           <button className="readback" onClick={() => file.current?.click()}>核对下载文件</button>
           <input ref={file} hidden type="file" accept=".html" onChange={e => {
             const selected = e.target.files?.[0];
-            if (selected) void verify(selected).catch(() => setError('回读失败，请再次选择文件。'));
+            if (selected) void verify(selected);
             e.target.value = '';
           }} />
         </>}

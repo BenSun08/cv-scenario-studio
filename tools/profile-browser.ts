@@ -98,6 +98,21 @@ class Observations {
   }
 }
 
+export async function selectReadback(page: Page, file: string) {
+  // Repeated locator.setInputFiles retained detached dialogs in the long
+  // trial. Keep the real download and input events, but release the node
+  // reference after each file selection, before the next RSS observation.
+  const selector = 'dialog.delivery[open] input[type=file]';
+  await page.locator(selector).waitFor({ state: 'attached' });
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { root } = await session.send('DOM.getDocument', { depth: 0 });
+    const { nodeIds } = await session.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+    assert.equal(nodeIds.length, 1);
+    await session.send('DOM.setFileInputFiles', { nodeId: nodeIds[0]!, files: [resolve(file)] });
+  } finally { await session.detach(); }
+}
+
 async function studio(page: Page, input: Input, browser: Browser, obs: Observations) {
   const open = obs.series('open'), edit = obs.series('edit'), change = obs.series('view');
   const save = obs.series('save'), preview = obs.series('preview'), output = obs.series('export');
@@ -136,7 +151,7 @@ async function studio(page: Page, input: Input, browser: Browser, obs: Observati
       await click(page, '导出独立 HTML');
       const file = await (await download).path();
       assert.equal(hash(await readFile(file)), input.htmlHash);
-      await dialog.locator('input[type=file]').setInputFiles(file);
+      await selectReadback(page, file);
       await visible(page, '回读一致');
     }));
     await click(page, '关闭预览');

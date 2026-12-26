@@ -11,6 +11,9 @@ function Find-Element([string]$Name, $Pattern = $null) {
     do {
         $process = Get-Process -Id $AppId
         if ($process.MainWindowHandle -ne 0) {
+            if ($Mode -eq 'startup' -and $null -eq $script:windowAtMs) {
+                $script:windowAtMs = $watch.ElapsedMilliseconds
+            }
             $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
             $matches = $script:window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $filter)
             foreach ($item in $matches) {
@@ -37,6 +40,59 @@ function Invoke-Button([string]$Name) {
     $button.Invoke()
 }
 
+# A closed editor alone does not prove its browser processes have exited.
+# Follow only this editor's descendants. Never stop unrelated WebViews.
+function Close-TrialEditor([Diagnostics.Process]$Child) {
+    $views = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -Property ProcessId,ParentProcessId)
+    $tracked = @($Child.Id)
+    do {
+        $next = @($views | Where-Object {
+            $_.ParentProcessId -in $tracked -and $_.ProcessId -notin $tracked
+        } | ForEach-Object { $_.ProcessId })
+        $tracked += $next
+    } while ($next.Count -gt 0)
+    $Child.Refresh()
+    if ($Child.HasExited) { throw 'Editor closed unexpectedly' }
+    $null = $Child.CloseMainWindow()
+    if (!$Child.WaitForExit(10000)) {
+        $Child.Kill()
+        $Child.WaitForExit()
+        throw 'Editor did not close normally'
+    }
+    if ($tracked.Count -lt 2) { throw 'No WebView2 child observed before close' }
+    $limit = [datetime]::UtcNow.AddSeconds(10)
+    do {
+        $live = @(Get-Process -Id $tracked -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProcessName -eq 'msedgewebview2' })
+        if ($live.Count -eq 0) {
+            Write-Host 'Confirmed clean editor exit and WebView2 processes closed' ($tracked.Count - 1)
+            return
+        }
+        Start-Sleep -Milliseconds 100
+    } until ([datetime]::UtcNow -gt $limit)
+    throw 'A WebView2 child was still running at the next launch boundary'
+}
+
+if ($Mode -eq 'missing') {
+    # Read the actual error presented to a user, independently of --check-runtime.
+    $child = Start-Process -FilePath $Program -WorkingDirectory (Split-Path $Program) -PassThru `
+        -ArgumentList ('--workspace "' + $Workspace + '"')
+    try {
+        $AppId = $child.Id
+        $null = $child.Handle
+        $null = Find-Element '未找到可用的 WebView2。请在获准且已有兼容运行时的电脑上使用轻量包，或联系管理员。程序不会联网安装。'
+        $child.Refresh()
+        if (!$child.CloseMainWindow() -or !$child.WaitForExit(10000) -or $child.ExitCode -ne 2) {
+            throw 'Unexpected missing runtime dialog exit'
+        }
+        if (Test-Path -LiteralPath $Workspace) { throw 'Missing runtime trial touched the workspace' }
+        Write-Host 'Confirmed missing runtime guidance and exit without opening the workspace'
+    } finally {
+        if (!$child.HasExited) { $child.Kill() }
+    }
+    exit 0
+}
+
 if ($Mode -eq 'startup') {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $role = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -47,32 +103,32 @@ if ($Mode -eq 'startup') {
     foreach ($i in 1..5) {
         $child = $null
         $script:window = $null
+        $script:windowAtMs = $null
+        $spawnedAtMs = $null
         $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $Workspace "profile-$i"
         $path = Join-Path $Workspace "启动验证 $i"
         try {
             $watch = [Diagnostics.Stopwatch]::StartNew()
             $child = Start-Process -FilePath $Program -WorkingDirectory (Split-Path $Program) -PassThru `
                 -ArgumentList ('--workspace "' + $path + '"')
+            $spawnedAtMs = $watch.ElapsedMilliseconds
             $AppId = $child.Id
             $null = Find-Element '减少一秒' ([System.Windows.Automation.InvokePattern]::Pattern)
             $watch.Stop()
+            if ($null -eq $script:windowAtMs -or $spawnedAtMs -gt $script:windowAtMs -or
+                    $script:windowAtMs -gt $watch.ElapsedMilliseconds) { throw 'Invalid startup timeline' }
             $null = Find-Element '车外延时 5 秒'
             Invoke-Button '减少一秒'
             $null = Find-Element '车外延时 4 秒'
             $child.Refresh()
+            Write-Host 'M2 startup milestones' $i 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'control enabled ms' $watch.ElapsedMilliseconds
             Write-Host 'M2 cold startup' $i 'ms' $watch.ElapsedMilliseconds 'editor process peak bytes' $child.PeakWorkingSet64
             $samples += $watch.ElapsedMilliseconds
         } catch {
-            Write-Host 'M2 cold startup failed' $i ($_.Exception.GetType().Name)
+            $saved = Test-Path -LiteralPath (Join-Path $path 'DEMO-ARCH-001.cvproj')
+            Write-Host 'M2 cold startup failed' $i ($_.Exception.GetType().Name) 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'initial project written' $saved
         } finally {
-            if ($child -and !$child.HasExited) {
-                $null = $child.CloseMainWindow()
-                if (!$child.WaitForExit(10000)) {
-                    $child.Kill()
-                    $child.WaitForExit()
-                    throw "Startup $i did not close"
-                }
-            }
+            if ($child) { Close-TrialEditor $child }
         }
     }
     if ($samples.Count -ne 5) { throw 'Incomplete cold startup observations' }
@@ -141,3 +197,4 @@ $webview = Get-CimInstance Win32_Process -Filter "ParentProcessId=$AppId AND Nam
 if (!$webview.ExecutablePath) { throw "WebView2 child not found" }
 if ($Runtime -and (Split-Path $webview.ExecutablePath) -ne $Runtime) { throw "Alternate runtime ignored" }
 Write-Host "WebView2" (Get-Item $webview.ExecutablePath).VersionInfo.ProductVersion "UI Automation OK"
+Close-TrialEditor (Get-Process -Id $AppId)

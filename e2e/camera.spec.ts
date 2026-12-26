@@ -74,15 +74,46 @@ test('each installed door has a working closed and open close-up on its own layo
       const label = page.locator('.scene .pin:visible');
       await expect(label).toHaveText([door]);
       const focus = page.locator('.scene canvas');
-      // The toolbar overlays the canvas. Match pointer state and finish CSS
-      // transitions before comparing every pixel of the closed scene.
-      await page.mouse.move(0, 0);
-      await settle(page);
-      const before = await focus.screenshot({ animations: 'disabled' });
-      await click(page, door);
-      await expect(label).toHaveText([door + ' · 开']);
-      await settle(page);
-      const after = await focus.screenshot({ animations: 'disabled', path: info.outputPath('focus-' + layout + '-' + number + '.png') });
+      // React can update the pin before the demand-driven canvas has drawn.
+      // Scene writes data-ready after every successful render, even if the
+      // attribute was already true. Observe that write before each toggle.
+      async function toggle(open: boolean) {
+        const draw = await focus.evaluateHandle((canvas, expected) => {
+          const state = { complete: false };
+          const observer = new MutationObserver(() => {
+            const pin = canvas.closest('.scene')?.querySelector('.pin:not([hidden])');
+            if (pin?.getAttribute('data-open') === String(expected)) state.complete = true;
+          });
+          observer.observe(canvas, { attributes: true, attributeFilter: ['data-ready'] });
+          return { state, observer };
+        }, open);
+        try {
+          await click(page, door);
+          await expect(label).toHaveText([door + (open ? ' · 开' : '')]);
+          await expect(button(page, door)).toHaveAttribute('aria-pressed', String(open));
+          await expect.poll(() => draw.evaluate(d => d.state.complete),
+            { message: layout + ' ' + door + ' render after toggle' }).toBe(true);
+        } finally {
+          await draw.evaluate(d => d.observer.disconnect());
+          await draw.dispose();
+        }
+      }
+
+      // The toolbar overlays the canvas. Keep the pointer and transition
+      // state identical before each of the three independent captures.
+      async function capture(path?: string) {
+        await page.mouse.move(0, 0);
+        await page.locator('.stage').evaluate(async stage => {
+          await document.fonts.ready;
+          await Promise.allSettled(stage.getAnimations({ subtree: true }).map(a => a.finished));
+        });
+        await settle(page);
+        return focus.screenshot({ animations: 'disabled', path });
+      }
+
+      const before = await capture();
+      await toggle(true);
+      const after = await capture(info.outputPath('focus-' + layout + '-' + number + '.png'));
       // A canvas screenshot also includes the overlaid door number. Inspect
       // the actual doorway well below that label and above the camera controls.
       const changed = await page.evaluate(async images => {
@@ -103,9 +134,9 @@ test('each installed door has a working closed and open close-up on its own layo
         return changes * 4 / closed.length;
       }, { closed: before.toString('base64'), open: after.toString('base64') });
       expect(changed, layout + ' ' + door + ' aperture').toBeGreaterThan(.1);
-      await click(page, door);
-      await settle(page);
-      expect(before.equals(await focus.screenshot({ animations: 'disabled' }))).toBe(true);
+      await toggle(false);
+      const restored = await capture();
+      expect(before.equals(restored), layout + ' ' + door + ' exact closed image after redraw').toBe(true);
     }
     await click(page, '全车');
   }

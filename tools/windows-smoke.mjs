@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { verifyDelivery } from './windows-delivery.mjs';
+import { verifyEmbedded } from './embedded.mjs';
 import { archive, verifyZip, verifiedFiles, executable, sha } from './portable.mjs';
 
 assert.equal(process.platform, 'win32');
@@ -13,14 +14,32 @@ const base = mkdtempSync(join(tmpdir(), '离线验证 '));
 const root = join(base, '程序');
 const workspace = join(base, '工程资料');
 const program = join(root, executable);
-const files = await verifiedFiles();
+const llvm = process.argv.includes('--gnullvm');
+const files = await verifiedFiles(llvm);
+const build = JSON.parse(files.get('manifest.json'));
+assert.deepEqual(verifyEmbedded(files.get(executable), build.embedded.positions), build.embedded.hashes);
+assert.ok(files.get('DEPENDENCIES.txt').includes(readFileSync('docs/licenses/webview2-1.0.3800.47.txt')));
+console.log('Rehearsing', build.target, 'editor SHA-256', build.files[executable].sha256);
+if (llvm && process.argv.includes('--compare')) {
+  const reference = JSON.parse((await verifiedFiles()).get('manifest.json'));
+  assert.equal(build.source, reference.source);
+  assert.deepEqual(build.inputs, reference.inputs);
+  assert.deepEqual(build.embedded.hashes, reference.embedded.hashes);
+  assert.equal(build.dirty, false);
+  assert.equal(reference.dirty, false);
+  assert.notEqual(build.files[executable].sha256, reference.files[executable].sha256);
+  console.log('MSVC and GNULLVM have identical source, lockfiles, HTML inputs and verified embedded assets');
+}
 mkdirSync(root);
 for (const [name, bytes] of files) writeFileSync(join(root, name), bytes, { flag: 'wx' });
 
 const probe = env => spawnSync(program, ['--check-runtime'], { cwd: root, env, timeout: 15000 }).status;
 assert.equal(probe(process.env), 0, 'WebView2 preflight failed');
-assert.equal(probe({ ...process.env, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: join(base, 'missing') }), 2,
-  'missing runtime was not rejected');
+const missing = { ...process.env, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: join(base, 'missing') };
+assert.equal(probe(missing), 2, 'missing runtime was not rejected');
+execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
+  '-Mode', 'missing', '-Program', program, '-Workspace', join(base, '运行时缺失')],
+  { timeout: 45000, stdio: 'inherit', env: missing });
 
 async function trial(dir, userDir, mode, runtime) {
   const profile = mkdtempSync(join(tmpdir(), 'cv-profile-'));
@@ -40,6 +59,10 @@ async function trial(dir, userDir, mode, runtime) {
       '-AppId', String(child.pid), '-Workspace', userDir, '-Mode', mode, ...(runtime ? ['-Runtime', runtime] : [])],
     { timeout: 100000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
     console.log(log);
+    assert.match(log, /Confirmed clean editor exit and WebView2 processes closed/);
+    // UI Automation has already observed the normal exit. Let Node collect
+    // the actual status before leaving the failure-only cleanup below.
+    assert.deepEqual(await exit, [0, null], 'Unexpected desktop exit status');
     const elapsed = Number(log.match(/Usable controls observed at epoch ms (\d+)/)?.[1]) - start;
     assert.ok(elapsed > 0, 'Missing startup timing');
     assert.equal(readFileSync(join(userDir, '中文路径验证.txt'), 'utf8'), 'DEMO-ARCH-001 · 车外延时 5 秒');
@@ -53,7 +76,7 @@ async function trial(dir, userDir, mode, runtime) {
 async function rollback(current, prior, file) {
   const path = join('test-results', 'm2-previous', archive);
   const zip = readFileSync(path);
-  const previous = await verifyZip(zip, readFileSync(path + '.sha256', 'utf8').split(' ')[0]);
+  const previous = await verifyZip(zip, readFileSync(path + '.sha256', 'utf8').split(' ')[0], 'x86_64-pc-windows-msvc');
   const manifest = JSON.parse(previous.get('manifest.json'));
   assert.equal(manifest.source, '2b2b9c919e29f42cabcab009abfbaf7fbc889bb4');
   assert.equal(manifest.dirty, false);

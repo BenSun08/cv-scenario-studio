@@ -8,3 +8,9 @@
 /deliverables/Customer-Demo-Prototype-A/Customer-Demo-A.html -text whitespace=-blank-at-eol,-space-before-tab
 /deliverables/Customer-Demo-Prototype-A1/Customer-Demo-A1.html -text whitespace=-blank-at-eol,-space-before-tab
 /deliverables/Export-PoC/*.html -text whitespace=-blank-at-eol,-space-before-tab
+
+# Compare the actual Windows package inputs across Mac and Windows checkouts.
+/package-lock.json text eol=lf
+/apps/studio/src-tauri/Cargo.lock text eol=lf
+/tools/windows-readme.txt text eol=lf
+/LICENSE text eol=lf

@@ -22,20 +22,45 @@ function download(name: string, contents: Uint8Array, type: string) {
 function localRecord(id: string, data: Uint8Array) {
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('cv-studio-m2', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('rehearsals');
-    request.onerror = () => reject(new Error('无法建立本地记录'));
-    request.onblocked = () => reject(new Error('本地记录被占用'));
+    let finished = false;
+    let transaction: IDBTransaction | undefined;
+    const timer = window.setTimeout(() => finish('本地记录写入超时，未下载文件'), 15000);
+    function finish(message?: string) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (message) {
+        try { transaction?.abort(); } catch { /* already finished */ }
+        reject(new Error(message));
+      } else resolve();
+    }
+    request.onupgradeneeded = () => {
+      if (finished) request.transaction?.abort();
+      else request.result.createObjectStore('rehearsals');
+    };
+    request.onerror = () => finish('无法建立本地记录');
+    request.onblocked = () => finish('本地记录被占用');
     request.onsuccess = () => {
       const db = request.result;
-      const tx = db.transaction('rehearsals', 'readwrite');
-      const store = tx.objectStore('rehearsals');
-      store.add(data, id);
-      const read = store.get(id);
-      read.onsuccess = () => {
-        if (!(read.result instanceof Uint8Array) || !sameBytes(read.result, data)) tx.abort();
-      };
-      tx.onabort = () => { db.close(); reject(new Error('记录写入失败，未下载文件')); };
-      tx.oncomplete = () => { db.close(); resolve(); };
+      try {
+        if (finished) return;
+        transaction = db.transaction('rehearsals', 'readwrite');
+        transaction.onabort = () => finish('记录写入失败，未下载文件');
+        transaction.oncomplete = () => finish();
+        const store = transaction.objectStore('rehearsals');
+        store.add(data, id);
+        const read = store.get(id);
+        read.onsuccess = () => {
+          if (!(read.result instanceof Uint8Array) || !sameBytes(read.result, data)) finish('本地记录回读失败');
+        };
+      } catch {
+        // A pre-existing database may have an incompatible store or key path.
+        // Keep it intact and leave the editor usable.
+        finish('无法写入本地记录，请使用新的浏览器配置或桌面工作区。');
+      } finally {
+        // Existing transactions can finish, but no new ones may start.
+        db.close();
+      }
     };
   });
 }
