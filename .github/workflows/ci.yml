@@ -74,3 +74,42 @@ jobs:
       - run: npm run test:package
       - run: npm run test:dev
       - run: npm run test:browser
+
+  windows:
+    name: Windows portable
+    runs-on: windows-2025
+    needs: [legacy, contracts]
+    if: always()
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+      - name: Require both upstream checks before building Windows
+        env:
+          LEGACY: ${{ needs.legacy.result }}
+          CONTRACTS: ${{ needs.contracts.result }}
+        run: |
+          if ($env:LEGACY -ne 'success' -or $env:CONTRACTS -ne 'success') { throw 'Prerequisites failed' }
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.14.0
+          cache: npm
+      - run: npm ci --engine-strict
+      - run: npm run build:studio
+      - run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: windows-cargo-${{ hashFiles('apps/studio/src-tauri/Cargo.lock') }}
+      - run: cargo fmt --manifest-path apps/studio/src-tauri/Cargo.toml --check
+      - run: cargo clippy --locked --release --all-targets --manifest-path apps/studio/src-tauri/Cargo.toml -- -D warnings
+      - run: cargo test --release --locked --manifest-path apps/studio/src-tauri/Cargo.toml
+      - run: cargo build --release --locked --manifest-path apps/studio/src-tauri/Cargo.toml
+      - run: node tools/check-acl.mjs
+      - run: npm run package:windows
+      - run: npm run test:windows

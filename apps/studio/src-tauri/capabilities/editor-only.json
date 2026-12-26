@@ -1,0 +1,7 @@
+{
+  "identifier": "editor-only",
+  "description": "Only the local Studio webview can request the fixed workspace operations.",
+  "local": true,
+  "webviews": ["studio"],
+  "permissions": ["allow-probe-workspace"]
+}
