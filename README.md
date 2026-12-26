@@ -49,6 +49,7 @@ Use the same clean install from the root. These commands cover the M2 workspaces
 | `npm run check:boundaries` | Import and environment rules plus negative fixtures |
 | `npm run typecheck:studio` | All six workspaces, tests and build configurations |
 | `npm run test:studio` | Vitest in Node, without a WebView |
+| `npm run test:portable` | Reject an unexpected Windows variant, dependencies or digest |
 | `npm run build:packages` | Compile core, scenario, visuals and project independently |
 | `npm run build:player` | Build the offline player at `apps/player/dist/index.html` |
 | `npm run build:studio` | Build the player then Studio at `apps/studio/dist/index.html` |
@@ -75,6 +76,8 @@ The [measurement guide](docs/qa/m2-measurement.md) defines the inputs, timings, 
 For local development use macOS with Command Line Tools or Windows x64 with MSVC build tools, and Rust 1.101.0. The [locked Tauri 2 application](apps/studio/src-tauri) embeds the result of `npm run build:studio`. Run that first, then `npm run test:desktop` to check the workspace and compiled permissions. `npm run build:desktop` builds the UI and a release executable. The internal Windows Lite trial uses an existing WebView2 runtime.
 
 On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The required Windows job also builds the previous compatible editor in its own directory and runs `npm run test:windows -- --rollback` against a copy of the updated project. It checks five fresh launches. The CI workflow does not publish these files. See the [internal rehearsal instructions](tools/windows-readme.txt).
+
+The standard MSVC archive is `CV-Scenario-Studio-M2-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M2-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Keep their manifests and hashes separate. Equal inputs do not establish binary identity.
 
 ## Visual verification
 

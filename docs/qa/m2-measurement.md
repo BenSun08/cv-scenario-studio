@@ -32,6 +32,10 @@ npm run measure:m2
 | 门运动 | 每个视图各跑 20 次 D2 开到全开、立即反向关闭到零。记录首次非零响应、开度变化帧率、最长更新间隔、整段耗时和方向 | 只统计动画帧中开度实际变化的次数，记录 GPU。无法代表物理显示器呈现率。3D、侧视、俯视分开 |
 | 内存 | 分档独立 Node 进程峰值 RSS。浏览器按每轮结束时可见进程的 RSS 求和，Mac 和 Linux 可用，同时保留进程数和 CPU 时间 | 浏览器采样最大值可能漏掉瞬时峰值，也可能重复计算共享页。缺值留空 |
 
+## Windows 两种编译目标
+
+[构建入口](../../README.md#desktop-trial)按 MSVC 与 [GNULLVM](https://doc.rust-lang.org/rustc/platform-support/windows-gnullvm.html) 分开命名和回读，两者都使用本机已有的 WebView2。LLVM 版带加载器，包内不含浏览器运行时。两版附 [Microsoft.Web.WebView2 1.0.3800.47 许可与声明](../licenses/webview2-1.0.3800.47.txt)。将 `webview2-com-sys 0.39.1` 的 x64 静态库与 DLL 分别跟 [SDK 原包](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47) 核对，DLL 另固定 SHA-256，错配即拒绝打包。Windows CI 使用固定版本和校验值的 UCRT 工具链，先验 MSVC，再为 LLVM 版重新编译，核对来源提交、锁文件和两个 HTML 输入。两次分别在只读程序目录执行编辑、重开、预览、导出、Edge 和 Chrome、加载位置、回退及五次启动。保留编译目标、ZIP 和程序文件摘要。只有 SHA-256 相同的文件才合并引用字节级证据。两条编译路径均不上传产物。
+
 ## 分档与稳定性
 
 [分档生成器](../../tools/scale.ts)以小型为基线，分别只扩大设备、规则、流程数、每条步骤或资源，再测中型、大型组合，共 13 组。小、中、大分别为 30/50/10×10/2 MB、100/300/50×50/10 MB、500/2000/200×200/50 MB。1 MB 为 1,000,000 字节。

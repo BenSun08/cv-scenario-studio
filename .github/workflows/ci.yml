@@ -129,3 +129,20 @@ jobs:
           npm run package:windows
           if ($LASTEXITCODE -ne 0) { throw 'Prior package failed' }
       - run: npm run test:windows -- --rollback
+      - name: Prepare pinned LLVM-MinGW for the internal x64 build
+        shell: pwsh
+        run: |
+          $archive = 'llvm-mingw-20261215-ucrt-x86_64'
+          $zip = Join-Path $env:RUNNER_TEMP "$archive.zip"
+          $expected = '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$archive.zip" -OutFile $zip
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne $expected) { throw 'LLVM-MinGW checksum mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+          $bin = Join-Path $env:RUNNER_TEMP "$archive/bin"
+          if (!(Test-Path "$bin/x86_64-w64-mingw32-clang.exe")) { throw 'No x64 linker' }
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          rustup target add x86_64-pc-windows-gnullvm
+      - run: npm run build:windows:llvm
+      - run: node tools/check-acl.mjs
+      - run: npm run package:windows -- --gnullvm
+      - run: npm run test:windows -- --gnullvm --compare --rollback
