@@ -20,7 +20,15 @@
     "package:offline": "npm run build && node scripts/package-offline.mjs",
     "verify:package": "node scripts/verify-package.mjs",
     "test:package": "node --test tests/packaging/package-offline.test.mjs tests/packaging/resources.test.mjs",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "typecheck:studio": "tsc -p tools/studio.tsconfig.json && npm run typecheck --workspaces",
+    "check:boundaries": "node --test tests/studio/boundaries.test.mjs && node tools/boundaries.mjs",
+    "test:studio": "vitest run --config tools/studio.vitest.ts",
+    "build:packages": "npm run build -w @cv/core -w @cv/scenario -w @cv/visuals -w @cv/project",
+    "build:player": "npm run build -w @cv/player",
+    "build:studio": "npm run build:player && npm run build -w @cv/studio",
+    "test:studio:browser": "playwright test --config tools/studio.playwright.ts",
+    "verify:studio": "npm run check:boundaries && npm run typecheck:studio && npm run test:studio && npm run build:packages && npm run build:studio && npm run test:studio:browser"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",
@@ -37,11 +45,16 @@
     "@vitejs/plugin-react": "6.1.1",
     "jszip": "3.10.1",
     "lightningcss": "1.33.0",
-    "parse5": "8.0.0",
+    "parse5": "8.1.1",
     "typescript": "7.0.2",
-    "vite": "8.2.2",
+    "vite": "8.2.6",
     "vite-plugin-singlefile": "2.3.3",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "rolldown": "1.2.19"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

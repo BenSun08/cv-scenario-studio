@@ -1,0 +1,5 @@
+export function milliseconds(seconds: number): number {
+  const value = seconds * 1000;
+  if (!Number.isSafeInteger(value) || value < 0) throw new RangeError('Expected whole milliseconds');
+  return value;
+}

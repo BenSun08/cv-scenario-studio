@@ -24,6 +24,10 @@ test('the built document contains the original application notices and inline pa
   assert.ok(notices?.includes(project('LICENSE')), 'missing project license');
   const dependencies = JSON.parse(project('package-lock.json')).packages;
   for (const [location, pkg] of Object.entries(dependencies)) {
+    if (/^(apps|packages)\//.test(location) || location.startsWith('node_modules/@cv/')) {
+      assert.ok(!notices.includes('@cv/'), 'Studio metadata in M1 notices');
+      continue;
+    }
     if (!location || pkg.dev || pkg.optional || /\/(@types\/|csstype$)/.test(location)) continue;
     const packageName = location.split('node_modules/').at(-1);
     const license = packageName === '@react-three/fiber'
