@@ -7,7 +7,10 @@ import { Editor } from './Editor';
 import { Icon } from './Icons';
 import './studio.css';
 
+declare const __CV_NOTICES__: string;
+
 function Studio() {
+  const notices = useRef<HTMLDialogElement>(null);
   const [workspace] = useState(() => new Workspace());
   const [current, setCurrent] = useState<Project | null>(null);
   const [busy, setBusy] = useState(true);
@@ -69,11 +72,19 @@ function Studio() {
         <strong>CV Scenario Studio</strong><span>配置工作台</span>
       </div>
       <div className="row">
+        <button onClick={() => notices.current?.showModal()}>资源许可</button>
         {desktop && <button onClick={check} disabled={busy}>检查工作区</button>}
         <span className="connection">{desktop ? '本地工作区' : '离线浏览器版'}</span>
         <span className="edition">M2</span>
       </div>
     </header>
+    <dialog ref={notices} className="notices panel" aria-label="资源许可">
+      <div className="section-title">
+        <h2>资源许可</h2>
+        <button onClick={() => notices.current?.close()}>关闭</button>
+      </div>
+      <pre>{__CV_NOTICES__}</pre>
+    </dialog>
     <main>
       <input hidden type="file" accept=".cvproj" ref={picker} onChange={e => {
         const file = e.currentTarget.files?.[0];

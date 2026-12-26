@@ -4,6 +4,7 @@ import { Vehicle } from '@cv/visuals';
 import { withDelay, type Project } from '@cv/project';
 import { useSimulation } from './simulation';
 import { Icon } from './Icons';
+import { Delivery } from './Delivery';
 import { Timeline } from './Timeline';
 import { LayoutLab, kindName } from './LayoutLab';
 import { DoorSettings, validDelay } from './DoorSettings';
@@ -23,6 +24,7 @@ export function Editor({ initial, busy, save, open, close }: Props) {
   const [selected, setSelected] = useState('D2');
   const [marker, setMarker] = useState('outside');
   const [lab, setLab] = useState(false);
+  const [preview, setPreview] = useState(false);
   const valid = validDelay(raw);
   const changed = !valid || Number(raw) !== baseline;
   const project = useMemo(() => valid ? withDelay(saved, Number(raw) * 1000) : saved, [saved, raw, valid]);
@@ -59,6 +61,8 @@ export function Editor({ initial, busy, save, open, close }: Props) {
         <button onClick={async () => { if (await save(project)) setSaved(project); }} disabled={busy || !valid}>
           <Icon name="save" /> 保存工程
         </button>
+        <button className="primary" disabled={busy || changed} title={changed ? '请先保存工程' : '预览客户文件并核对差异'}
+          onClick={() => setPreview(true)}><Icon name="view" /> 预览与导出</button>
         <button aria-label="关闭工程" title={changed ? '请先保存或撤销更改' : '关闭工程'} onClick={close}
           disabled={busy || changed}><Icon name="close" /></button>
       </div>
@@ -120,6 +124,7 @@ export function Editor({ initial, busy, save, open, close }: Props) {
         </section>
       </div>
     </div>
+    {preview && <Delivery project={project} dismiss={() => setPreview(false)} />}
     {lab && <LayoutLab source={order} dismiss={() => setLab(false)} />}
   </>;
 }

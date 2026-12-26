@@ -116,7 +116,9 @@ export function Vehicle({ order, positions, selected, marker, onDoor, onMarker, 
       <span>← {english ? 'Front' : '车头'}</span>
       <span>{manual
         ? (english ? 'Doors operate manually · Marker locates only' : '点门手动操作 · 标记只定位')
-        : (english ? 'Select a door to inspect' : '点选车门查看配置')}
+        : manual === false
+          ? (english ? 'Playback · Select to locate' : '演示模式 · 点门定位')
+          : (english ? 'Select a door to inspect' : '点选车门查看配置')}
         {view === '3d' && (english ? ' · Drag to rotate' : ' · 拖动旋转')}</span>
     </div>
   </div>;

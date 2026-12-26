@@ -156,7 +156,24 @@ impl Store {
         verify(&target, &data)
     }
 
-    pub fn export(&self, html: &[u8], hash: &str) -> io::Result<PathBuf> {
+    pub fn deliver(
+        &self,
+        html: &[u8],
+        hash: &str,
+        source: &str,
+        data: &[u8],
+        proof: &str,
+    ) -> io::Result<PathBuf> {
+        if data.is_empty() || data.len() > MAX_HTML + 2 * MAX_PROJECT || sha(data) != proof {
+            return Err(io::Error::other("内部记录不完整，停止导出"));
+        }
+        self.original(Some(source))?;
+        immutable(&self.root, &format!("内部记录-{proof}.zip"), data)?;
+        self.original(Some(source))?;
+        self.export(html, hash)
+    }
+
+    fn export(&self, html: &[u8], hash: &str) -> io::Result<PathBuf> {
         if html.len() > MAX_HTML || html.is_empty() || sha(html) != hash {
             return Err(io::Error::other("导出内容与预览不一致或超过 16 MiB"));
         }
@@ -261,5 +278,38 @@ mod tests {
         fs::write(&path, b"keep").unwrap();
         assert!(store.export(html, &hash).is_err());
         assert_eq!(fs::read(path).unwrap(), b"keep");
+    }
+
+    #[test]
+    fn record_errors_and_stale_sources_prevent_any_html_write() {
+        let (dir, store) = prepare();
+        let html = b"<!doctype html>";
+        let data = b"record";
+        let source = sha(b"original");
+        let proof = sha(data);
+        let export = || store.deliver(html, &sha(html), &source, data, &proof);
+        assert!(store
+            .deliver(html, &sha(html), &sha(b"changed"), data, &proof)
+            .is_err());
+        assert!(store
+            .deliver(html, &sha(html), &source, b"bad", &proof)
+            .is_err());
+        let record = dir.path().join(format!("内部记录-{proof}.zip"));
+        fs::write(&record, b"keep").unwrap();
+        assert!(export().is_err());
+        assert!(!dir
+            .path()
+            .join(format!("DEMO-ARCH-001-{}.html", &sha(html)[..16]))
+            .exists());
+        assert_eq!(fs::read(&record).unwrap(), b"keep");
+        let good = b"new record";
+        let path = store
+            .deliver(html, &sha(html), &source, good, &sha(good))
+            .unwrap();
+        assert_eq!(fs::read(path).unwrap(), html);
+        assert_eq!(
+            fs::read(dir.path().join(format!("内部记录-{}.zip", sha(good)))).unwrap(),
+            good
+        );
     }
 }

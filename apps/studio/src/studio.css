@@ -105,6 +105,8 @@ footer [role=status] { font-weight: 600; color: #075b51; }
 .empty h1 { margin: 12px 0; }
 .empty button { margin: 24px 6px 0; }
 dialog { max-width: 96vw; max-height: 96vh; padding: 0; color: inherit; }
+.notices { width: min(90vw, 780px); padding: 20px; margin: auto; }
+.notices pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; overflow-y: auto; max-height: 68vh; }
 dialog::backdrop { background: #06192f88; }
 .studio-lab { width: 920px; overflow-y: auto; }
 .studio-lab .section-title, .lab-controls { flex-wrap: wrap; }

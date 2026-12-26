@@ -7,3 +7,4 @@ export * from './order';
 export * from './clock';
 export * from './facts';
 export * from './engine';
+export * from './playback';

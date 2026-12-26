@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const read = p => JSON.parse(readFileSync('apps/studio/src-tauri/' + p, 'utf8'));
 const config = read('tauri.conf.json').app;
 assert.deepEqual(config.security.capabilities, ['editor-only']);
+assert.equal(config.security.dangerousDisableAssetCspModification, undefined);
+assert.doesNotMatch(config.security.csp, /unsafe-|\*/);
+assert.match(config.security.csp, /script-src 'self';/);
+assert.match(config.security.csp, /style-src 'self';/);
+const hash = value => 'sha256-' + createHash('sha256').update(value).digest('base64');
+const template = readFileSync('apps/player/dist/template.html', 'utf8');
+const guest = readFileSync('tools/guest-check.js', 'utf8').replace(/\r\n/g, '\n');
+const allowlist = [
+  hash(template.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]),
+  hash(template.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]),
+  hash(guest),
+];
+assert.deepEqual(readFileSync('apps/studio/dist/preview-csp.txt', 'utf8').split('\n'), allowlist);
 const grants = read('gen/schemas/capabilities.json');
 assert.deepEqual(Object.keys(grants), ['editor-only']);
 const grant = grants['editor-only'];

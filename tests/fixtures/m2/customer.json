@@ -1,0 +1,138 @@
+{
+  "id": "DEMO-ARCH-001",
+  "engine": "m2.1",
+  "layout": "solo-3",
+  "doors": [
+    {
+      "id": "D1",
+      "kind": "swing-1",
+      "sensor": false,
+      "openingMs": 2000,
+      "closingMs": 3000,
+      "outsideMs": null,
+      "insideMs": null
+    },
+    {
+      "id": "D2",
+      "kind": "slide-2",
+      "sensor": true,
+      "openingMs": 1400,
+      "closingMs": 3000,
+      "outsideMs": 5000,
+      "insideMs": 7000
+    },
+    {
+      "id": "D3",
+      "kind": "swing-2",
+      "sensor": true,
+      "openingMs": 1400,
+      "closingMs": 3000,
+      "outsideMs": 5000,
+      "insideMs": null
+    }
+  ],
+  "buttons": [
+    {
+      "id": "outside",
+      "doorId": "D2",
+      "mount": "leaf",
+      "label": "label-out"
+    },
+    {
+      "id": "inside",
+      "doorId": "D2",
+      "mount": "body",
+      "label": "label-in"
+    },
+    {
+      "id": "stop",
+      "doorId": "D2",
+      "mount": "body",
+      "label": "label-stop"
+    },
+    {
+      "id": "access",
+      "doorId": "D3",
+      "mount": "body",
+      "label": "label-access"
+    }
+  ],
+  "requests": [
+    {
+      "id": "ordinary",
+      "stopMs": 2600,
+      "bellMs": 1300,
+      "retime": false,
+      "clearDoorId": "D2"
+    },
+    {
+      "id": "accessible",
+      "stopMs": 5000,
+      "bellMs": 1300,
+      "retime": false,
+      "clearDoorId": "D3"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule-out",
+      "buttonId": "outside",
+      "action": "outside",
+      "targetId": "D2"
+    },
+    {
+      "id": "rule-in",
+      "buttonId": "inside",
+      "action": "inside",
+      "targetId": "D2"
+    },
+    {
+      "id": "rule-stop",
+      "buttonId": "stop",
+      "action": "request",
+      "targetId": "ordinary"
+    },
+    {
+      "id": "rule-access",
+      "buttonId": "access",
+      "action": "request",
+      "targetId": "accessible"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow-out",
+      "buttonId": "outside",
+      "doorId": "D2",
+      "expectedMs": 5000,
+      "title": "title-out"
+    }
+  ],
+  "texts": [
+    {
+      "id": "label-out",
+      "zh": "2 号门车外自助开门",
+      "en": "Door 2 · Outside"
+    },
+    {
+      "id": "label-in",
+      "zh": "2 号门车内自助开门",
+      "en": "Door 2 · Inside"
+    },
+    {
+      "id": "label-stop",
+      "zh": "普通乘客下车",
+      "en": "Request a stop"
+    },
+    {
+      "id": "label-access",
+      "zh": "无障碍下车",
+      "en": "Accessible stop"
+    },
+    {
+      "id": "title-out",
+      "zh": "车外开门后自动关闭",
+      "en": "Automatic close after outside request"
+    }
+  ]
+}
