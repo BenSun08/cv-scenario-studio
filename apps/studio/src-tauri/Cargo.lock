@@ -444,7 +444,9 @@ dependencies = [
 name = "cv-studio"
 version = "0.2.0-m2"
 dependencies = [
+ "base64 0.23.1",
  "rfd",
+ "sha2",
  "tauri",
  "tauri-build",
  "tempfile",

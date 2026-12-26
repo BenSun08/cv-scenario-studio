@@ -55,6 +55,12 @@ Use the same clean install from the root. These commands cover the M2 workspaces
 | `npm run test:studio:browser` | Open the built files offline in Chrome |
 | `npm run verify:studio` | Run the Studio checks and builds in sequence |
 
+### M2 rehearsal
+
+Open the built Studio HTML in Chrome or use the Windows desktop trial below. The editor opens the synthetic `DEMO-ARCH-001` project. Choose **2 号门**, change **车外关门延时** from 5 to 3 seconds, then select **保存工程**. Close and reopen the project. **开始仿真** should show full opening at 1.4 s, closing at 4.4 s, an actual wait of 3 s and an independent expectation of 5 s. The interior delay stays at 7 s. **重试本步** keeps earlier evidence in **事件明细**. **布局试验** opens a separate read-only set of layout and mounting examples.
+
+Browser Save downloads a copy. Reopen from a fresh page with **打开副本**. Browser memory only lasts for the current page. The desktop app writes a verified temporary file and keeps the previous version in the same workspace. Use a fresh workspace for a repeatable run. See the [experimental files and checksums](tests/fixtures/m2/README.md).
+
 See [M2 evidence](docs/planning/todo.md#执行记录) for current scope and limitations.
 
 ### Desktop trial
