@@ -59,7 +59,11 @@ Use the same clean install from the root. These commands cover the M2 workspaces
 
 Open the built Studio HTML in Chrome or use the Windows desktop trial below. The editor opens the synthetic `DEMO-ARCH-001` project. Choose **2 号门**, change **车外关门延时** from 5 to 3 seconds, then select **保存工程**. Close and reopen the project. **开始仿真** should show full opening at 1.4 s, closing at 4.4 s, an actual wait of 3 s and an independent expectation of 5 s. The interior delay stays at 7 s. **重试本步** keeps earlier evidence in **事件明细**. **布局试验** opens a separate read-only set of layout and mounting examples.
 
-Browser Save downloads a copy. Reopen from a fresh page with **打开副本**. Browser memory only lasts for the current page. The desktop app writes a verified temporary file and keeps the previous version in the same workspace. Use a fresh workspace for a repeatable run. See the [experimental files and checksums](tests/fixtures/m2/README.md).
+Browser Save downloads a copy. Reopen from a fresh page with **打开副本**. The current open project stays in memory until you leave the page. The desktop app writes a verified temporary file and keeps the previous version in the same workspace. Use a fresh workspace for a repeatable run. See the [experimental files and checksums](tests/fixtures/m2/README.md).
+
+Choose **预览与导出**. In the isolated player select **播放演示** to see the difference. The export stays disabled until the player reports ready and you enter a reason and tick **确认保留差异**. Use a synthetic reason such as `M2-REHEARSAL-ONLY`. Choose **导出独立 HTML**. In the browser, choose **核对下载文件** and select the downloaded HTML to compare every byte. On Windows, the application reads back the file automatically. A frozen copy of the input, exact preview and internal evidence stays separate in the workspace or the browser's local IndexedDB. Browser storage can be cleared and should only be used for synthetic trials.
+
+Copy just the exported HTML to an empty directory. Open it offline, press **播放演示**, and check **实际 3 秒** and **预期 5 秒**. Switch to English or change views during playback. In free mode a door operates manually. A marker locates a button whose separate control triggers its request. The prebuilt player under `apps/player/dist/` has the unedited 5-second order for comparison. Only the single HTML contains the projected order for playback. Keep all engineering records and rehearsal artifacts internal.
 
 See [M2 evidence](docs/planning/todo.md#执行记录) for current scope and limitations.
 

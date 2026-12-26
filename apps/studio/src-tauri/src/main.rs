@@ -157,15 +157,49 @@ fn write_export(
     key: String,
     html: String,
     digest: String,
+    archive: [String; 3],
 ) -> Result<String, String> {
     let store = state.editor_store(&webview, &key)?;
+    let [source, proof, payload] = archive;
+    if payload.len() > 28 * 1024 * 1024 {
+        return Err("内部记录体积超限".into());
+    }
+    let record = BASE64_STANDARD
+        .decode(payload)
+        .map_err(|_| "记录数据损坏")?;
     let path = store
-        .export(html.as_bytes(), &digest)
+        .deliver(html.as_bytes(), &digest, &source, &record, &proof)
         .map_err(|e| e.to_string())?;
     Ok(path.display().to_string())
 }
 
 fn launch() -> tauri::Result<()> {
+    // srcdoc inherits the editor policy. Add only the three SHA-256 values
+    // compiled from the trusted template and fixed diagnostic.
+    let mut context = tauri::generate_context!();
+    let hashes: Vec<&str> = include_str!("../../dist/preview-csp.txt").lines().collect();
+    assert_eq!(hashes.len(), 3);
+    for hash in &hashes {
+        assert!(
+            hash.starts_with("sha256-")
+                && BASE64_STANDARD
+                    .decode(&hash[7..])
+                    .is_ok_and(|value| value.len() == 32)
+        );
+    }
+    let Some(tauri::utils::config::Csp::Policy(policy)) =
+        &mut context.config_mut().app.security.csp
+    else {
+        panic!("Required content security policy missing");
+    };
+    for (name, hash) in ["script-src", "style-src", "script-src"]
+        .into_iter()
+        .zip(hashes)
+    {
+        let directive = format!("{name} 'self'");
+        assert!(policy.contains(&directive));
+        *policy = policy.replace(&directive, &format!("{directive} '{hash}'"));
+    }
     tauri::Builder::default()
         .setup(|app| {
             let mut args = std::env::args_os().skip(1);
@@ -193,7 +227,7 @@ fn launch() -> tauri::Result<()> {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![probe_workspace, read_project, stage_project, commit_project, write_export])
-        .run(tauri::generate_context!())
+        .run(context)
 }
 
 fn main() {

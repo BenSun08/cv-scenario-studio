@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { decodeProject, digest, encodeProject, example, sameBytes, type Project } from '@cv/project';
+import { decodeProject, digest, encodeProject, example, record, sameBytes, type Candidate, type Project, type Reasons, type Receipt } from '@cv/project';
 import { desktop } from './native';
 
 const key = () => window.__CV_EDITOR_KEY__;
@@ -19,16 +19,42 @@ function download(name: string, contents: Uint8Array, type: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
-export async function writeExport(html: string, hash: string) {
-  const data = new TextEncoder().encode(html);
-  if (await digest(data) !== hash) throw new Error('预览内容已变更');
+function localRecord(id: string, data: Uint8Array) {
+  return new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('cv-studio-m2', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('rehearsals');
+    request.onerror = () => reject(new Error('无法建立本地记录'));
+    request.onblocked = () => reject(new Error('本地记录被占用'));
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('rehearsals', 'readwrite');
+      const store = tx.objectStore('rehearsals');
+      store.add(data, id);
+      const read = store.get(id);
+      read.onsuccess = () => {
+        if (!(read.result instanceof Uint8Array) || !sameBytes(read.result, data)) tx.abort();
+      };
+      tx.onabort = () => { db.close(); reject(new Error('记录写入失败，未下载文件')); };
+      tx.oncomplete = () => { db.close(); resolve(); };
+    };
+  });
+}
+
+export async function writeExport(project: Project, candidate: Candidate, receipt: Receipt, session: string,
+  reasons: Reasons, current: () => boolean) {
+  const { data, hash, evidence } = await record(project, candidate, receipt, session, reasons);
+  if (!current()) throw new Error('预览会话已失效');
   if (desktop) {
-    const path = await invoke<string>('write_export', { key: key(), html, digest: hash });
+    const path = await invoke<string>('write_export', {
+      key: key(), html: candidate.html, digest: candidate.challenge.digest,
+      archive: [candidate.source, hash, base64(data)],
+    });
     return '已保存并回读 ' + path;
   }
-  const name = 'DEMO-ARCH-001-' + hash.slice(0, 16) + '.html';
-  download(name, data, 'text/html');
-  return '已发起下载 ' + name + '，请选取下载件核对。';
+  await localRecord(evidence.delivery, data);
+  if (!current()) throw new Error('预览会话已失效');
+  download(evidence.target, new TextEncoder().encode(candidate.html), 'text/html');
+  return '已发起下载 ' + evidence.target;
 }
 
 // The rehearsal editor handles just the named demo, preserving non-edited

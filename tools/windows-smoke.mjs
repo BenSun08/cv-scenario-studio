@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
+import { verifyDelivery } from './windows-delivery.mjs';
 import { verifiedFiles, executable, sha } from './portable.mjs';
 
 assert.equal(process.platform, 'win32');
@@ -72,6 +73,7 @@ try {
   await trial(root, second, 'reopen');
   assert.deepEqual(readFileSync(join(second, name)), after);
   console.log('Confirmed exact project and recovery copy, restart and workspace change', sha(after));
+  await verifyDelivery(second, after);
   // Trial a private, pinned folder inside this disposable runner only. This
   // is a loading/ACL test, not permission to redistribute the installed runtime.
   const installed = join(process.env['ProgramFiles(x86)'], 'Microsoft', 'EdgeWebView', 'Application');
