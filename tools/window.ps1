@@ -25,7 +25,7 @@ function Find-Element([string]$Name, $Pattern = $null) {
     } until ([datetime]::UtcNow -gt $limit)
     if ($script:window) {
         $script:window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
-            [System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 115 | ForEach-Object {
+            [System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 160 | ForEach-Object {
             Write-Host $_.Current.ClassName $_.Current.Name.Substring(0, [Math]::Min(40, $_.Current.Name.Length))
         }
     }
@@ -80,13 +80,13 @@ if ($Mode -eq 'reopen') {
     Invoke-Button '关闭预览'
 }
 Invoke-Button '检查工作区'
+$null = Find-Element '工作区权限校验通过'
 $probe = Join-Path $Workspace '中文路径验证.txt'
 $limit = [datetime]::UtcNow.AddSeconds(10)
 while (!(Test-Path -LiteralPath $probe)) {
     if ([datetime]::UtcNow -gt $limit) { throw 'Missing workspace probe' }
     Start-Sleep -Milliseconds 100
 }
-$null = Find-Element '工作区权限校验通过'
 $webview = Get-CimInstance Win32_Process -Filter "ParentProcessId=$AppId AND Name='msedgewebview2.exe'" | Select-Object -First 1
 if (!$webview.ExecutablePath) { throw "WebView2 child not found" }
 if ($Runtime -and (Split-Path $webview.ExecutablePath) -ne $Runtime) { throw "Alternate runtime ignored" }
