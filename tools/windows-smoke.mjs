@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { verifyDelivery } from './windows-delivery.mjs';
-import { verifiedFiles, executable, sha } from './portable.mjs';
+import { archive, verifyZip, verifiedFiles, executable, sha } from './portable.mjs';
 
 assert.equal(process.platform, 'win32');
+const offlineArgs = '--disable-background-networking --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=tauri.localhost;ipc.localhost';
 const base = mkdtempSync(join(tmpdir(), '离线验证 '));
 const root = join(base, '程序');
 const workspace = join(base, '工程资料');
@@ -29,7 +30,7 @@ async function trial(dir, userDir, mode, runtime) {
     env: {
       ...process.env,
       WEBVIEW2_USER_DATA_FOLDER: profile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--disable-background-networking --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=tauri.localhost;ipc.localhost',
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: offlineArgs,
       ...(runtime ? { WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: runtime } : {}),
     },
   });
@@ -47,6 +48,28 @@ async function trial(dir, userDir, mode, runtime) {
     if (child.exitCode === null) child.kill();
     await exit;
   }
+}
+
+async function rollback(current, prior, file) {
+  const path = join('test-results', 'm2-previous', archive);
+  const zip = readFileSync(path);
+  const previous = await verifyZip(zip, readFileSync(path + '.sha256', 'utf8').split(' ')[0]);
+  const manifest = JSON.parse(previous.get('manifest.json'));
+  assert.equal(manifest.source, '2b2b9c919e29f42cabcab009abfbaf7fbc889bb4');
+  assert.equal(manifest.dirty, false);
+  assert.notEqual(sha(previous.get(executable)), sha(files.get(executable)));
+  const dir = join(base, '上一版程序');
+  const copy = join(base, '回退副本');
+  mkdirSync(dir);
+  mkdirSync(copy);
+  for (const [name, bytes] of previous) writeFileSync(join(dir, name), bytes, { flag: 'wx' });
+  cpSync(join(workspace, file), join(copy, file));
+  await trial(dir, copy, 'rollback');
+  for (const [name, bytes] of previous) assert.equal(sha(readFileSync(join(dir, name))), sha(bytes));
+  assert.deepEqual(readFileSync(join(copy, file)), current);
+  assert.deepEqual(readFileSync(join(workspace, file)), current);
+  assert.deepEqual(readFileSync(join(workspace, '备份-' + sha(prior) + '.cvproj')), prior);
+  console.log('Verified previous directory rollback', manifest.source, 'prior ZIP', sha(zip), 'unchanged project', sha(current));
 }
 
 const sid = execFileSync('powershell.exe', ['-NoProfile', '-Command',
@@ -74,6 +97,14 @@ try {
   assert.deepEqual(readFileSync(join(second, name)), after);
   console.log('Confirmed exact project and recovery copy, restart and workspace change', sha(after));
   await verifyDelivery(second, after);
+  if (process.argv.includes('--rollback')) await rollback(after, before, name);
+  // Start the automation host before timing. Each observation uses a new
+  // process, fresh profile and new workspace. No application flags expose IPC.
+  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
+    '-Mode', 'startup', '-Program', program, '-Workspace', base], {
+    timeout: 190000, stdio: 'inherit',
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: offlineArgs },
+  });
   // Trial a private, pinned folder inside this disposable runner only. This
   // is a loading/ACL test, not permission to redistribute the installed runtime.
   const installed = join(process.env['ProgramFiles(x86)'], 'Microsoft', 'EdgeWebView', 'Application');

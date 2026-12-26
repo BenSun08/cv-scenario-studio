@@ -54,6 +54,9 @@ Use the same clean install from the root. These commands cover the M2 workspaces
 | `npm run build:studio` | Build the player then Studio at `apps/studio/dist/index.html` |
 | `npm run test:studio:browser` | Open the built files offline in Chrome |
 | `npm run verify:studio` | Run the Studio checks and builds in sequence |
+| `npm run rehearse:m2` | After the Studio build, replay the full edit, export and readback, then open the exact standalone HTML in a new offline process |
+| `npm run replay:m2` | Produce deterministic R1, R2, R3 and retiming evidence. Add `-- --verify <file>` to compare a saved replay |
+| `npm run measure:m2` | After the Studio build, measure 13 synthetic profiles and the two offline browser apps locally |
 
 ### M2 rehearsal
 
@@ -65,13 +68,13 @@ Choose **预览与导出**. In the isolated player select **播放演示** to se
 
 Copy just the exported HTML to an empty directory. Open it offline, press **播放演示**, and check **实际 3 秒** and **预期 5 秒**. Switch to English or change views during playback. In free mode a door operates manually. A marker locates a button whose separate control triggers its request. The prebuilt player under `apps/player/dist/` has the unedited 5-second order for comparison. Only the single HTML contains the projected order for playback. Keep all engineering records and rehearsal artifacts internal.
 
-See [M2 evidence](docs/planning/todo.md#执行记录) for current scope and limitations.
+The [measurement guide](docs/qa/m2-measurement.md) defines the inputs, timings, opt-in hour-long sample and limitations. Read [M2 evidence](docs/planning/todo.md#执行记录) for scope and results. The rehearsal writes to a fresh directory under `deliverables/internal/rehearsals/`. Open `Studio.html`, `Reference-5s.html` or `standalone/Door-2.html`. The separate `engineering/` and `evidence/` directories contain synthetic project copies, the internal record, screenshots and digests.
 
 ### Desktop trial
 
 For local development use macOS with Command Line Tools or Windows x64 with MSVC build tools, and Rust 1.101.0. The [locked Tauri 2 application](apps/studio/src-tauri) embeds the result of `npm run build:studio`. Run that first, then `npm run test:desktop` to check the workspace and compiled permissions. `npm run build:desktop` builds the UI and a release executable. The internal Windows Lite trial uses an existing WebView2 runtime.
 
-On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The CI workflow does not publish them. See the [internal rehearsal instructions](tools/windows-readme.txt).
+On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The required Windows job also builds the previous compatible editor in its own directory and runs `npm run test:windows -- --rollback` against a copy of the updated project. It checks five fresh launches. The CI workflow does not publish these files. See the [internal rehearsal instructions](tools/windows-readme.txt).
 
 ## Visual verification
 

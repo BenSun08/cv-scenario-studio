@@ -48,6 +48,7 @@ jobs:
       - run: npm ci --engine-strict
       - run: npm audit --audit-level=high
       - run: npm run verify:studio
+      - run: npm run rehearse:m2
 
   offline:
     name: Offline verification
@@ -112,4 +113,19 @@ jobs:
       - run: cargo build --release --locked --manifest-path apps/studio/src-tauri/Cargo.toml
       - run: node tools/check-acl.mjs
       - run: npm run package:windows
-      - run: npm run test:windows
+      - name: Check out the last compatible editor for a real directory rollback
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 2b2b9c919e29f42cabcab009abfbaf7fbc889bb4
+          path: test-results/m2-previous
+          persist-credentials: false
+      - name: Build the prior editor in its own directory
+        working-directory: test-results/m2-previous
+        run: |
+          npm ci --engine-strict
+          if ($LASTEXITCODE -ne 0) { throw 'Prior install failed' }
+          npm run build:desktop
+          if ($LASTEXITCODE -ne 0) { throw 'Prior desktop build failed' }
+          npm run package:windows
+          if ($LASTEXITCODE -ne 0) { throw 'Prior package failed' }
+      - run: npm run test:windows -- --rollback
