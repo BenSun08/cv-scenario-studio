@@ -139,3 +139,90 @@ test('reopening the same candidate rejects a real late receipt and every wrong s
   await expect(status).toBeVisible({ timeout: 8000 });
   await expect(button).toBeEnabled();
 });
+
+async function confirmed(page: Page) {
+  const dialog = await open(page);
+  await expect(dialog.getByText('预览已就绪', { exact: true })).toBeVisible({ timeout: 10000 });
+  await dialog.getByRole('textbox').fill(reason);
+  await dialog.getByRole('checkbox').check();
+  return dialog;
+}
+
+test('incompatible local storage stops the download and leaves the preview recoverable', async ({ page }) => {
+  const errors: string[] = [];
+  const downloads: string[] = [];
+  page.on('pageerror', e => errors.push(e.name));
+  page.on('download', d => downloads.push(d.suggestedFilename()));
+  const dialog = await confirmed(page);
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('cv-studio-m2', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('unrelated');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { request.result.close(); resolve(); };
+  }));
+  await dialog.getByRole('button', { name: '导出独立 HTML' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('记录');
+  await dialog.getByRole('button', { name: '关闭预览' }).click();
+  await expect(page.getByRole('spinbutton')).toHaveValue('3');
+  expect(errors).toEqual([]);
+  expect(downloads).toEqual([]);
+});
+
+test('a delayed readback cannot certify a more recently selected file', async ({ page }) => {
+  const dialog = await confirmed(page);
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: '导出独立 HTML' }).click();
+  const bytes = await readFile(await (await download).path());
+  const field = dialog.locator('input[type=file]');
+  type Deferred = Window & { releaseRead?: () => void; readFinished?: boolean };
+  await page.evaluate(() => {
+    const context = window as Deferred;
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      if (this.name !== 'slow.html') return read.call(this);
+      await new Promise<void>(resume => { context.releaseRead = resume; });
+      const result = await read.call(this);
+      context.readFinished = true;
+      return result;
+    };
+  });
+  await field.setInputFiles({ name: 'slow.html', mimeType: 'text/html', buffer: bytes });
+  await page.waitForFunction(() => !!(window as Deferred).releaseRead);
+  await field.setInputFiles({ name: 'wrong.html', mimeType: 'text/html', buffer: Buffer.from('bad') });
+  await expect(dialog.getByRole('alert')).toContainText('不一致');
+  await page.evaluate(() => (window as Deferred).releaseRead!());
+  await page.waitForFunction(() => (window as Deferred).readFinished);
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await expect(dialog.getByText('回读一致', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('alert')).toContainText('不一致');
+  await field.setInputFiles({ name: 'correct.html', mimeType: 'text/html', buffer: bytes });
+  await expect(dialog.getByText('回读一致', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
+
+test('an unresponsive recording store times out without downloading and permits retry', async ({ page }) => {
+  const dialog = await confirmed(page);
+  const downloads: string[] = [];
+  page.on('download', d => downloads.push(d.suggestedFilename()));
+  await page.clock.install();
+  // Let the next open request never finish. Restore the native method for retry.
+  await page.evaluate(() => {
+    const native = indexedDB.open;
+    indexedDB.open = () => {
+      indexedDB.open = native;
+      document.documentElement.dataset.pendingRecord = 'true';
+      return {} as IDBOpenDBRequest;
+    };
+  });
+  const output = dialog.getByRole('button', { name: '导出独立 HTML' });
+  await output.click();
+  await page.waitForFunction(() => document.documentElement.dataset.pendingRecord);
+  await page.clock.fastForward(16000);
+  await expect(dialog.getByRole('alert')).toContainText('记录写入超时');
+  expect(downloads).toEqual([]);
+  await expect(output).toBeEnabled();
+  const download = page.waitForEvent('download');
+  await output.click();
+  expect((await download).suggestedFilename()).toMatch(/\.html$/);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
