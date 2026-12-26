@@ -11,6 +11,9 @@ function Find-Element([string]$Name, $Pattern = $null) {
     do {
         $process = Get-Process -Id $AppId
         if ($process.MainWindowHandle -ne 0) {
+            if ($Mode -eq 'startup' -and $null -eq $script:windowAtMs) {
+                $script:windowAtMs = $watch.ElapsedMilliseconds
+            }
             $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
             $matches = $script:window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $filter)
             foreach ($item in $matches) {
@@ -47,23 +50,29 @@ if ($Mode -eq 'startup') {
     foreach ($i in 1..5) {
         $child = $null
         $script:window = $null
+        $script:windowAtMs = $null
+        $spawnedAtMs = $null
         $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $Workspace "profile-$i"
         $path = Join-Path $Workspace "启动验证 $i"
         try {
             $watch = [Diagnostics.Stopwatch]::StartNew()
             $child = Start-Process -FilePath $Program -WorkingDirectory (Split-Path $Program) -PassThru `
                 -ArgumentList ('--workspace "' + $path + '"')
+            $spawnedAtMs = $watch.ElapsedMilliseconds
             $AppId = $child.Id
             $null = Find-Element '减少一秒' ([System.Windows.Automation.InvokePattern]::Pattern)
             $watch.Stop()
+            if ($null -eq $script:windowAtMs -or $spawnedAtMs -gt $script:windowAtMs -or
+                    $script:windowAtMs -gt $watch.ElapsedMilliseconds) { throw 'Invalid startup timeline' }
             $null = Find-Element '车外延时 5 秒'
             Invoke-Button '减少一秒'
             $null = Find-Element '车外延时 4 秒'
             $child.Refresh()
+            Write-Host 'M2 startup milestones' $i 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'control enabled ms' $watch.ElapsedMilliseconds
             Write-Host 'M2 cold startup' $i 'ms' $watch.ElapsedMilliseconds 'editor process peak bytes' $child.PeakWorkingSet64
             $samples += $watch.ElapsedMilliseconds
         } catch {
-            Write-Host 'M2 cold startup failed' $i ($_.Exception.GetType().Name)
+            Write-Host 'M2 cold startup failed' $i ($_.Exception.GetType().Name) 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs
         } finally {
             if ($child -and !$child.HasExited) {
                 $null = $child.CloseMainWindow()
