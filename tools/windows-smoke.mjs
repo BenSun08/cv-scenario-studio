@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -64,9 +64,14 @@ try {
   const installed = join(process.env['ProgramFiles(x86)'], 'Microsoft', 'EdgeWebView', 'Application');
   const version = readdirSync(installed).find(v => existsSync(join(installed, v, 'msedgewebview2.exe')));
   assert.ok(version, 'Need an installed WebView2 folder for the alternate runtime probe');
-  const alternate = join(base, '独立运行时');
+  const alternate = realpathSync.native(mkdtempSync(join(tmpdir(), 'cv-runtime-')));
+  // Apply the inheritable sandbox read rights before copying. This avoids
+  // walking the runtime's nested installation paths with the ACL tool.
+  for (const appSid of ['S-1-15-2-1', 'S-1-15-2-2']) {
+    execFileSync('icacls.exe', [alternate, '/grant', '*' + appSid + ':(OI)(CI)RX'], { stdio: 'inherit' });
+  }
   cpSync(join(installed, version), alternate, { recursive: true });
-  execFileSync('icacls.exe', [alternate, '/grant', '*S-1-15-2-1:(OI)(CI)(RX)', '*S-1-15-2-2:(OI)(CI)(RX)']);
+  assert.equal(probe({ ...process.env, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: alternate }), 0);
   await trial(root, join(base, '独立运行时工程'), alternate);
   console.log('Confirmed WebView2 child loaded from the private copy', version);
   assert.deepEqual(readdirSync(root).sort(), [...files.keys()].sort());
