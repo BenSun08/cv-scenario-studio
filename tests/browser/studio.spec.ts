@@ -10,10 +10,18 @@ test('edit, save, close and reopen, including a real portable project and a fail
   const delay = page.getByRole('spinbutton', { name: '车外关门延时' });
   await expect(delay).toHaveValue('5');
   await expect(page.getByText('车内延时 7 秒', { exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: '车外延时 5 秒', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '减少一秒' }).click();
+  await expect(page.getByRole('group', { name: '车外延时 4 秒', exact: true })).toBeVisible();
   await delay.fill('3');
+  await expect(page.getByRole('group', { name: '车外延时 3 秒', exact: true })).toBeVisible();
   await expect(page.getByText('未保存', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '撤销' }).click();
+  await expect(delay).toHaveValue('4');
+  await page.getByRole('button', { name: '撤销' }).click();
   await expect(delay).toHaveValue('5');
+  await page.getByRole('button', { name: '重做' }).click();
+  await expect(delay).toHaveValue('4');
   await page.getByRole('button', { name: '重做' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '保存工程', exact: true }).click();

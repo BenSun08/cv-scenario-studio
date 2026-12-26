@@ -19,7 +19,7 @@ function Find-Element([string]$Name) {
     } until ([datetime]::UtcNow -gt $limit)
     if ($script:window) {
         $script:window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
-            [System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 25 | ForEach-Object {
+            [System.Windows.Automation.Condition]::TrueCondition) | Select-Object -First 115 | ForEach-Object {
             Write-Host $_.Current.ClassName $_.Current.Name.Substring(0, [Math]::Min(40, $_.Current.Name.Length))
         }
     }
@@ -34,17 +34,18 @@ function Invoke-Button([string]$Name) {
 $null = Find-Element 'DEMO-ARCH-001'
 Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
 if ($Mode -eq 'edit') {
+    $null = Find-Element '车外延时 5 秒'
     Invoke-Button '减少一秒'
-    $null = Find-Element '4 s'
+    $null = Find-Element '车外延时 4 秒'
     Invoke-Button '减少一秒'
-    $null = Find-Element '3 s'
+    $null = Find-Element '车外延时 3 秒'
     Invoke-Button '保存工程'
     $null = Find-Element '保存成功 · 已回读验证'
     Invoke-Button '关闭工程'
     Invoke-Button '重新打开'
 }
 if ($Mode -in @('edit', 'reopen')) {
-    $null = Find-Element '3 s'
+    $null = Find-Element '车外延时 3 秒'
     $null = Find-Element '车内延时 7 秒'
     Invoke-Button '开始仿真'
     $null = Find-Element '发现差异'

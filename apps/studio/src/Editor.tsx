@@ -107,9 +107,9 @@ export function Editor({ initial, busy, save, open, close }: Props) {
           <div className="inset">
             <strong>2 号门 · 车外自助开门</strong>
             <div className="values">
-              <span>预期 {sim.flow.expectedMs / 1000} 秒</span>
+              <span>{'预期 ' + sim.flow.expectedMs / 1000 + ' 秒'}</span>
               <span className={result && result.result !== 'pass' ? 'delta' : ''}>
-                实际 {result?.actual != null ? result.actual / 1000 + ' 秒' : '—'}
+                {result?.actual != null ? '实际 ' + result.actual / 1000 + ' 秒' : '实际 —'}
               </span>
             </div>
             <p>{result?.actual != null

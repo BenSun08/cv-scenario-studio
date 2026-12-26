@@ -23,7 +23,7 @@ export function DoorSettings({ order, selected, raw, change, disabled }: {
       </dl>
       {editable ? <>
         <label htmlFor="delay" className="field-name">车外关门延时</label>
-        <div className="spinner">
+        <div className="spinner" role="group" aria-label={invalid ? '延时无效' : '车外延时 ' + value + ' 秒'}>
           <button aria-label="减少一秒" disabled={disabled || invalid || value <= 1} onClick={() => change(String(Math.max(1, value - 1)))}>−</button>
           <input type="number" id="delay" min="1" max="60" step="1" value={raw} disabled={disabled} aria-invalid={invalid}
             onChange={e => change(e.target.value)} />
@@ -32,7 +32,7 @@ export function DoorSettings({ order, selected, raw, change, disabled }: {
         </div>
         {invalid && <p role="alert">请输入 1 到 60 之间的整秒数。</p>}
         <div className="keep">
-          <strong>车内延时 {label(door.insideMs)}</strong>
+          <strong>{'车内延时 ' + label(door.insideMs)}</strong>
           <small>车内与车外独立计时</small>
         </div>
       </> : <>
