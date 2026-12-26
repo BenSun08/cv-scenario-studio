@@ -8,7 +8,7 @@ Studio M2～M8 已纳入[正式执行基线](plan.md#依据与边界)。查进�
 
 ## Studio 工程基础建设
 
-文档自动化检查已排入 [M2-06](todo.md#目标机先行)，覆盖链接与锚点、访谈与场景、评审编号、草图资源和命令引用。工具落地前按[文档维护指南](../contributing.md#documentation-changes)逐项核对。
+文档自动化检查见 [M2-06](todo.md#目标机先行)，覆盖链接与锚点、访谈与场景、评审编号、草图资源和命令引用。运行 `npm run check:docs` 后按[文档维护指南](../contributing.md#documentation-changes)逐项核对。
 
 ## 仍待单独安排的事项
 

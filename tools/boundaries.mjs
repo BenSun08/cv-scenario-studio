@@ -10,7 +10,7 @@ const allowed = {
   visuals: ['@cv/core', 'three', ...react],
   project: ['@cv/core', '@cv/scenario'],
   player: ['@cv/core', '@cv/scenario', '@cv/visuals', ...react],
-  studio: ['@cv/core', '@cv/scenario', '@cv/visuals', '@cv/project', ...react],
+  studio: ['@cv/core', '@cv/scenario', '@cv/visuals', '@cv/project', '@tauri-apps/api/core', ...react],
 };
 const environment = new Set([
   'window', 'document', 'globalThis', 'global', 'process', 'navigator', 'location',

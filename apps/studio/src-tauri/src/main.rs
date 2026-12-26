@@ -1,0 +1,195 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+use std::{
+    fs,
+    io::{self, Write},
+    path::PathBuf,
+};
+use tauri::{webview::NewWindowResponse, Manager, WebviewUrl, WebviewWindowBuilder};
+
+const PROBE: &str = "中文路径验证.txt";
+const SAMPLE: &str = "DEMO-ARCH-001 · 车外延时 5 秒";
+const RUNTIME_HELP: &str = "未找到可用的 WebView2。请在获准且已有兼容运行时的电脑上使用轻量包，或联系管理员。程序不会联网安装。";
+
+fn runtime_status(version: Option<&str>) -> Result<&str, &'static str> {
+    version.filter(|v| !v.trim().is_empty()).ok_or(RUNTIME_HELP)
+}
+
+fn authorized(label: &str, key: &str, expected: &str) -> bool {
+    label == "studio" && !expected.is_empty() && key == expected
+}
+
+fn editor_url(url: &tauri::Url) -> bool {
+    matches!(
+        (url.scheme(), url.host_str()),
+        ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
+    ) && url.port().is_none()
+        && matches!(url.path(), "/" | "/index.html")
+}
+
+struct Workspace {
+    root: PathBuf,
+    key: String,
+}
+
+impl Workspace {
+    fn new(dir: PathBuf) -> io::Result<Self> {
+        if !dir.is_absolute() || dir.starts_with(std::env::current_exe()?.parent().unwrap()) {
+            return Err(io::Error::other(
+                "Choose an absolute workspace outside the program directory",
+            ));
+        }
+        fs::create_dir_all(&dir)?;
+        let root = dir.canonicalize()?;
+        if root.starts_with(std::env::current_exe()?.canonicalize()?.parent().unwrap()) {
+            return Err(io::Error::other("Choose a separate workspace"));
+        }
+        Ok(Self {
+            root,
+            key: uuid::Uuid::new_v4().to_string(),
+        })
+    }
+
+    fn probe(&self) -> io::Result<()> {
+        let path = self.root.join(PROBE);
+        if !path.try_exists()? {
+            let mut file = tempfile::NamedTempFile::new_in(&self.root)?;
+            file.write_all(SAMPLE.as_bytes())?;
+            file.as_file().sync_all()?;
+            file.persist_noclobber(&path)?;
+        }
+        let metadata = fs::symlink_metadata(&path)?;
+        if !metadata.is_file()
+            || metadata.len() != SAMPLE.len() as u64
+            || fs::read(path)? != SAMPLE.as_bytes()
+        {
+            return Err(io::Error::other(
+                "Cannot verify probe without overwriting an existing file",
+            ));
+        }
+        Ok(())
+    }
+
+    fn require_editor(&self, webview: &tauri::Webview, key: &str) -> Result<(), String> {
+        if authorized(webview.label(), key, &self.key)
+            && webview.url().is_ok_and(|url| editor_url(&url))
+        {
+            return Ok(());
+        }
+        Err("当前窗口无工程权限".into())
+    }
+}
+
+#[tauri::command]
+fn probe_workspace(
+    webview: tauri::Webview,
+    state: tauri::State<Workspace>,
+    key: String,
+) -> Result<String, String> {
+    state.require_editor(&webview, &key)?;
+    state.probe().map_err(|e| e.to_string())?;
+    Ok(state.root.join(PROBE).display().to_string())
+}
+
+fn launch() -> tauri::Result<()> {
+    tauri::Builder::default()
+        .setup(|app| {
+            let mut args = std::env::args_os().skip(1);
+            let path = match args.next() {
+                Some(flag) if flag == "--workspace" => PathBuf::from(args.next().ok_or("Missing workspace path")?),
+                _ => app.path().document_dir()?.join("CV Scenario Studio M2"),
+            };
+            let session = Workspace::new(path)?;
+            // WebView2 also runs initialization scripts in subframes. Never grant the
+            // editor key to a sandboxed document, even if an IPC shim is present.
+            let init = format!(
+                "if (window === top && ['tauri://localhost','http://tauri.localhost','https://tauri.localhost'].includes(location.protocol + '//' + location.host)) Object.defineProperty(window, '__CV_EDITOR_KEY__', {{value:'{}'}});",
+                session.key
+            );
+            app.manage(session);
+            WebviewWindowBuilder::new(app, "studio", WebviewUrl::App("index.html".into()))
+                .title("CV Scenario Studio · M2")
+                .inner_size(1366., 842.)
+                .min_inner_size(860., 620.)
+                .initialization_script(init)
+                .on_navigation(editor_url)
+                .on_new_window(|_, _| NewWindowResponse::Deny)
+                .on_download(|_, _| false)
+                .build()?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![probe_workspace])
+        .run(tauri::generate_context!())
+}
+
+fn main() {
+    let probe = std::env::args_os()
+        .nth(1)
+        .is_some_and(|flag| flag == "--check-runtime");
+    let invalid_runtime = std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER")
+        .is_some_and(|dir| !PathBuf::from(dir).join("msedgewebview2.exe").is_file());
+    let version = if invalid_runtime {
+        None
+    } else {
+        tauri::webview_version().ok()
+    };
+    let result = runtime_status(version.as_deref())
+        .map_err(str::to_owned)
+        .and_then(|_| {
+            if probe {
+                Ok(())
+            } else {
+                launch().map_err(|err| err.to_string())
+            }
+        });
+    if let Err(message) = result {
+        if !probe {
+            rfd::MessageDialog::new()
+                .set_title("CV Scenario Studio")
+                .set_level(rfd::MessageLevel::Error)
+                .set_description(&message)
+                .show();
+        }
+        std::process::exit(2);
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_editor_can_use_the_private_channel() {
+        assert!(authorized("studio", "secret", "secret"));
+        assert!(!authorized("preview", "secret", "secret"));
+        assert!(!authorized("studio", "", "secret"));
+        assert!(!authorized("studio", "other", "secret"));
+        assert!(editor_url(
+            &"http://tauri.localhost/index.html".parse().unwrap()
+        ));
+        assert!(!editor_url(
+            &"http://tauri.localhost.example/index.html".parse().unwrap()
+        ));
+        assert!(!editor_url(&"file:///private/example".parse().unwrap()));
+    }
+
+    #[test]
+    fn chinese_workspace_survives_reopen_and_preserves_existing_data() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("订单 试验");
+        let workspace = Workspace::new(dir.clone()).unwrap();
+        workspace.probe().unwrap();
+        Workspace::new(dir.clone()).unwrap().probe().unwrap();
+        let path = dir.join(PROBE);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), SAMPLE);
+        std::fs::write(&path, "保留").unwrap();
+        assert!(workspace.probe().is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "保留");
+    }
+
+    #[test]
+    fn missing_runtime_gives_offline_recovery_guidance() {
+        assert!(runtime_status(None).unwrap_err().contains("WebView2"));
+        assert!(runtime_status(Some("")).is_err());
+        assert!(runtime_status(Some("145.0.1.2")).is_ok());
+    }
+}

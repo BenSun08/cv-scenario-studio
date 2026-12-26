@@ -1,0 +1,19 @@
+[package]
+name = "cv-studio"
+version = "0.2.0-m2"
+edition = "2021"
+rust-version = "1.101"
+publish = false
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.1", default-features = false, features = ["wry", "compression", "custom-protocol", "common-controls-v6"] }
+uuid = { version = "1", features = ["v4"] }
+tempfile = "=3.27.0"
+rfd = { version = "=0.18.0", default-features = false }
+
+[profile.release]
+strip = true
