@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page } from '@playwright/test';
-import { browserSample, ready, resources } from './profile-browser';
+import { browserSample, ready, resources, selectReadback } from './profile-browser';
 import { diagnostic, type Sample } from './measurement';
 import type { demo } from './profile';
 
@@ -33,7 +33,7 @@ async function archive(page: Page, input: Input, original: string) {
     await click(page, '导出独立 HTML');
     const file = await (await download).path();
     assert.equal(hash(await readFile(file)), input.htmlHash);
-    await dialog.locator('input[type=file]').setInputFiles(file);
+    await selectReadback(page, file);
     await show(page, '回读一致');
     await click(page, '关闭预览');
     await dialog.waitFor({ state: 'hidden' });

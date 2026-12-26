@@ -32,6 +32,8 @@ npm run measure:m2
 | 门运动 | 每个视图各跑 20 次 D2 开到全开、立即反向关闭到零。记录首次非零响应、开度变化帧率、最长更新间隔、整段耗时和方向 | 只统计动画帧中开度实际变化的次数，记录 GPU。无法代表物理显示器呈现率。3D、侧视、俯视分开 |
 | 内存 | 分档独立 Node 进程峰值 RSS。浏览器按每轮结束时可见进程的 RSS 求和，Mac 和 Linux 可用，同时保留进程数和 CPU 时间 | 浏览器采样最大值可能漏掉瞬时峰值，也可能重复计算共享页。缺值留空 |
 
+导出回读时，[采样工具](../../tools/profile-browser.ts)对当前预览中唯一的文件输入框使用一次性 Chrome DevTools 会话。选择刚下载并核对过摘要的真实文件后立即断开，仍须看到工作台的「回读一致」才计成功。这样避免自动化文件选择保留已关闭的对话框。原有导出、内容核验、超时、样本数和判定条件均保留。仅[测量工具回归](../../tests/browser/measurement.spec.ts)与单独的诊断试验主动触发垃圾回收，计时与稳定性试验不触发。比较前后样本时须单列工具版本。
+
 ## Windows 两种编译目标
 
 [构建入口](../../README.md#desktop-trial)按 MSVC 与 [GNULLVM](https://doc.rust-lang.org/rustc/platform-support/windows-gnullvm.html) 分开命名和回读，两者都使用本机已有的 WebView2。LLVM 版带加载器，包内不含浏览器运行时。两版附 [Microsoft.Web.WebView2 1.0.3800.47 许可与声明](../licenses/webview2-1.0.3800.47.txt)。将 `webview2-com-sys 0.39.1` 的 x64 静态库与 DLL 分别跟 [SDK 原包](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47) 核对，DLL 另固定 SHA-256，错配即拒绝打包。Windows CI 使用固定版本和校验值的 UCRT 工具链，先验 MSVC，再为 LLVM 版重新编译，核对来源提交、锁文件和两个 HTML 输入。两次分别模拟运行时缺失，对照探测退出码和真实中文对话框，确认没有打开工程目录。再在只读程序目录执行编辑、重开、预览、导出、Edge 和 Chrome、加载位置、回退及五次启动。保留编译目标、ZIP 和程序文件摘要。只有 SHA-256 相同的文件才合并引用字节级证据。两条编译路径均不上传产物。
