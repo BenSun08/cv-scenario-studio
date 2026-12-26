@@ -70,6 +70,9 @@ export function studioAssets() {
       __CV_NOTICES__: JSON.stringify(notices(true)),
     },
     closeBundle() {
+      // Normalize HTML inherited from a CRLF checkout just as for the player.
+      const studio = readFileSync('dist/index.html', 'utf8').replace(/\r\n/g, '\n');
+      writeFileSync('dist/index.html', studio);
       // srcdoc inherits the desktop policy. Allow the exact player bytes in
       // the editor policy, including the stylesheet. No script wildcard.
       writeFileSync('dist/preview-csp.txt', [script, style, probeHash].join('\n'));

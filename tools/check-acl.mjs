@@ -10,6 +10,9 @@ assert.doesNotMatch(config.security.csp, /unsafe-|\*/);
 assert.match(config.security.csp, /script-src 'self';/);
 assert.match(config.security.csp, /style-src 'self';/);
 const hash = value => 'sha256-' + createHash('sha256').update(value).digest('base64');
+for (const app of ['studio', 'player']) {
+  assert.doesNotMatch(readFileSync('apps/' + app + '/dist/index.html', 'utf8'), /\r\n/, app + ' output must use LF');
+}
 const template = readFileSync('apps/player/dist/template.html', 'utf8');
 const guest = readFileSync('tools/guest-check.js', 'utf8').replace(/\r\n/g, '\n');
 const allowlist = [

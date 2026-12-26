@@ -1,4 +1,4 @@
-﻿param([int]$AppId, [string]$Workspace, [string]$Runtime, [string]$Mode)
+﻿param([int]$AppId, [string]$Workspace, [string]$Runtime, [string]$Mode, [string]$Program)
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 Add-Type -AssemblyName UIAutomationClient
@@ -37,6 +37,49 @@ function Invoke-Button([string]$Name) {
     $button.Invoke()
 }
 
+if ($Mode -eq 'startup') {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $role = [Security.Principal.WindowsPrincipal]::new($identity)
+    Write-Host 'Runner administrator role' ($role.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
+    Write-Host 'CPU' (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
+    Write-Host 'Graphics' (Get-CimInstance Win32_VideoController | Select-Object -First 1).Name
+    $samples = @()
+    foreach ($i in 1..5) {
+        $child = $null
+        $script:window = $null
+        $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $Workspace "profile-$i"
+        $path = Join-Path $Workspace "启动验证 $i"
+        try {
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $child = Start-Process -FilePath $Program -WorkingDirectory (Split-Path $Program) -PassThru `
+                -ArgumentList ('--workspace "' + $path + '"')
+            $AppId = $child.Id
+            $null = Find-Element '减少一秒' ([System.Windows.Automation.InvokePattern]::Pattern)
+            $watch.Stop()
+            $null = Find-Element '车外延时 5 秒'
+            Invoke-Button '减少一秒'
+            $null = Find-Element '车外延时 4 秒'
+            $child.Refresh()
+            Write-Host 'M2 cold startup' $i 'ms' $watch.ElapsedMilliseconds 'editor process peak bytes' $child.PeakWorkingSet64
+            $samples += $watch.ElapsedMilliseconds
+        } catch {
+            Write-Host 'M2 cold startup failed' $i ($_.Exception.GetType().Name)
+        } finally {
+            if ($child -and !$child.HasExited) {
+                $null = $child.CloseMainWindow()
+                if (!$child.WaitForExit(10000)) {
+                    $child.Kill()
+                    $child.WaitForExit()
+                    throw "Startup $i did not close"
+                }
+            }
+        }
+    }
+    if ($samples.Count -ne 5) { throw 'Incomplete cold startup observations' }
+    Write-Host 'M2 cold startup maximum ms' ($samples | Measure-Object -Maximum).Maximum
+    exit 0
+}
+
 $null = Find-Element 'DEMO-ARCH-001'
 Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
 if ($Mode -eq 'edit') {
@@ -50,7 +93,14 @@ if ($Mode -eq 'edit') {
     Invoke-Button '关闭工程'
     Invoke-Button '重新打开'
 }
-if ($Mode -in @('edit', 'reopen')) {
+if ($Mode -eq 'rollback') {
+    $filter = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, '预览与导出')
+    if ($script:window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $filter)) {
+        throw 'Unexpected current export control in the old editor'
+    }
+}
+if ($Mode -in @('edit', 'reopen', 'rollback')) {
     $null = Find-Element '车外延时 3 秒'
     $null = Find-Element '车内延时 7 秒'
     Invoke-Button '开始仿真'

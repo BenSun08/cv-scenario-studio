@@ -12,7 +12,7 @@
 | 客户打开离线文件后能做什么？ | [客户播放器 PRD](product/customer-demo/PRD.md) · [A1 原型](../prototype/customer-demo-a/README.md) |
 | 如何实现？ | [技术总纲](architecture/README.md) · [数据模型](architecture/model.md) · [运行机制](architecture/runtime.md) · [工程约束](architecture/engineering.md) |
 | 为什么这样设计？ | [需求访谈](research/2026-12-22-customer-demo.md) · [架构决策](decisions/) |
-| 如何安排开发和验收？ | [实施计划](planning/plan.md) · [任务与证据](planning/todo.md) · [架构评审与验证基线](qa/2026-12-24-studio-review.md) |
+| 如何安排开发和验收？ | [实施计划](planning/plan.md) · [任务与证据](planning/todo.md) · [架构评审与验证基线](qa/2026-12-24-studio-review.md) · [M2 合成演练与测量](qa/m2-measurement.md) |
 | 哪些需求还待安排？ | [候选事项](planning/backlog.md#仍待单独安排的事项) |
 
 产品行为以对应 PRD 为准。访谈保留原始决定，草图和原型辅助理解交互。[订单导出实验](../prototype/export-poc/README.md)单独记录可行性与验证范围。
