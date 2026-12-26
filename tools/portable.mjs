@@ -12,8 +12,8 @@ export async function verifyZip(bytes, digest) {
   const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
   const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
   const names = [executable, 'README.txt', 'LICENSE.txt', 'DEPENDENCIES.txt'];
-  assert.match(manifest.target, /^x86_64-pc-windows-(msvc|gnu)$/);
-  if (manifest.target.endsWith('gnu')) names.push('WebView2Loader.dll');
+  assert.match(manifest.target, /^x86_64-pc-windows-(msvc|gnullvm)$/);
+  if (manifest.target.endsWith('gnullvm')) names.push('WebView2Loader.dll');
   assert.deepEqual(Object.keys(manifest.files).sort(), names.sort());
   assert.deepEqual(Object.keys(zip.files).sort(), [...names, 'manifest.json'].sort());
   const result = new Map();

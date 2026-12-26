@@ -73,9 +73,13 @@ const sid = execFileSync('powershell.exe', ['-NoProfile', '-Command',
   '[Security.Principal.WindowsIdentity]::GetCurrent().User.Value'], { encoding: 'utf8' }).trim();
 const acl = (...args) => execFileSync('icacls.exe', [root, ...args], { stdio: 'pipe' });
 // Limit only this new, throwaway extraction. Leave the account and system policy untouched.
-acl('/deny', '*' + sid + ':(OI)(CI)(W)');
+// GENERIC_WRITE also denies SYNCHRONIZE, which prevents execution. Deny the
+// specific write, metadata and delete rights, leaving read and execute available.
+acl('/deny', '*' + sid + ':(OI)(CI)(WD,AD,WEA,WA,DC,DE)');
 try {
   assert.throws(() => writeFileSync(join(root, 'write-test'), ''), /EPERM|EACCES/);
+  assert.equal(probe(process.env), 0, 'program must remain executable in a read-only directory');
+  assert.equal(sha(readFileSync(program)), sha(files.get(executable)));
   const elapsed = await trial(root, workspace);
   console.log('M2 first extraction launch incl. harness attachment (ms)', elapsed);
   assert.deepEqual(readdirSync(root).sort(), [...files.keys()].sort());

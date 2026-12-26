@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import JSZip from 'jszip';
 import { archive, executable, sha, verifiedFiles, verifyZip } from './portable.mjs';
 
 const desktop = 'apps/studio/src-tauri';
-const gnu = process.argv.includes('--gnu');
-const target = 'x86_64-pc-windows-' + (gnu ? 'gnu' : 'msvc');
-const release = join(process.env.CARGO_TARGET_DIR || desktop + '/target', gnu ? target : '', 'release');
+const llvm = process.argv.includes('--gnullvm');
+const target = 'x86_64-pc-windows-' + (llvm ? 'gnullvm' : 'msvc');
+const release = join(process.env.CARGO_TARGET_DIR || desktop + '/target', llvm ? target : '', 'release');
 const run = (tool, args) => execFileSync(tool, args, { encoding: 'utf8' }).trim();
 const version = JSON.parse(readFileSync(desktop + '/tauri.conf.json', 'utf8')).version;
 const tree = run('cargo', ['tree', '--locked', '--manifest-path', desktop + '/Cargo.toml', '--target', target,
@@ -24,16 +24,7 @@ const files = new Map([
   ['LICENSE.txt', readFileSync('LICENSE')],
   ['DEPENDENCIES.txt', Buffer.from([...notices, 'Rust · ' + target, ...dependencies].join('\n\n'))],
 ]);
-if (gnu) {
-  const builds = join(release, 'build');
-  const possible = readdirSync(builds).filter(name => name.startsWith('webview2-com-sys-'))
-    .flatMap(dir => {
-      const file = join(builds, dir, 'out/x64/WebView2Loader.dll');
-      try { return [readFileSync(file)]; } catch (e) { if (e.code !== 'ENOENT') throw e; return []; }
-    });
-  if (!possible.length || new Set(possible.map(sha)).size !== 1) throw new Error('Ambiguous WebView2 loader');
-  files.set('WebView2Loader.dll', possible[0]);
-}
+if (llvm) files.set('WebView2Loader.dll', readFileSync(join(release, 'WebView2Loader.dll')));
 const manifest = {
   version, target, edition: 'M2 Lite · internal', source: run('git', ['rev-parse', 'HEAD']),
   dirty: !!run('git', ['status', '--porcelain']),
