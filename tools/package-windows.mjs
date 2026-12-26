@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import JSZip from 'jszip';
+import { locateEmbedded } from './embedded.mjs';
 import { archive as msvcArchive, llvmArchive, executable, sha, verifiedFiles, verifyZip } from './portable.mjs';
 
 const desktop = 'apps/studio/src-tauri';
@@ -35,6 +36,7 @@ if (llvm) files.set('WebView2Loader.dll', readFileSync(join(release, 'WebView2Lo
 const manifest = {
   version, target, edition: 'M2 Lite · internal', source: run('git', ['rev-parse', 'HEAD']),
   dirty: !!run('git', ['status', '--porcelain']),
+  embedded: locateEmbedded(release, files.get(executable)),
   node: process.version, rust: run('rustc', ['--version']),
   inputs: Object.fromEntries(['package-lock.json', desktop + '/Cargo.lock', 'apps/studio/dist/index.html', 'apps/player/dist/index.html']
     .map(name => [name, sha(readFileSync(name))])),

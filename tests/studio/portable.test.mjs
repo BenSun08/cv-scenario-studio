@@ -48,3 +48,24 @@ test('a substituted loader is rejected even when its manifest and ZIP checksums 
   const bytes = await zip.generateAsync({ type: 'nodebuffer' });
   await assert.rejects(verifyZip(bytes, sha(bytes), llvm), /unexpected WebView2 loader/);
 });
+
+test('recover the embedded editor and reject stale UI, player, policy and truncated data', async () => {
+  const { brotliCompressSync: compress } = await import('node:zlib');
+  const { verifyEmbedded } = await import('../../tools/embedded.mjs');
+  const template = Buffer.from('<p>synthetic player</p>');
+  const html = '<!doctype html><style>body{margin:0}</style><script>"' + template.toString('base64') + '"</script>';
+  const csp = Buffer.from('sha256-synthetic');
+  const native = Buffer.from(html.replace('<style>', '<style nonce="__TAURI_STYLE_NONCE__">'));
+  const editor = compress(native);
+  const policy = compress(csp);
+  const binary = Buffer.concat([Buffer.from('prefix'), editor, policy]);
+  const positions = { html: [6, editor.length], txt: [6 + editor.length, policy.length] };
+  const input = { html, template, csp };
+  assert.deepEqual(verifyEmbedded(binary, positions, input), {
+    editor: sha(native), playerTemplate: sha(template), previewPolicy: sha(csp),
+  });
+  assert.throws(() => verifyEmbedded(binary, positions, { ...input, html: html.replace('margin:0', 'margin:1px') }), /embedded editor/);
+  assert.throws(() => verifyEmbedded(binary, positions, { ...input, template: Buffer.from('other') }), /embedded player/);
+  assert.throws(() => verifyEmbedded(binary, positions, { ...input, csp: Buffer.from('other') }), /preview policy/);
+  assert.throws(() => verifyEmbedded(binary.subarray(0, -1), positions, input), /out of bounds/);
+});
