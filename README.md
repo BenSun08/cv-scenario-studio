@@ -61,7 +61,7 @@ See [M2 evidence](docs/planning/todo.md#执行记录) for current scope and limi
 
 For local development use macOS with Command Line Tools or Windows x64 with MSVC build tools, and Rust 1.101.0. The [locked Tauri 2 application](apps/studio/src-tauri) embeds the result of `npm run build:studio`. Run that first, then `npm run test:desktop` to check the workspace and compiled permissions. `npm run build:desktop` builds the UI and a release executable. The internal Windows Lite trial uses an existing WebView2 runtime.
 
-On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses a temporary loopback debugging connection to its own child process. Packages stay under ignored `deliverables/internal/`. The CI workflow does not publish them. See the [internal rehearsal instructions](tools/windows-readme.txt).
+On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The CI workflow does not publish them. See the [internal rehearsal instructions](tools/windows-readme.txt).
 
 ## Visual verification
 

@@ -450,3 +450,5 @@
 - **M2-06**　`npm run check:docs` 核对 58 个输入。基准及 20 项独立变异通过。检查问题题号、访谈分组与场景字段、原评审与新增用例的分别归属、门禁号、123 个父项和子项、前置循环、链接、锚点、命令及草图本地资源。发现命令从仓库根目录解析而文档链接按所在目录解析，已分开处理。
 
 **Windows 首次失败**　[运行 51894838823](https://github.com/BenSun08/cv-scenario-studio/actions/runs/51894838823) 在 Windows Server 2025 通过编译、Rust 三例、权限检查、ZIP 校验及运行时探测，设置测试目录通用写拒绝后启动报 `spawn EPERM`。改为逐项拒绝文件写入、改属性与删除，要求写入反例仍失败、启动探测仍成功，再做联验。仅对临时副本设权。Mac 本地交叉编译初次缺 GCC 库，改用匹配 LLVM-MinGW 的 `x86_64-pc-windows-gnullvm` 后得到 x64 PE，清单含单独的 WebView2 加载器。与 CI 的 MSVC 产物分别取证。
+
+**Windows 验证方式**　[51895986543](https://github.com/BenSun08/cv-scenario-studio/actions/runs/51895986543) 和 [51897491896](https://github.com/BenSun08/cv-scenario-studio/actions/runs/51897491896) 在可执行的只读目录内启动，后者观察到窗口响应与 WebView2 子进程，但调试端口拒绝连接。改为系统 UI Automation 操作打包程序，保留运行时、写入、数据回读和目录完整性断言。另用构建机运行时的临时副本验证指定目录加载，不随包分发。

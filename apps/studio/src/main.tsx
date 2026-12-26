@@ -13,7 +13,7 @@ function Studio() {
     {desktop && <button onClick={() => probeWorkspace().then(setResult, e => setResult(String(e)))}>
       检查工作区
     </button>}
-    <output>{result}</output>
+    <output>{result.endsWith('中文路径验证.txt') && <strong>工作区权限校验通过</strong>}{result}</output>
   </main>;
 }
 
