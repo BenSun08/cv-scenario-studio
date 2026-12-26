@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page } from '@playwright/test';
-import { ready, resources } from './profile-browser';
-import { diagnostic, sample, type Sample } from './measurement';
+import { browserSample, ready, resources } from './profile-browser';
+import { diagnostic, type Sample } from './measurement';
 import type { demo } from './profile';
 
 type Input = Awaited<ReturnType<typeof demo>>;
@@ -83,8 +83,8 @@ export async function stability(input: Input, save: (key: string, data: unknown)
       const times: { sequence: number; edit: Sample; playback: Sample }[] = [];
       const observations: { sequence: number; elapsedMs: number; studio: Usage; player: Usage }[] = [];
       const tick = async () => {
-        const edit = await sample(() => archive(editor, input, original), 25000);
-        const playback = await sample(() => play(customer), 22000);
+        const edit = await browserSample(studio, () => archive(editor, input, original), 25000);
+        const playback = await browserSample(player, () => play(customer), 22000);
         times.push({ sequence, edit, playback });
         save('cycle-' + sequence, { edit, playback, issues });
         assert.ok(edit.ok && playback.ok && !issues, 'Synthetic stability cycle failed');

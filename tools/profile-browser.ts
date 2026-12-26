@@ -16,8 +16,17 @@ const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const click = (page: Page, name: string) => button(page, name).click();
 const visible = (page: Page, text: string) => page.getByText(text, { exact: true }).first().waitFor();
-const frame = (page: Page) => page.evaluate(() => new Promise<void>(done =>
-  requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+const frame = (page: Page) => page.waitForFunction(() => new Promise<boolean>(done =>
+  requestAnimationFrame(() => requestAnimationFrame(() => done(true)))), null, { timeout: 5000 });
+
+// With a hung renderer, subsequent measurements on this browser are invalid.
+// Closing the isolated browser also rejects any outstanding Playwright calls.
+export function browserSample(browser: Browser, action: () => unknown, deadlineMs?: number) {
+  return sample(signal => {
+    signal.addEventListener('abort', () => { void browser.close().catch(() => {}); }, { once: true });
+    return action();
+  }, deadlineMs);
+}
 
 export async function ready(browser: Browser, app: string, issue: () => void) {
   const page = await browser.newPage({ offline: true, viewport: { width: 1366, height: 768 } });
@@ -54,9 +63,9 @@ async function view(page: Page, label: string, type: string) {
 
 // Start the input clock at DOM dispatch. End at the first rendering opportunity
 // after the specific visual state appears. No browser launch or locator polling.
-async function feedback(page: Page, name: string, target: string, value: string): Promise<Sample> {
+async function feedback(browser: Browser, page: Page, name: string, target: string, value: string): Promise<Sample> {
   let observed = 0;
-  const result = await sample(async () => {
+  const result = await browserSample(browser, async () => {
     const elapsed = await button(page, name).evaluate((node, args) => new Promise<number>((done, fail) => {
       const start = performance.now();
       (node as HTMLButtonElement).click();
@@ -95,24 +104,24 @@ async function studio(page: Page, input: Input, browser: Browser, obs: Observati
   for (let i = 0; i < 20; i++) {
     await click(page, '关闭工程');
     await visible(page, '工程已关闭');
-    open.push(await sample(async () => {
+    open.push(await browserSample(browser, async () => {
       await page.locator('input[type=file]').setInputFiles('tests/fixtures/m2/demo-v2-5s.cvproj');
       await page.getByRole('group', { name: '车外延时 5 秒', exact: true }).waitFor();
       assert.ok(await button(page, '减少一秒').isEnabled());
       await frame(page);
     }));
-    edit.push(await feedback(page, '减少一秒', '#delay', '4'));
+    edit.push(await feedback(browser, page, '减少一秒', '#delay', '4'));
     await page.getByRole('group', { name: '车外延时 4 秒' }).waitFor();
     await click(page, '减少一秒');
     await page.getByRole('group', { name: '车外延时 3 秒' }).waitFor();
-    change.push(await sample(() => view(page, '侧视', 'side')));
-    save.push(await sample(async () => {
+    change.push(await browserSample(browser, () => view(page, '侧视', 'side')));
+    save.push(await browserSample(browser, async () => {
       const download = page.waitForEvent('download');
       await click(page, '保存工程');
       assert.equal(hash(await readFile(await (await download).path())), input.projectHash);
     }));
     const dialog = page.getByRole('dialog', { name: '预览与导出' });
-    preview.push(await sample(async () => {
+    preview.push(await browserSample(browser, async () => {
       await click(page, '预览与导出');
       await visible(page, '预览已就绪');
       const play = dialog.frameLocator('iframe').getByRole('button', { name: '播放演示' });
@@ -122,7 +131,7 @@ async function studio(page: Page, input: Input, browser: Browser, obs: Observati
     }));
     await dialog.getByRole('textbox').fill('M2-REHEARSAL-ONLY');
     await dialog.getByRole('checkbox').check();
-    output.push(await sample(async () => {
+    output.push(await browserSample(browser, async () => {
       const download = page.waitForEvent('download');
       await click(page, '导出独立 HTML');
       const file = await (await download).path();
@@ -140,12 +149,12 @@ async function player(page: Page, browser: Browser, obs: Observations) {
   const play = obs.series('play'), language = obs.series('language'), change = obs.series('view');
   await click(page, '普通乘客下车');
   for (let i = 0; i < 20; i++) {
-    play.push(await feedback(page, '按下乘客按钮', '.lights', 'STOP 亮'));
+    play.push(await feedback(browser, page, '按下乘客按钮', '.lights', 'STOP 亮'));
     await click(page, '一键清除效果');
     await visible(page, 'STOP 灭');
-    language.push(await feedback(page, 'English', '.mode', 'Explore'));
+    language.push(await feedback(browser, page, 'English', '.mode', 'Explore'));
     await click(page, '中文');
-    change.push(await sample(() => i % 2 ? view(page, '俯视', 'top') : view(page, '侧视', 'side')));
+    change.push(await browserSample(browser, () => i % 2 ? view(page, '俯视', 'top') : view(page, '侧视', 'side')));
     obs.memory.push(await resources(browser));
   }
 }
@@ -190,8 +199,9 @@ export async function browserProfile(input: Input, save: Export) {
     for (let i = 0; i < 5; i++) {
       let process: Browser | undefined;
       try {
-        cold.push(await sample(async () => {
+        cold.push(await sample(async signal => {
           process = await chromium.launch({ channel });
+          if (signal.aborted) { await process.close(); return; }
           await ready(process, app, issue);
         }));
       } finally { await process?.close(); }
@@ -216,9 +226,12 @@ export async function browserProfile(input: Input, save: Export) {
         const motion: Awaited<ReturnType<typeof cycle>>[] = [];
         const samples = [];
         for (let i = 0; i < 20; i++) {
-          samples.push(await sample(async () => { motion.push(await cycle(page)); }, 11000));
+          const result = await browserSample(browser, async () => { motion.push(await cycle(page)); }, 11000);
+          samples.push(result);
+          if (!result.ok) break;
         }
         save('motion-' + type, { ...info, gpu, motion, issues, operations: [report('frame', samples)] });
+        if (samples.some(s => !s.ok)) break;
       }
     } catch (err) {
       save(app + '-failure', { channel, issues: issues + 1, ...obs.results(), error: err instanceof Error && err.name === 'TimeoutError' ? 'timeout' : 'operation' });

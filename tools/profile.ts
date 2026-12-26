@@ -23,8 +23,8 @@ async function pack(model: Model, resource: Buffer) {
 
 // Only called on locally generated, bounded benchmark data. Never use this
 // routine on an imported archive. This is not a supported project format.
-async function unpack(file: string, expected: string) {
-  const content = await readFile(file);
+async function unpack(file: string, expected: string, signal: AbortSignal) {
+  const content = await readFile(file, { signal });
   assert.equal(hash(content), expected);
   const zip = await JSZip.loadAsync(content, { checkCRC32: true });
   const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
@@ -51,7 +51,8 @@ export async function profile(index: number) {
   try {
     await writeFile(path, seed, { flag: 'wx' });
     for (let i = 0; i < 20; i++) {
-      open.push(await sample(() => unpack(path, digest)));
+      open.push(await sample(signal => unpack(path, digest, signal)));
+      if (!open.at(-1)?.ok) break;
       batch.push(await sample(() => {
         const observed = exercise(model);
         assert.equal(observed.decisions, p.flows * p.steps);
@@ -59,11 +60,14 @@ export async function profile(index: number) {
         if (output) assert.deepEqual(observed, output);
         output = observed;
       }));
-      save.push(await sample(async () => {
+      if (!batch.at(-1)?.ok) break;
+      save.push(await sample(async signal => {
         const data = await pack(model, resource);
-        await writeFile(path, data);
-        await unpack(path, digest);
+        signal.throwIfAborted();
+        await writeFile(path, data, { signal });
+        await unpack(path, digest, signal);
       }));
+      if (!save.at(-1)?.ok) break;
     }
   } finally {
     await unlink(path);

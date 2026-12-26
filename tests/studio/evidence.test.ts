@@ -17,6 +17,19 @@ test('median, nearest-rank P95, cold maximum, missing data and failures stay dis
   expect((await sample(() => undefined, 0)).ok).toBe(false);
 });
 
+test('a stalled operation times out independently, cancels work and preserves its failure', async () => {
+  let cancelled = false;
+  const result = await sample(signal => new Promise<never>(() => {
+    signal?.addEventListener('abort', () => { cancelled = true; }, { once: true });
+  }), 20);
+  expect(cancelled).toBe(true);
+  expect(result).toMatchObject({ ok: false, code: 'timeout' });
+  expect(result.ms).toBeGreaterThan(0);
+  expect(summarize([result])).toMatchObject({ state: 'failed', failures: 1 });
+  const next = await sample(async () => 1, 300);
+  expect(next.ok).toBe(true);
+}, 1200);
+
 test('diagnostics use a fixed vocabulary and discard paths, text, IDs and nested error content', () => {
   const privateNote = 'SYNTHETIC-NOTE-IGNORE-ME';
   const data = diagnostic({ phase: 'preview', stage: privateNote, sequence: 7, code: 'timeout',

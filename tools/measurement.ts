@@ -15,17 +15,34 @@ export function diagnostic(input: Record<string, unknown>) {
   };
 }
 
-export async function sample(action: () => unknown, deadlineMs = 60000): Promise<Sample> {
+export async function sample(action: (signal: AbortSignal) => unknown, deadlineMs = 60000): Promise<Sample> {
+  const controller = new AbortController();
   const start = performance.now();
+  const failed = (code: 'timeout' | 'assertion' | 'operation'): Sample =>
+    ({ ok: false, code, ms: performance.now() - start });
+  if (!(deadlineMs > 0 && deadlineMs <= 2147483647)) return failed('timeout');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<Sample>(resolve => {
+    timer = setTimeout(() => resolve(failed('timeout')), deadlineMs);
+  });
+  const operation = async (): Promise<Sample> => {
+    try {
+      await action(controller.signal);
+      return { ok: true, ms: performance.now() - start };
+    } catch (error) {
+      const name = error instanceof Error ? error.name : '';
+      return failed(name === 'TimeoutError' ? 'timeout' : name === 'AssertionError' ? 'assertion' : 'operation');
+    }
+  };
   try {
-    await action();
-    const ms = performance.now() - start;
-    return ms < deadlineMs ? { ms, ok: true } : { ms, ok: false, code: 'timeout' };
-  } catch (error) {
-    const name = error instanceof Error ? error.name : '';
-    const code = name === 'TimeoutError' ? 'timeout' : name === 'AssertionError' ? 'assertion' : 'operation';
-    return { ms: performance.now() - start, ok: false, code };
-  }
+    const result = await Promise.race([operation(), timeout]);
+    // A CPU-bound operation can delay the timer until after it returns.
+    if (result.ms >= deadlineMs || (!result.ok && result.code === 'timeout')) {
+      controller.abort();
+      return { ok: false, ms: result.ms, code: 'timeout' };
+    }
+    return result;
+  } finally { clearTimeout(timer); }
 }
 
 export function summarize(samples: Sample[], kind: 'cold' | 'operation' = 'operation') {
