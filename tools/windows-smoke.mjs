@@ -34,24 +34,46 @@ async function trial(dir, userDir, extra = {}) {
     cwd: dir, stdio: 'inherit',
     env: {
       ...process.env, ...extra,
+      WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(tmpdir(), 'cv-profile-')),
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port +
-        ' --remote-debugging-address=127.0.0.1 --disable-background-networking --host-resolver-rules="MAP * ~NOTFOUND"',
+        ' --remote-debugging-address=127.0.0.1 --disable-background-networking --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=tauri.localhost;ipc.localhost',
     },
   });
   const exit = once(child, 'exit');
-  let browser;
+  let browser, lastError;
   try {
     while (performance.now() - start < 30000 && child.exitCode === null) {
       try {
-        browser = await chromium.connectOverCDP('http://127.0.0.1:' + port, { timeout: 3000 });
+        // WebView2 advertises its browser socket at /json/version without the
+        // trailing slash used by some CDP clients. Connect to that socket directly.
+        const response = await fetch('http://127.0.0.1:' + port + '/json/version', { signal: AbortSignal.timeout(1500) });
+        const { webSocketDebuggerUrl } = await response.json();
+        const socket = new URL(webSocketDebuggerUrl);
+        assert.ok(['127.0.0.1', 'localhost'].includes(socket.hostname) && socket.port === String(port));
+        socket.hostname = '127.0.0.1';
+        browser = await chromium.connectOverCDP(socket.href, { timeout: 5000 });
         break;
-      } catch { await delay(200); }
+      } catch (error) {
+        lastError = error.cause?.code ?? error.message.split('\n')[0];
+        await delay(250);
+      }
     }
-    assert.ok(browser, 'No desktop WebView2 endpoint, exit=' + child.exitCode);
+    if (!browser) {
+      const details = execFileSync('powershell.exe', ['-NoProfile', '-Command',
+        'Get-Process -Id ' + child.pid + ' -ErrorAction SilentlyContinue | Select-Object MainWindowTitle,Responding; ' +
+        'Get-CimInstance Win32_Process -Filter "ParentProcessId=' + child.pid + '" | Select-Object Name,ProcessId | Format-List'],
+      { encoding: 'utf8' });
+      assert.fail('No WebView2 endpoint, exit=' + child.exitCode + ' ' + lastError + ' ' + details.trim());
+    }
     const context = browser.contexts()[0];
     const page = context.pages()[0] ?? await context.waitForEvent('page', { timeout: 15000 });
     page.on('pageerror', error => console.log('WebView error', error.message));
     page.on('console', msg => { if (msg.type() === 'error') console.log('WebView', msg.text().slice(0, 200)); });
+    await page.waitForLoadState('domcontentloaded');
+    console.log('WebView startup', await page.evaluate(() => ({
+      url: location.origin, text: document.body?.innerText.slice(0, 80),
+      ipc: !!window.__TAURI_INTERNALS__, editor: !!window.__CV_EDITOR_KEY__,
+    })));
     await page.getByText('DEMO-ARCH-001', { exact: true }).first().waitFor({ timeout: 15000 });
     const button = page.getByRole('button', { name: '检查工作区' });
     await button.waitFor({ timeout: 10000 });
