@@ -10,6 +10,12 @@ An explicit request to deliver a named milestone authorizes repeated in-scope im
 - Merge only through a PR with current passing checks, resolved review findings and all repository protections satisfied. Missing checks never count as success. Never bypass or weaken protections, tests or acceptance criteria. Follow the [CI rollout](docs/planning/plan.md#持续集成与合并).
 - Prepare internal packages autonomously. Automate tagging, release, deployment or distribution only for explicitly authorized operations, artifacts and destinations after applicable [release gates](docs/planning/plan.md#发布评审). Keep internal files out of public artifacts. Customer delivery needs its own authorization.
 
+## Branches and worktrees
+
+- Start each milestone PR from current `origin/main`. Before merging, verify the reviewed head is unchanged. GitHub may automatically delete the remote branch on merge. Keep a local copy until verification is complete.
+- At handoff, fetch and verify each PR merged into `main`. For a squash merge, compare the reviewed head's tree with its merge result when the branch was up to date. Fast-forward a clean local `main` and verify its commit matches live remote `main`. Preserve and report any divergence or local changes.
+- Remove only explicitly authorized, unchanged branches and temporary worktrees after verifying integration. Check for other open PRs, later commits, uncommitted and ignored files, including evidence and internal packages. Preserve unique work and report anything left behind.
+
 ## Read by task
 
 Choose the artifact first. See the [documentation index](docs/README.md) for scope and version boundaries. Read only the matching task and its linked contracts, then expand to dependencies or conflicting evidence as needed.
