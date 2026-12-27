@@ -1,6 +1,20 @@
 # CV Scenario Studio
 
-Check the checkout, `git status -sb` and relevant files first. Preserve unrelated work and confidential data. Use synthetic public examples. Reviews and previews are read-only unless edits are requested. Follow the current user's scope, delegation and stopping instructions. Each commit, push, merge, tag, release, deployment or discard requires explicit authorization.
+Check the checkout, `git status -sb` and relevant files first. Preserve unrelated work and confidential data. Use synthetic public examples. Reviews and previews are read-only unless edits are requested. Follow the current user's scope, delegation and stopping instructions.
+
+## Milestone authorization
+
+An explicit request to deliver a named milestone authorizes repeated in-scope implementation, tests, commits, feature-branch pushes, PRs, controlled remote builds, CI fixes, reviews and verified PR merges into `main` until handoff or revocation. Respect narrower instructions. Outside that grant, get explicit approval before committing, pushing, merging or delivering. Keep pre-existing edits out of commits unless authorized.
+
+- Continue eligible work when a dependency is blocked. Escalate material product or architecture changes, new costs and owner decisions. Get explicit permission before discarding work or taking destructive actions. Stop at the milestone boundary.
+- Merge only through a PR with current passing checks, resolved review findings and all repository protections satisfied. Missing checks never count as success. Never bypass or weaken protections, tests or acceptance criteria. Follow the [CI rollout](docs/planning/plan.md#持续集成与合并).
+- Prepare internal packages autonomously. Automate tagging, release, deployment or distribution only for explicitly authorized operations, artifacts and destinations after applicable [release gates](docs/planning/plan.md#发布评审). Keep internal files out of public artifacts. Customer delivery needs its own authorization.
+
+## Branches and worktrees
+
+- Start each milestone PR from current `origin/main`. Before merging, verify the reviewed head is unchanged. GitHub may automatically delete the remote branch on merge. Keep a local copy until verification is complete.
+- At handoff, fetch and verify each PR merged into `main`. For a squash merge, compare the reviewed head's tree with its merge result when the branch was up to date. Fast-forward a clean local `main` and verify its commit matches live remote `main`. Preserve and report any divergence or local changes.
+- Remove only explicitly authorized, unchanged branches and temporary worktrees after verifying integration. Check for other open PRs, later commits, uncommitted and ignored files, including evidence and internal packages. Preserve unique work and report anything left behind.
 
 ## Read by task
 
