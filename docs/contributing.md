@@ -9,6 +9,7 @@ When resuming a task, start with the [tracker and current status](planning/todo.
 | Task | First reference |
 | --- | --- |
 | [M2 foundation](planning/todo.md#m2) | [Workspace boundaries](architecture/README.md#代码边界与技术栈), [failure cases](qa/2026-12-24-studio-review.md#已复现的高优先级问题) and [Windows conditions](planning/plan.md#windows-条件) |
+| [M3 engineering samples](architecture/m3-exchange.md) | Run `npm run build:customer` then `npm run handoff:m3` to check project identities, source locations, field projection, known blocked variants and replays. Keep all generated files internal. |
 | [M3 simulation and player](planning/todo.md#m3) | [Customer behavior by task](product/customer-demo/PRD.md#按任务选读) and [simulation and flow semantics](architecture/runtime.md) |
 | [M4 orders and devices](planning/todo.md#m4) | [Order workflow](product/studio/PRD.md#从建单到再次交付), [workbench](product/studio/workbench.md) and [project exchange](architecture/engineering.md#s2-离线工程与交换) |
 | [M5 rules and door control](planning/todo.md#m5) | [Editing rules](product/studio/workbench.md#逻辑核对与试演) and [domain model and state ownership](architecture/model.md) |

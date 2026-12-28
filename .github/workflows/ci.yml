@@ -48,6 +48,7 @@ jobs:
       - run: npm ci --engine-strict
       - run: npm audit --audit-level=high
       - run: npm run verify:studio
+      - run: npm run handoff:m3
       - run: npm run rehearse:m2
 
   offline:
