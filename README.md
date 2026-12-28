@@ -61,6 +61,7 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run rehearse:m2` | After the Studio build, replay the full edit, export and readback, then open the exact standalone HTML in a new offline process |
 | `npm run replay:m2` | Produce deterministic R1, R2, R3 and retiming evidence. Add `-- --verify <file>` to compare a saved replay |
 | `npm run measure:m2` | After the Studio build, measure 13 synthetic profiles and the two offline browser apps locally |
+| `npm run handoff:m3` | After building the customer files, verify the ORBIT-417 projection and three M4-00 samples. Write a fresh internal copy with a bilingual start page, schemas, checklists, traces and file digests |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
 
 ### M3 offline player
@@ -81,7 +82,13 @@ Choose a scenario or a pin to locate a button. Press the close-up to make the re
 
 The [customer schema](packages/core/src/customer.ts) and [reference checks](packages/core/src/validate.ts) validate the [independent input](tools/independent-order.ts) before [assembly](packages/project/src/customer.ts). The player reads one fixed order, with no project reader or editor. Run `npm run test:studio:browser -- m3-` after the build. The [bilingual checks](tests/browser/m3-matrix.spec.ts) compare the exact standalone files with hand-authored expectations and the same inputs in the simulation.
 
-For local measurements use `npm run measure:m3 -- --browser orbit` or omit `orbit` for NOVA. The `--scale` option runs 13 profiles in fresh processes, each with its own output directory. Use `--scale medium-all` for a single profile. The `--stability` option runs NOVA for two hours after warm-up. The short `--smoke` run is incomplete by design. The tool saves exact inputs, environment, sample counts and failures under `deliverables/internal/measurements/`. Keep these local. Controlled Windows checks, a company standard account, speaker output and owner acceptance have separate evidence.
+For [local measurements and results](docs/qa/m3-measurement.md) use `npm run measure:m3 -- --browser orbit` or omit `orbit` for NOVA. The `--scale` option runs 13 profiles in fresh processes, each with its own output directory. Use `--scale medium-all` for a single profile. The `--stability` option runs NOVA for two hours after warm-up. The short `--smoke` run is incomplete by design. The tool saves exact inputs, environment, sample counts and failures under `deliverables/internal/measurements/`. Keep these local. Controlled Windows checks, a company standard account, speaker output and owner acceptance have separate evidence.
+
+### M3 engineering samples
+
+After `npm run build:customer`, run `npm run handoff:m3`. In the new directory under `deliverables/internal/handoffs/`, open `START.html` for the offline trial. Each file in `player/` works independently. Keep the engineering files internal. These synthetic examples carry no customer delivery revision.
+
+The [engineering contract and field map](docs/architecture/m3-exchange.md) explain how to trace a door, its switch, rule and expectation from the project to the player. Read `checks/M4-00.json` and `checks/ORBIT-417.objects.md`. The complete project reproduces the independent HTML byte for byte. The pending-reference and unsupported-capability samples preserve the original problem and block projection. This covers the [M4-00 entry check](docs/planning/todo.md#m4-00-工程数据契约与兼容样例). Workspace exchange and editing these samples belong to a later milestone.
 
 ### M3 simulation
 

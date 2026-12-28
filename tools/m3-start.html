@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CV Scenario Studio · M3 离线体验</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark;background:#0c1926;color:#f0f6fd;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+body{max-width:990px;padding:36px 32px 60px;margin:auto}
+header,nav a,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{font-size:16px;font-weight:650;border-bottom:1px solid #30506a;padding-bottom:22px}
+header span,small,summary,footer{color:#70dcfd}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.2;margin:32px 0 10px;letter-spacing:-.02em}
+h2{font-size:20px;margin:26px 0 8px}
+p{margin:6px 0 14px}
+p,li,footer,small{font-size:15px;color:#c0d4e7}
+nav{border-radius:12px;overflow:hidden;border:1px solid #34546c;margin-top:22px}
+nav a{padding:15px 22px;background:#122639;color:#f0f8ff;text-decoration:none}
+nav a:first-child{background:#15384d}
+nav a+a{border-top:1px solid #34546c}
+nav a:hover,nav a:focus-visible{background:#1e495f;outline:2px solid #74e1ff;outline-offset:-3px}
+nav b{flex:0 0 170px;letter-spacing:.02em}nav span{flex:1}nav small{display:block;font-size:14px}
+nav em{font-weight:600;color:#79e4ff;font-style:normal;white-space:nowrap}
+ol{padding-left:21px}li{margin:8px 0}li::marker{color:#75deff}
+details{padding:10px 0}summary{cursor:pointer}
+code{white-space:pre-wrap;overflow-wrap:anywhere;display:block;padding:14px;background:#142b3d;font-size:13px}
+footer{border-top:1px solid #34546c;padding-top:18px;margin-top:28px;font-size:13px;flex-wrap:wrap}
+@media(max-width:650px){body{padding:20px 16px}nav a{flex-wrap:wrap;padding:13px 16px}nav span{order:3;flex-basis:100%}nav b{flex-basis:auto}header{flex-wrap:wrap}}
+</style>
+<header>CV Scenario Studio <span>M3 · Offline trial</span></header>
+<main>
+<h1>打开一份合成订单</h1>
+<p>选一辆车独立体验。每份文件都可离线使用，界面支持中文和英文。<br>
+<span lang="en">Choose a bus. Each file runs on its own in Chrome or Edge, in English or Chinese.</span></p>
+<nav aria-label="试用订单 · Test orders">
+<a href="player/ORBIT-417.html"><b>ORBIT-417</b><span>机场摆渡车 · 铰接四门 · 独立验收订单<small lang="en">Airport shuttle · Four doors · Independent order</small></span><em>打开 ↗</em></a>
+<a href="player/LARK-1202.html"><b>LARK-1202</b><span>单节两门 · 自由操作<small lang="en">Rigid · Two doors · Free operation</small></span><em>打开 ↗</em></a>
+<a href="player/DEMO-ARCH-001.html"><b>DEMO-ARCH-001</b><span>单节三门 · 响应差异<small lang="en">Rigid · Three doors · Response comparison</small></span><em>打开 ↗</em></a>
+<a href="player/CIRRUS-1803.html"><b>CIRRUS-1803</b><span>铰接三门 · 前后厢<small lang="en">Articulated · Three doors · Front and rear sections</small></span><em>打开 ↗</em></a>
+<a href="player/NOVA-1842.html"><b>NOVA-1842</b><span>铰接四门 · 混合门型<small lang="en">Articulated · Four doors · Mixed door types</small></span><em>打开 ↗</em></a>
+</nav>
+<h2>独立体验目标 · Owner trial</h2>
+<ol>
+<li>分别完成一次自由操作、引导、自动演示和无 WebGL 演示。切换中英文。<br>
+<span lang="en">Complete free, guided, automatic and WebGL-disabled demonstrations. Switch languages.</span></li>
+<li>检查四种布局、车内外视角及单双扇内摆、塞拉门混装运动。记录遮挡、误触或不自然之处。<br>
+<span lang="en">Check the four layouts, interior and exterior views, swing and sliding leaves. Note any obstruction, misclick or awkward motion.</span></li>
+<li>解释一次车辆响应、一次未响应及下一步。辨认一次预期和实际的差异。<br>
+<span lang="en">Explain a response, a blocked request, what to do next and one difference between expected and actual behavior.</span></li>
+</ol>
+<details><summary>无 WebGL 试验环境 · WebGL-disabled test setup</summary>
+<p>已有无 WebGL 环境可直接打开。macOS 上也可在本目录用下面的命令启动独立 Chrome 临时配置。关闭试验窗口即可退出，不改变日常配置。<br>
+<span lang="en">Use a browser without WebGL or run this from the handoff directory on macOS. It opens an isolated Chrome profile. Check for the flat-view notice.</span></p>
+<code>open -na 'Google Chrome' --args --user-data-dir="$(mktemp -d)" --disable-webgl "file://$PWD/player/ORBIT-417.html"</code>
+</details>
+<p>请逐项记录版本、结果、是否借助外部提示和需要修正的地方。此页不会上传或保存试用记录。<br>
+<span lang="en">Record the file, result, any outside help and any issues for each task. This page does not save or transmit answers.</span></p>
+</main>
+<footer><span>仅供内部试验 · Synthetic inputs · No vehicle connected</span><span>sim3.1 · player3.1 · fleet3.1</span></footer>
+</html>
