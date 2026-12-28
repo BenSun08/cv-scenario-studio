@@ -40,3 +40,26 @@ test('M4 browser copies keep private notes, do not touch caches and cannot edit 
     .toEqual([0, 0, 0]);
   expect(errors).toEqual([]);
 });
+
+test('M4 writes a note and its field provenance in the same transaction', async ({ page }) => {
+  await page.goto(url);
+  const input = makeSample();
+  const owner = input.order.id;
+  input.sources.records.push({ id: 'source-note', owner, field: '/note', current: 'order.json#/note',
+    origin: 'reference', version: 'edition-1', locator: 'internal-spec/1', reference: input.order.note,
+    checkedValue: input.order.note, overridden: false, state: 'verified', note: 'checked' });
+  const buffer = await packageSample(input);
+  await page.locator('input[type=file][accept=".cvproj"]').setInputFiles({ name: 'Note.cvproj',
+    mimeType: 'application/octet-stream', buffer });
+  await page.getByRole('button', { name: '打开工程', exact: true }).click();
+  await page.getByLabel('工程备注').fill('Revised note');
+  await page.getByRole('button', { name: '应用备注' }).click();
+  const download = page.waitForEvent('download', { timeout: 5000 });
+  await page.getByRole('button', { name: '保存工程', exact: true }).click();
+  const result = await openEngineering(await readFile(await (await download).path()), sampleResources());
+  if (result.status === 'protected') throw Error(result.issues.join());
+  expect(result.project.sources.records.find(r => r.id === 'source-note')).toMatchObject({
+    owner, field: '/note', reference: input.order.note, checkedValue: 'Revised note', overridden: true, state: 'pending',
+  });
+  expect(result.project.sources.overrides).toContain('source-note');
+});

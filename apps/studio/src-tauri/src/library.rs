@@ -26,6 +26,8 @@ const DIRECTORIES: [&str; 4] = ["orders", "backups", "recovery", "exchange"];
 pub enum Area {
     Orders,
     Unfinished,
+    UnfinishedRecovery,
+    UnfinishedExchange,
     Backups,
     Recovery,
     Exchange,
@@ -239,8 +241,8 @@ impl Library {
         let dir = self.root.join(match area {
             Area::Orders | Area::Unfinished => "orders",
             Area::Backups => "backups",
-            Area::Recovery => "recovery",
-            Area::Exchange => "exchange",
+            Area::Recovery | Area::UnfinishedRecovery => "recovery",
+            Area::Exchange | Area::UnfinishedExchange => "exchange",
             Area::Archive => &self.settings.archive,
         });
         check_dir(&dir)?;
@@ -249,7 +251,7 @@ impl Library {
 
     fn path(&self, area: Area, name: &str) -> io::Result<PathBuf> {
         let stem = match area {
-            Area::Unfinished => name
+            Area::Unfinished | Area::UnfinishedRecovery | Area::UnfinishedExchange => name
                 .strip_prefix(TEMP)
                 .and_then(|s| s.strip_suffix(".cvproj")),
             Area::Archive => name.strip_suffix(".cvarchive.json"),
@@ -274,7 +276,10 @@ impl Library {
                 ".cvproj"
             };
             if !name.to_lowercase().ends_with(ext)
-                || (area == Area::Unfinished) != name.starts_with(TEMP)
+                || matches!(
+                    area,
+                    Area::Unfinished | Area::UnfinishedRecovery | Area::UnfinishedExchange
+                ) != name.starts_with(TEMP)
             {
                 continue;
             }

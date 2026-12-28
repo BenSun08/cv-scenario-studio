@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Icon } from '../Icons';
 import { desktop } from '../native';
-import { OrderDraft, type Destination } from './draft';
+import { editNote, OrderDraft, type Destination } from './draft';
 import { folder, writer, type Folder } from './storage';
 import { OrderLibrary } from './OrderLibrary';
 import { WorkspaceSettings } from './WorkspaceSettings';
@@ -80,7 +80,7 @@ function EditOrder({ draft, workspace, close }: {
         <button onClick={() => setNote(p.order.note)} disabled={!pending}>恢复原文</button>
         <button disabled={!note.trim() || !pending} onClick={() => {
           setNote(note.trim());
-          draft.edit({ ...p, order: { ...p.order, note: note.trim() } });
+          draft.edit(editNote(p, note));
           setMessage(''); refresh();
         }}>应用备注</button>
       </div>

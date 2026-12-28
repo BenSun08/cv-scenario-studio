@@ -4,7 +4,8 @@ import { desktop } from '../native';
 import { entries, loadEntry, loadFile, readEntry, type Entry, type Area, type Folder, type Loaded } from './storage';
 import { OrderDraft } from './draft';
 
-const labels = { orders: '人工保存', backups: '上版备份', recovery: '自动恢复', unfinished: '中断暂存', exchange: '交换副本' };
+const labels = { orders: '人工保存', backups: '上版备份', recovery: '自动恢复', unfinished: '中断暂存',
+  unfinishedRecovery: '自动恢复中断', unfinishedExchange: '交换中断', exchange: '交换副本' };
 type Row = { entry: Entry; loaded?: Loaded; error?: string };
 const heading = (file: Loaded) => file.decoded.status === 'protected' ? file.decoded.summary : file.decoded.project.manifest;
 function when(entry: Entry) { return new Date(entry.modified).toLocaleString('zh-CN', { hour12: false }); }
@@ -20,7 +21,7 @@ export function OrderLibrary({ current, edit }: { current: Folder | null; edit: 
   useEffect(() => {
     if (!current) return;
     let cancelled = false;
-    const areas: Area[] = recover ? ['recovery', 'unfinished', 'backups'] : ['orders', 'exchange'];
+    const areas: Area[] = recover ? ['recovery', 'unfinished', 'unfinishedRecovery', 'unfinishedExchange', 'backups'] : ['orders', 'exchange'];
     async function rebuild(id: string) {
       setBusy(true);
       setError('');

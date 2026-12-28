@@ -203,3 +203,24 @@ fn hard_exit_leaves_a_recoverable_file_for_a_distinct_workspace() {
     assert_eq!(receiver.read(Area::Orders, NAME).unwrap(), b"uncommitted");
     assert_eq!(lib.read(Area::Orders, NAME).unwrap(), b"saved");
 }
+
+#[test]
+fn interrupted_recovery_and_exchange_writes_can_be_found_and_read_as_copies() {
+    let (dir, mut lib) = workspace();
+    for area in [Area::Recovery, Area::Exchange] {
+        lib.stage(area, NAME, b"latest", None).unwrap();
+        lib.pending.take().unwrap().temp.keep().unwrap();
+    }
+    drop(lib);
+    let lib = Library::open(dir.path()).unwrap();
+    for kind in ["unfinishedRecovery", "unfinishedExchange"] {
+        let area = serde_json::from_str::<Area>(&format!("\"{kind}\"")).unwrap();
+        let rows = lib.list(area).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].blocked);
+        assert_eq!(lib.read(area, &rows[0].name).unwrap(), b"latest");
+        assert!(lib.read(area, NAME).is_err());
+    }
+    assert!(lib.list(Area::Recovery).unwrap().is_empty());
+    assert!(lib.list(Area::Exchange).unwrap().is_empty());
+}

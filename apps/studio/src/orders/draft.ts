@@ -1,5 +1,19 @@
 import { saveRevision, type StudioProject } from '@cv/project';
 
+// Keep the verification state of a field in step with its value. An object-only
+// source from an older file remains intact when no field review exists.
+export function editNote(p: StudioProject, value: string): StudioProject {
+  const note = value.trim();
+  if (note === p.order.note) return p;
+  const records = p.sources.records.map(r => {
+    if (r.owner !== p.order.id || r.field !== '/note') return r;
+    const reference = r.reference ?? p.order.note;
+    return { ...r, reference, checkedValue: note, overridden: note !== reference, state: 'pending' as const };
+  });
+  const overrides = records.filter(r => r.overridden).map(r => r.id);
+  return { ...p, order: { ...p.order, note }, sources: { ...p.sources, records, overrides } };
+}
+
 export type Original = { name: string; digest: string };
 export type Destination = 'orders' | 'exchange' | 'recovery';
 export type WriteOrder = (snapshot: StudioProject, original: Original | null, area: Destination) => Promise<Original>;

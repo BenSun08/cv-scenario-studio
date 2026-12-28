@@ -10,7 +10,7 @@ import { type Destination, type WriteOrder } from './draft';
 declare const __CV_STANDARD_RESOURCES__: ResourceReference[];
 export const resources = __CV_STANDARD_RESOURCES__;
 
-export type Area = Destination | 'backups' | 'unfinished' | 'archive';
+export type Area = Destination | 'backups' | 'unfinished' | 'unfinishedRecovery' | 'unfinishedExchange' | 'archive';
 export type Entry = { area: Area; name: string; modified: number; bytes: number; blocked: boolean };
 export type Folder = { root: string; id: string; settings: { archive: string; exports: string; version: number } };
 export type Loaded = { decoded: EngineeringFile; digest: string; entry: Entry };
