@@ -41,7 +41,7 @@ Open the printed loopback URL. The initial install usually requires network acce
 
 ## Studio workspaces
 
-Use the same clean install from the root. These commands cover the M2 workspaces separately from M1.
+Use the same clean install from the root. These commands cover the Studio workspaces separately from M1.
 
 | Command | Scope |
 | --- | --- |
@@ -59,6 +59,11 @@ Use the same clean install from the root. These commands cover the M2 workspaces
 | `npm run rehearse:m2` | After the Studio build, replay the full edit, export and readback, then open the exact standalone HTML in a new offline process |
 | `npm run replay:m2` | Produce deterministic R1, R2, R3 and retiming evidence. Add `-- --verify <file>` to compare a saved replay |
 | `npm run measure:m2` | After the Studio build, measure 13 synthetic profiles and the two offline browser apps locally |
+| `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
+
+### M3 simulation
+
+Run `npm run replay:m3`. In the new directory printed under `deliverables/internal/replays/`, read `causes.txt` for the ordered causes and `traces.json` for the exact inputs, expectations, active and prior attempts. Follow the event numbers backwards from a response to its initiating command. R1 and R2 deliberately retain their differences on retry. The background door closure in R3 is independent of the repeat press. [The runtime tests](tests/studio/flow.test.ts) also cover waiting, guided deviations, interruption and batch validation. Logical sound events are checked independently of the audio device.
 
 ### M2 rehearsal
 

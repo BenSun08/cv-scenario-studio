@@ -25,10 +25,11 @@ export class Clock<T> {
     this.state.pending = this.state.pending.filter(item => item.id !== id);
   }
 
-  advance(until: number, dispatch: (task: Task<T>) => void) {
+  advance(until: number, dispatch: (task: Task<T>) => void, beforeConditional = false) {
     this.checkTime(until);
     let count = 0;
     while (this.next !== undefined && this.next <= until) {
+      if (beforeConditional && this.next === until && this.state.pending[0]!.phase === 2) break;
       if (++count > 10000) throw new Error('Logical event budget exceeded');
       const next = this.state.pending.shift()!;
       this.state.now = next.at;

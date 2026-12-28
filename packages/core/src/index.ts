@@ -8,3 +8,8 @@ export * from './clock';
 export * from './facts';
 export * from './engine';
 export * from './playback';
+
+export * from './customer';
+export * from './validate';
+export * from './simulation';
+export type { VehicleEvent } from './world';
