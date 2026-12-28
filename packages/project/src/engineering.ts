@@ -8,15 +8,25 @@ export { maxEngineeringBytes } from './engineering-zip';
 export type { ResourceReference } from './exchange-contract';
 export { sampleCapabilities } from './exchange-contract';
 
-const summary = z.object({ id, orderId: id, snapshot: id, workingSave: z.int().positive(), revision: z.int().positive(),
+const summary = z.object({ id, orderId: id, snapshot: id, workingSave: z.int().nonnegative(), revision: z.int().positive(),
   format: z.int().positive(), minimumReader: z.int().positive() });
 const manifest = exchangeSchema.shape.manifest.extend({
-  format: z.literal(4), minimumReader: z.literal(4), parent: exchangeSchema.shape.manifest.shape.parent.nullable(),
+  format: z.literal(4), minimumReader: z.literal(4), workingSave: z.int().nonnegative(),
+  parent: exchangeSchema.shape.manifest.shape.parent.nullable(),
 });
 export const studioSchema = exchangeSchema.extend({
   manifest,
   studio: z.strictObject({
     history: z.array(id), savedAt: z.iso.datetime().nullable(),
+    previousFields: exchangeSchema.shape.sources.shape.records.optional(),
+    number: z.string().trim().min(1).max(100).optional(),
+    reference: exchangeSchema.shape.manifest.shape.parent.optional(),
+    mapping: z.array(z.strictObject({ from: id, to: id })).optional(),
+    installations: z.array(z.strictObject({
+      owner: id, status: z.enum(['present', 'absent', 'unknown']), quantity: z.int().positive().nullable(),
+    })).optional(),
+    initialSource: z.strictObject({ before: exchangeSchema.shape.order.shape.initial,
+      after: exchangeSchema.shape.order.shape.initial, origin: z.literal('manual') }).optional(),
   }),
 });
 export type StudioProject = z.infer<typeof studioSchema>;
@@ -63,6 +73,23 @@ export function checkEngineering(p: StudioProject) {
   const objects = new Map(items.map(item => [item.id, item]));
   const nodes = new Set(items.map(i => i.node as object));
   const { records, pending, overrides } = p.sources;
+  if (p.studio.mapping) {
+    check(p.studio.reference && p.studio.reference.project !== m.id, 'studio.mapping · parent');
+    unique(p.studio.mapping.map(m => m.from), 'studio.mapping · from');
+    unique(p.studio.mapping.map(m => m.to), 'studio.mapping · to');
+  }
+  const installed = p.studio.installations ?? [];
+  unique(installed.map(r => r.owner), 'studio.installations');
+  for (const r of installed) {
+    const device = objects.get(r.owner);
+    check(device && ['Button','Switch','Channel','Obstruction','Buzzer'].includes(device.kind), 'studio.installations · ' + r.owner);
+    if ('quantity' in device.node) check(r.quantity === device.node.quantity, 'studio.installations · quantity');
+  }
+  if (p.studio.initialSource) {
+    const after = p.studio.initialSource.after;
+    for (const field of ['on', 'open', 'obstructed', 'power'] as const)
+      check(JSON.stringify(after[field]) === JSON.stringify(p.order.initial[field]), 'studio.initialSource · ' + field);
+  }
   unique([...objects.keys(), ...records.map(r => r.id)], 'sources.id');
   const fields = unique(records.map(r => r.owner + '#' + r.field), 'sources.field');
   const changed = unique(overrides, 'sources.overrides');
@@ -70,7 +97,8 @@ export function checkEngineering(p: StudioProject) {
   const reviewed = new Map(records.map(r => [r.owner + '#' + r.field, r]));
   const gaps = new Map(pending.map(t => [t.owner + '#' + t.field, t]));
   check(gaps.size === pending.length, 'sources.pending');
-  const issues: string[] = [];
+  const issues = installed.filter(r => r.status !== 'present').map(r =>
+    r.owner + (r.status === 'unknown' ? ' · 实装待核实' : ' · 未装，请核对依赖'));
   for (const r of records) {
     const owner = objects.get(r.owner);
     check(owner && r.current === owner.path + r.field, 'sources.current · ' + r.id);

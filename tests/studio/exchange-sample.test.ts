@@ -247,7 +247,7 @@ describe('M3-25b/c · known engineering sample and customer projection', () => {
         'order.json', 'vehicle.json', 'devices.json', 'rules.json', 'scenarios.json',
         'translations.json', 'assets/references.json', 'sources.json', 'verification.json',
       ]));
-      expect(report.manifest.files.some(f => f.path === 'manifest.json')).toBe(false);
+      expect(report.manifest.files.map(f => f.path)).not.toContain('manifest.json');
       expect(report.snapshot).toEqual(data);
       await expect(verifySampleBytes(a.subarray(0, a.length - 12), data)).rejects.toThrow();
       const changed = structuredClone(data);

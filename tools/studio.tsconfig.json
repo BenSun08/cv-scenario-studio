@@ -1,5 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "exactOptionalPropertyTypes": true },
+  "exclude": [],
   "include": ["../tests/studio/**/*.ts", "../tests/browser/**/*.ts", "./*.ts", "../apps/*/vite*.ts"]
 }

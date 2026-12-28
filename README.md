@@ -71,6 +71,10 @@ Build with `npm run build:studio`. The [desktop trial](#desktop-trial) opens the
 
 Use **导入工程** with one of the [M3 engineering samples](#m3-engineering-samples). Check the previewed identity, then select **打开工程**. Edit **工程备注**, apply it and choose **保存工程**. The first save writes a format 4 copy. Reopen it from **订单库**. Subsequent saves of that working copy preserve the prior bytes. **恢复工程** shows automatic, interrupted and backup copies. Recovery always creates a separate file. See [the file contract](docs/architecture/m4-workspace.md) for limits.
 
+Use **新建订单** to choose one of four synthetic vehicles, enter an order number and set the language. Change power, switches, open doors or obstruction inputs under **订单与初态**. **试演初态** runs an independent M3 simulation. Review unapplied text before saving. **来源核实** lists the reference values, installation status and review basis. Undo restores a whole batch.
+
+For a [two-workspace trial](docs/architecture/m4-workspace.md#交换与复用), change only the initial enable input on ORBIT-417. Save and use **写出交换副本**, transfer the file to the other workspace’s `exchange/` directory and choose **重建索引**. Compare file identities, then open it. **参考新建** creates a separate project. **继续修订** keeps the project identity and advances its revision.
+
 For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
 
 ### M3 offline player

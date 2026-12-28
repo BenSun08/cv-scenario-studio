@@ -1,71 +1,165 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  archiveReceipt, compareOrders, continueRevision, listOrders, relations, summarizeOrder,
+  type OrderSummary, type SearchFilter,
+} from '@cv/project';
 import { Icon } from '../Icons';
 import { desktop } from '../native';
 import { entries, loadEntry, loadFile, readEntry, type Entry, type Area, type Folder, type Loaded } from './storage';
 import { OrderDraft } from './draft';
+import { BusProfile, Differences, NewProject, Sheet } from './OrderControls';
 
 const labels = { orders: '人工保存', backups: '上版备份', recovery: '自动恢复', unfinished: '中断暂存',
-  unfinishedRecovery: '自动恢复中断', unfinishedExchange: '交换中断', exchange: '交换副本' };
-type Row = { entry: Entry; loaded?: Loaded; error?: string };
+  unfinishedRecovery: '自动恢复中断', unfinishedExchange: '交换中断', exchange: '交换副本', archive: '合成归档' };
+const recovery: Area[] = ['recovery', 'unfinished', 'unfinishedRecovery', 'unfinishedExchange', 'backups'];
+type Row = {
+  entry: Entry; summary?: OrderSummary; error?: string; digest?: string; orderId?: string;
+  load?: () => Promise<Loaded>;
+};
+type Comparison = ReturnType<typeof compareOrders> & { other: string };
 const heading = (file: Loaded) => file.decoded.status === 'protected' ? file.decoded.summary : file.decoded.project.manifest;
 function when(entry: Entry) { return new Date(entry.modified).toLocaleString('zh-CN', { hour12: false }); }
+function indexRow(file: Loaded, read: () => Promise<Loaded>): Row {
+  const { entry, decoded, digest } = file;
+  const row: Row = { entry, orderId: heading(file).orderId, digest, load: async () => {
+    const fresh = await read();
+    if (fresh.digest !== digest) throw Error('索引之后文件已变化，请重建索引后再打开');
+    return fresh;
+  } };
+  if (decoded.status !== 'protected') row.summary = summarizeOrder(decoded.project, new Date(entry.modified).toISOString());
+  return row;
+}
 
-export function OrderLibrary({ current, edit }: { current: Folder | null; edit: (draft: OrderDraft) => void }) {
+function FilterBar({ filter, set }: { filter: SearchFilter; set: (filter: SearchFilter) => void }) {
+  const input = (key: 'number' | 'model' | 'device' | 'feature' | 'after' | 'before', label: string, type = 'search') =>
+    <label>{label}<input type={type} aria-label={'按' + label} value={filter[key] ?? ''} placeholder="不限"
+      onChange={e => set({ ...filter, [key]: e.target.value })} /></label>;
+  return <section className="panel order-filters" aria-label="检索订单">
+    {input('number','订单号')}{input('model','车型')}
+    <label>门数<select aria-label="按门数" value={filter.doors ?? 0} onChange={e => set({ ...filter, doors: Number(e.target.value) })}>
+      <option value={0}>不限</option>{[2,3,4].map(n => <option key={n} value={n}>{n} 门</option>)}
+    </select></label>
+    {input('device','设备')}{input('feature','功能')}{input('after','起始日期','date')}{input('before','截止日期','date')}
+    <button onClick={() => set({})}>清除筛选</button>
+  </section>;
+}
+
+export type Imports = Map<string, Row>;
+export function OrderLibrary({ current, edit, imports }: {
+  current: Folder | null; edit: (draft: OrderDraft) => void; imports: Imports;
+}) {
   const [recover, setRecover] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
-  const [index, setIndex] = useState(0);
+  const [selection, setSelection] = useState<Row>();
+  const [inspection, setInspection] = useState<{ row: Row; file: Loaded; compare?: Comparison }>();
+  const [filter, setFilter] = useState<SearchFilter>({});
+  const [dialog, setDialog] = useState<'blank' | 'reference' | 'compare'>();
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const picker = useRef<HTMLInputElement>(null);
+  const cache = useRef<Loaded | undefined>(undefined);
   useEffect(() => {
-    if (!current) return;
     let cancelled = false;
-    const areas: Area[] = recover ? ['recovery', 'unfinished', 'unfinishedRecovery', 'unfinishedExchange', 'backups'] : ['orders', 'exchange'];
-    async function rebuild(id: string) {
+    const areas: Area[] = recover ? recovery : ['orders', 'exchange', 'archive'];
+    async function rebuild() {
       setBusy(true);
-      setError('');
+      setError(''); setNotice(''); setSelection(undefined); setFilter({});
       setRows([]);
+      cache.current = undefined;
       const list: Row[] = [];
       try {
-        for (const area of areas) {
-          for (const entry of await entries(id, area)) {
+        if (current) for (const area of areas) {
+          let files: Entry[];
+          try { files = await entries(current.id, area); }
+          catch (e) { if (!cancelled) setError(labels[area] + ' · ' + String(e)); continue; }
+          for (const entry of files) {
             if (cancelled) return;
             try {
-              const loaded = await loadEntry(entry, await readEntry(id, entry));
-              list.push({ entry, loaded });
+              if (area === 'archive') {
+                const json = new TextDecoder('utf-8', { fatal: true }).decode(await readEntry(current.id, entry));
+                list.push({ entry, summary: archiveReceipt(json) });
+              } else {
+                const read = async () => loadEntry(entry, await readEntry(current.id, entry));
+                const file = await read();
+                if (cancelled) return;
+                if (!list.length) cache.current = file;
+                list.push(indexRow(file, read));
+              }
             } catch (e) { list.push({ entry, error: String(e).slice(0, 200) }); }
           }
         }
-        if (!cancelled) { setRows(list); setIndex(0); }
-      } catch (e) { if (!cancelled) setError(String(e)); }
-      finally { if (!cancelled) setBusy(false); }
+        if (!recover) for (const [digest, row] of imports) {
+          if (!list.some(r => r.digest === digest)) list.push(row);
+        }
+        if (!cancelled) setRows(list);
+      } finally { if (!cancelled) setBusy(false); }
     }
-    void rebuild(current.id);
+    void rebuild();
     return () => { cancelled = true; };
-  }, [current, recover, refresh]);
+  }, [current, imports, recover, refresh]);
 
   async function pick(file: File) {
-    setError('');
+    setError(''); setNotice(''); setFilter({});
     setBusy(true);
     try {
       const loaded = await loadFile(file);
-      setRows(previous => [{ entry: loaded.entry, loaded }, ...previous]);
-      setIndex(0);
+      const existing = rows.find(row => row.digest === loaded.digest);
+      if (existing) {
+        setSelection(existing);
+        setNotice('同一副本，已定位到订单库中的文件');
+        return;
+      }
+      const row = indexRow(loaded, () => loadFile(file));
+      imports.set(loaded.digest, row);
+      cache.current = loaded;
+      setRows(previous => [row, ...previous]);
+      setSelection(row);
     } catch (e) { setError('无法打开，原件已保留。' + String(e).slice(0, 200)); }
     finally { setBusy(false); }
   }
-  const row = rows[index];
-  const selected = row?.loaded;
+  const filtered = Object.values(filter).some(Boolean);
+  const visible = !filtered ? rows : rows.filter(row => row.summary && listOrders([row.summary], filter).length > 0);
+  const row = selection && visible.includes(selection) ? selection : visible[0];
+  useEffect(() => {
+    let cancelled = false;
+    setInspection(undefined);
+    if (row?.load) {
+      const inspect = async () => {
+        const selected = cache.current?.entry === row.entry ? cache.current : await row.load!();
+        if (cancelled) return;
+        cache.current = selected;
+        const doc = selected.decoded;
+        const sameProject = rows.find(x => x !== row && x.load && x.summary && x.summary.project === row.summary?.project);
+        const other = sameProject ?? rows.find(x => x !== row && x.load && x.summary &&
+          (x.summary.number === row.summary?.number || x.entry.name === row.entry.name));
+        const result: { row: Row; file: Loaded; compare?: Comparison } = { row, file: selected };
+        if (other?.load && doc.status !== 'protected') {
+          const before = await other.load();
+          if (before.decoded.status !== 'protected') result.compare = {
+            ...compareOrders(before.decoded.project, doc.project), other: before.entry.name,
+          };
+        }
+        if (!cancelled) setInspection(result);
+      };
+      void inspect().catch(e => { if (!cancelled) setError(String(e)); });
+    }
+    return () => { cancelled = true; };
+  }, [row, rows]);
+  const selected = inspection?.row === row ? inspection?.file : undefined;
+  const compare = selected && inspection?.compare;
   const doc = selected?.decoded;
   const project = doc && doc.status !== 'protected' ? doc.project : null;
-  function open() {
+  function open(revise = false) {
     if (!selected || !project || !doc || doc.status === 'protected') return;
-    const original = doc.sourceFormat === 4 && selected.entry.area === 'orders'
-      ? { name: selected.entry.name, digest: selected.digest } : null;
-    edit(new OrderDraft(project, original, recover));
+    const original = doc.sourceFormat === 4 && selected.entry.area === 'orders' && !revise ?
+      { name: selected.entry.name, digest: selected.digest } : null;
+    try {
+      edit(new OrderDraft(revise ? continueRevision(project) : project, original, recover || revise));
+    } catch (e) { setError(String(e)); }
   }
-
+  const close = () => setDialog(undefined);
   return <main className="shelf">
     <div className="section-title">
       <h1>{recover ? '恢复工程' : '订单库'}</h1>
@@ -74,49 +168,77 @@ export function OrderLibrary({ current, edit }: { current: Folder | null; edit: 
           <button onClick={() => setRecover(v => !v)} disabled={busy}>{recover ? '返回订单库' : '恢复工程'}</button>
           <button onClick={() => setRefresh(n => n + 1)} disabled={busy}><Icon name="retry" />重建索引</button>
         </>}
-        {!recover && <button className="primary" onClick={() => picker.current?.click()} disabled={busy || desktop && !current}>
-          <Icon name="open" />导入工程</button>}
+        {!recover && <>
+          <button onClick={() => picker.current?.click()} disabled={busy || desktop && !current}><Icon name="open" />导入工程</button>
+          <button className="primary" onClick={() => setDialog('blank')} disabled={desktop && !current}>
+            <Icon name="file" />新建订单</button>
+        </>}
       </div>
-      <input hidden ref={picker} type="file" accept=".cvproj" onChange={e => {
+      <input hidden disabled={busy} ref={picker} type="file" accept=".cvproj" onChange={e => {
         const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = '';
       }} />
     </div>
     {error && <div role="alert" className="error">{error}</div>}
+    {notice && <p role="status" className="order-message">{notice}</p>}
     <p className="shelf-guide">{recover ? '检查来源和保存时间。恢复只会创建新副本，不会覆盖人工保存的版本。' :
       current ? current.root : '从本机打开 .cvproj 文件。浏览器只下载副本，桌面版支持工作区和自动恢复。'}</p>
+    {!recover && <FilterBar filter={filter} set={setFilter} />}
     <div className="library-grid">
       <section className="panel">
-        <div className="list-legend">工程文件 <span>{busy ? '正在校验…' : rows.length + ' 份'}</span></div>
-        {rows.map(({ entry, loaded }, i) => <button key={i} className="order-row" onClick={() => setIndex(i)} aria-pressed={i === index}>
-          <Icon name="file" size={22} />
-          <span><strong>{loaded ? heading(loaded).orderId : entry.name}</strong>
-            <small>{labels[entry.area as keyof typeof labels]} · {when(entry)}</small></span>
-          <small>{loaded ? '修订 ' + heading(loaded).revision + ' · 保存 ' + heading(loaded).workingSave : '无法读取'}</small>
-        </button>)}
-        {!rows.length && !busy && <div className="order-empty"><Icon name={recover ? 'clock' : 'bus'} size={45} />
-          <h2>{recover ? '没有恢复副本' : '还没有订单'}</h2>
-          {!recover && <p>导入一份工程，检查版本和来源后再编辑。</p>}
+        <div className="list-legend">工程文件 <span>{busy ? '正在校验…' : visible.length + ' 份'}</span></div>
+        {visible.map((item, i) => {
+          const { entry, summary } = item;
+          return <button key={i} className="order-row" onClick={() => setSelection(item)} aria-pressed={row === item}>
+            {summary ? <BusProfile body={summary.sections} /> : <Icon name="file" size={22} />}
+            <span><strong>{summary?.number ?? item.orderId ?? entry.name}</strong>
+              {summary && <span>{summary.model}</span>}
+              <small>{labels[entry.area]} · {when(entry)}</small></span>
+            <small>{summary ? '修订 ' + summary.revision + ' · 保存 ' + summary.workingSave :
+              item.orderId ? '受保护' : '无法读取'}</small>
+          </button>;
+        })}
+        {!visible.length && !busy && <div className="order-empty">
+          <Icon name={recover ? 'clock' : 'bus'} size={45} />
+          <h2>{recover ? '没有恢复副本' : filtered ? '没有匹配的订单' : '还没有订单'}</h2>
+          {!recover && !filtered && <p>新建订单，或导入一份工程开始编辑。</p>}
         </div>}
       </section>
       <aside className="panel order-detail">
         {row ? <>
-          <small>{labels[row.entry.area as keyof typeof labels]} · {when(row.entry)}</small>
-          <h2>{selected ? heading(selected).orderId : '文件已保护'}</h2>
+          <small>{labels[row.entry.area]} · {when(row.entry)}</small>
+          <h2>{row.summary?.number ?? row.orderId ?? '文件已保护'}</h2>
           <p>{row.entry.name} · {row.entry.bytes.toLocaleString()} B</p>
           {row.error && <p role="alert" className="error">{row.error}</p>}
-          {selected && <dl>
-            <dt>工程身份</dt><dd>{heading(selected).id}</dd>
-            <dt>工作快照</dt><dd>{heading(selected).snapshot}</dd>
-            {project && <><dt>车型</dt><dd>{project.order.model.zh}</dd>
-              <dt>配置</dt><dd>{project.vehicle.doors.length} 门 · {project.devices.buttons.length} 按钮 · {project.scenarios.flows.length} 流程</dd>
-              <dt>父来源</dt><dd>{project.manifest.parent?.snapshot ?? '无'}</dd></>}
+          {(row.summary || selected) && <dl>
+            <dt>工程身份</dt><dd>{row.summary?.project ?? heading(selected!).id}</dd>
+            <dt>工作快照</dt><dd>{row.summary?.snapshot ?? heading(selected!).snapshot}</dd>
+            {row.summary && <><dt>车型</dt><dd>{row.summary.model}</dd>
+              <dt>配置</dt><dd>{row.summary.doors} 门 · {row.summary.buttons} 按钮 · {row.summary.flows} 流程</dd></>}
+            {project && <><dt>父来源</dt><dd>{project.manifest.parent?.snapshot ?? '无'}</dd></>}
           </dl>}
+          {row.entry.area === 'archive' && <p>合成归档清单 · 仅供检索</p>}
           {doc?.status === 'protected' && <strong>只读摘要 · 禁止覆盖</strong>}
-          {doc?.issues.map((issue, n) => <p className="order-issue" key={n}>{issue}</p>)}
-          {project && <button className="primary" disabled={busy} onClick={open}>
-            {recover ? '恢复为新副本' : '打开工程'}<Icon name="arrow" /></button>}
+          {compare && <div className="comparison"><strong>{relations[compare.relation]}</strong>
+            <button onClick={() => setDialog('compare')}>查看差异</button></div>}
+          {doc?.issues.slice(0, 3).map((issue, n) => <p className="order-issue" key={n}>{issue}</p>)}
+          {doc && doc.issues.length > 3 && <small>共 {doc.issues.length} 个问题，打开工程后逐项定位</small>}
+          {project && <>
+            <button className="primary" disabled={busy} onClick={() => open()}>
+              {recover ? '恢复为新副本' : '打开工程'}<Icon name="arrow" /></button>
+            {!recover && <div className="row">
+              <button className="grow" onClick={() => setDialog('reference')}>参考新建</button>
+              <button className="grow" onClick={() => open(true)}>继续修订</button>
+            </div>}
+          </>}
         </> : <><h2>工程摘要</h2><p>选中工程后查看车型、保存版本和待处理问题。</p></>}
       </aside>
     </div>
+    {dialog === 'compare' && compare && <Sheet title="比较" onClose={close}>
+      <h2>{relations[compare.relation]}</h2>
+      <p>{compare.other} → {row?.entry.name}</p>
+      <Differences entries={compare.differences} />
+    </Sheet>}
+    {(dialog === 'blank' || dialog === 'reference' && project) &&
+      <NewProject source={dialog === 'reference' ? project : null} close={close} edit={edit} />}
   </main>;
 }

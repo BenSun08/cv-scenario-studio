@@ -7,6 +7,11 @@ use serde_json::{json, Value};
 pub enum Action {
     Describe,
     Choose,
+    Guard {
+        sequence: u64,
+        dirty: bool,
+        busy: bool,
+    },
     Configure {
         exports: String,
         archive: String,
@@ -62,6 +67,20 @@ impl Action {
             return Err(io::Error::other("工作区已更换，请重新打开"));
         }
         Ok(match self {
+            Self::Guard {
+                sequence,
+                dirty,
+                busy,
+            } => {
+                if sequence > lib.guard.sequence {
+                    lib.guard = Guard {
+                        sequence,
+                        dirty,
+                        busy,
+                    };
+                }
+                Value::Null
+            }
             Self::Configure { exports, archive } => {
                 lib.configure(exports, archive)?;
                 lib.description()
@@ -100,4 +119,19 @@ fn a_request_from_another_workspace_cannot_read_or_commit() {
     assert!(action.run(&mut next, dir.path(), &lib.id).is_err());
     let bad = json!({"kind": "list", "area": "orders", "path": "../"});
     assert!(serde_json::from_value::<Action>(bad).is_err());
+}
+
+#[test]
+fn the_latest_editor_guard_survives_an_out_of_order_saved_notification() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut lib = Some(Library::open(dir.path()).unwrap());
+    let id = lib.as_ref().unwrap().id.clone();
+    for (sequence, dirty) in [(2, true), (1, false)] {
+        let action: Action = serde_json::from_value(json!({
+            "kind": "guard", "sequence": sequence, "dirty": dirty, "busy": false
+        }))
+        .unwrap();
+        action.run(&mut lib, dir.path(), &id).unwrap();
+    }
+    assert!(lib.unwrap().guard.dirty);
 }

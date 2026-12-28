@@ -136,6 +136,38 @@ if ($Mode -eq 'startup') {
     exit 0
 }
 
+if ($Mode -in @('orders-enable', 'orders-receive')) {
+    $null = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    $null = Find-Element '重建索引' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Invoke-Button '重建索引'
+    $search = Find-Element '按订单号' ([System.Windows.Automation.ValuePattern]::Pattern)
+    $search.SetValue('ORBIT-417')
+    Invoke-Button '打开工程'
+    $switch = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($Mode -eq 'orders-enable') {
+        if ($switch.Current.ToggleState -ne 'Off') { throw 'Unexpected initial switch setting' }
+        $switch.Toggle()
+        $null = Find-Element '有未保存修改'
+        Invoke-Button '保存工程'
+        $null = Find-Element '保存成功 · 已回读验证'
+        Invoke-Button '写出交换副本'
+        $null = Find-Element '已保存副本'
+        $limit = [datetime]::UtcNow.AddSeconds(20)
+        do {
+            $files = @(Get-ChildItem -LiteralPath (Join-Path $Workspace 'exchange') -Filter 'ORBIT-417-*.cvproj')
+            if ($files.Count -eq 1) { break }
+            Start-Sleep -Milliseconds 150
+        } until ([datetime]::UtcNow -gt $limit)
+        if ($files.Count -ne 1) { throw 'Exchange file missing' }
+        $null = Find-Element ('交换副本已写入 exchange/' + $files[0].Name)
+    } elseif ($switch.Current.ToggleState -ne 'On') {
+        throw 'Receiving workspace lost the switch setting'
+    }
+    Close-TrialEditor (Get-Process -Id $AppId)
+    exit 0
+}
+
 if ($Mode -eq 'orders') {
     $null = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
     Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())

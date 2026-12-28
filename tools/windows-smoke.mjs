@@ -45,7 +45,7 @@ execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools
 async function trial(dir, userDir, mode, runtime) {
   const profile = mkdtempSync(join(tmpdir(), 'cv-profile-'));
   const start = Date.now();
-  const child = spawn(join(dir, executable), ['--workspace', userDir, ...(mode === 'orders' || mode === 'rollback' ? [] : ['--m2'])], {
+  const child = spawn(join(dir, executable), ['--workspace', userDir, ...(mode.startsWith('orders') || mode === 'rollback' ? [] : ['--m2'])], {
     cwd: dir, stdio: 'inherit',
     env: {
       ...process.env,
@@ -66,7 +66,7 @@ async function trial(dir, userDir, mode, runtime) {
     assert.deepEqual(await exit, [0, null], 'Unexpected desktop exit status');
     const elapsed = Number(log.match(/Usable controls observed at epoch ms (\d+)/)?.[1]) - start;
     assert.ok(elapsed > 0, 'Missing startup timing');
-    if (mode !== 'orders') assert.equal(readFileSync(join(userDir, '中文路径验证.txt'), 'utf8'), 'DEMO-ARCH-001 · 车外延时 5 秒');
+    if (!mode.startsWith('orders')) assert.equal(readFileSync(join(userDir, '中文路径验证.txt'), 'utf8'), 'DEMO-ARCH-001 · 车外延时 5 秒');
     return elapsed;
   } finally {
     if (child.exitCode === null) child.kill();

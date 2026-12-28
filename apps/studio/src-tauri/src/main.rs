@@ -245,6 +245,27 @@ fn launch() -> tauri::Result<()> {
                 .build()?;
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<Workspace>();
+                let guard = match state.library.try_lock() {
+                    Ok(lib) => lib.as_ref().map(|active| active.guard).unwrap_or_default(),
+                    Err(_) => { api.prevent_close(); return; }
+                };
+                if guard.busy {
+                    api.prevent_close();
+                } else if guard.dirty {
+                    let answer = rfd::MessageDialog::new()
+                        .set_title("CV Scenario Studio")
+                        .set_description("还有未应用的输入或未保存的工程修改。确定放弃并退出？")
+                        .set_buttons(rfd::MessageButtons::YesNo)
+                        .show();
+                    if answer != rfd::MessageDialogResult::Yes {
+                        api.prevent_close();
+                    }
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![order_library, probe_workspace, read_project, stage_project, commit_project, write_export])
         .run(context)
 }
