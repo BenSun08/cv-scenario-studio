@@ -6,6 +6,9 @@ import { Workspace } from './workspace';
 import { Editor } from './Editor';
 import { Icon } from './Icons';
 import './studio.css';
+import { OrderApp } from './orders/OrderApp';
+
+declare global { interface Window { readonly __CV_M2__?: boolean } }
 
 declare const __CV_NOTICES__: string;
 
@@ -113,5 +116,6 @@ function Studio() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  createRoot(document.querySelector('#root')!).render(<Studio />);
+  const orders = desktop ? !window.__CV_M2__ : location.hash === '#m4' || /\/Studio-M4\.html$/i.test(location.pathname);
+  createRoot(document.querySelector('#root')!).render(orders ? <OrderApp /> : <Studio />);
 });

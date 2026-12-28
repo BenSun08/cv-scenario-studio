@@ -43,6 +43,9 @@ export async function probeWorkspace(): Promise<string> {
     const refused = await invoke(command, { key: 'invalid' }).then(() => false, () => true);
     if (!refused) throw new Error('工作区权限校验异常 ' + command);
   }
+  const denied = await invoke('order_library', { key: 'invalid', session: '', action: { kind: 'describe' } })
+    .then(() => false, () => true);
+  if (!denied) throw Error('订单库权限校验异常');
   const path = await invoke<string>('probe_workspace', { key: window.__CV_EDITOR_KEY__ });
   return (restriction === 'blocked' ? '隔离页连接已阻止' : '隔离页读取已拒绝') + ' · ' + path;
 }

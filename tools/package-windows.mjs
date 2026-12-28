@@ -34,7 +34,7 @@ const files = new Map([
 ]);
 if (llvm) files.set('WebView2Loader.dll', readFileSync(join(release, 'WebView2Loader.dll')));
 const manifest = {
-  version, target, edition: 'M2 Lite · internal', source: run('git', ['rev-parse', 'HEAD']),
+  version, target, edition: 'M4 Lite · internal', source: run('git', ['rev-parse', 'HEAD']),
   dirty: !!run('git', ['status', '--porcelain']),
   embedded: locateEmbedded(release, files.get(executable)),
   node: process.version, rust: run('rustc', ['--version']),

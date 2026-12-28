@@ -2,6 +2,7 @@ fn main() {
     let app = tauri_build::AppManifest::new().commands(&[
         "probe_workspace",
         "read_project",
+        "order_library",
         "stage_project",
         "commit_project",
         "write_export",

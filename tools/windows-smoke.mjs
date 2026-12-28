@@ -6,7 +6,8 @@ import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { verifyDelivery } from './windows-delivery.mjs';
 import { verifyEmbedded } from './embedded.mjs';
-import { archive, verifyZip, verifiedFiles, executable, sha } from './portable.mjs';
+import { trialOrders } from './windows-orders.mjs';
+import { verifyZip, verifiedFiles, executable, sha } from './portable.mjs';
 
 assert.equal(process.platform, 'win32');
 const offlineArgs = '--disable-background-networking --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=tauri.localhost;ipc.localhost';
@@ -44,7 +45,7 @@ execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools
 async function trial(dir, userDir, mode, runtime) {
   const profile = mkdtempSync(join(tmpdir(), 'cv-profile-'));
   const start = Date.now();
-  const child = spawn(join(dir, executable), ['--workspace', userDir], {
+  const child = spawn(join(dir, executable), ['--workspace', userDir, ...(mode === 'orders' || mode === 'rollback' ? [] : ['--m2'])], {
     cwd: dir, stdio: 'inherit',
     env: {
       ...process.env,
@@ -65,7 +66,7 @@ async function trial(dir, userDir, mode, runtime) {
     assert.deepEqual(await exit, [0, null], 'Unexpected desktop exit status');
     const elapsed = Number(log.match(/Usable controls observed at epoch ms (\d+)/)?.[1]) - start;
     assert.ok(elapsed > 0, 'Missing startup timing');
-    assert.equal(readFileSync(join(userDir, '中文路径验证.txt'), 'utf8'), 'DEMO-ARCH-001 · 车外延时 5 秒');
+    if (mode !== 'orders') assert.equal(readFileSync(join(userDir, '中文路径验证.txt'), 'utf8'), 'DEMO-ARCH-001 · 车外延时 5 秒');
     return elapsed;
   } finally {
     if (child.exitCode === null) child.kill();
@@ -74,7 +75,7 @@ async function trial(dir, userDir, mode, runtime) {
 }
 
 async function rollback(current, prior, file) {
-  const path = join('test-results', 'm2-previous', archive);
+  const path = join('test-results', 'm2-previous', 'deliverables/internal/CV-Scenario-Studio-M2-Windows-Lite.zip');
   const zip = readFileSync(path);
   const previous = await verifyZip(zip, readFileSync(path + '.sha256', 'utf8').split(' ')[0], 'x86_64-pc-windows-msvc');
   const manifest = JSON.parse(previous.get('manifest.json'));
@@ -106,6 +107,7 @@ try {
   assert.throws(() => writeFileSync(join(root, 'write-test'), ''), /EPERM|EACCES/);
   assert.equal(probe(process.env), 0, 'program must remain executable in a read-only directory');
   assert.equal(sha(readFileSync(program)), sha(files.get(executable)));
+  await trialOrders(root, join(base, '订单库验证'), trial);
   const elapsed = await trial(root, workspace, 'edit');
   console.log('M2 first extraction launch incl. harness attachment (ms)', elapsed);
   const before = readFileSync('tests/fixtures/m2/demo-v2-5s.cvproj');

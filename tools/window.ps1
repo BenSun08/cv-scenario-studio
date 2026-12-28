@@ -110,7 +110,7 @@ if ($Mode -eq 'startup') {
         try {
             $watch = [Diagnostics.Stopwatch]::StartNew()
             $child = Start-Process -FilePath $Program -WorkingDirectory (Split-Path $Program) -PassThru `
-                -ArgumentList ('--workspace "' + $path + '"')
+                -ArgumentList ('--workspace "' + $path + '" --m2')
             $spawnedAtMs = $watch.ElapsedMilliseconds
             $AppId = $child.Id
             $null = Find-Element '减少一秒' ([System.Windows.Automation.InvokePattern]::Pattern)
@@ -133,6 +133,25 @@ if ($Mode -eq 'startup') {
     }
     if ($samples.Count -ne 5) { throw 'Incomplete cold startup observations' }
     Write-Host 'M2 cold startup maximum ms' ($samples | Measure-Object -Maximum).Maximum
+    exit 0
+}
+
+if ($Mode -eq 'orders') {
+    $null = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    Invoke-Button '打开工程'
+    $note = Find-Element '工程备注' ([System.Windows.Automation.ValuePattern]::Pattern)
+    $note.SetValue('M4-REHEARSAL')
+    Invoke-Button '应用备注'
+    $null = Find-Element '有未保存修改'
+    Invoke-Button '保存工程'
+    $null = Find-Element '保存成功 · 已回读验证'
+    Invoke-Button '返回订单库'
+    $null = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Invoke-Button '打开工程'
+    $reopened = Find-Element '工程备注' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($reopened.Current.Value -ne 'M4-REHEARSAL') { throw 'M4 did not reopen the saved copy' }
+    Close-TrialEditor (Get-Process -Id $AppId)
     exit 0
 }
 

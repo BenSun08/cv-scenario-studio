@@ -1,6 +1,9 @@
-import { byId, type DemoFlow } from '@cv/core';
+import { type DemoFlow } from '@cv/core';
 import type { ExchangeSample } from './exchange-contract';
 
+export type EngineeringGraph = Omit<ExchangeSample, 'manifest'> & {
+  manifest: Pick<ExchangeSample['manifest'], 'id' | 'player' | 'resources' | 'engine' | 'customer'>;
+};
 type ObjectRecord = { id: string };
 export type Location = {
   id: string; kind: string; task: string; path: string; customer: string[]; excluded: string | null;
@@ -11,7 +14,7 @@ export type Mapping = Location & { source: string; references: Reference[] };
 
 // Pointers are into the named JSON members and the decoded customer object.
 // No generated index is embedded in the customer file.
-export function inventory(p: ExchangeSample) {
+export function inventory(p: EngineeringGraph) {
   const items: Located[] = [];
   const ids = new Set<string>();
   const add = (node: ObjectRecord, kind: string, task: string, path: string, customer: string[],
@@ -86,8 +89,10 @@ export function inventory(p: ExchangeSample) {
   });
   p.assets.references.forEach((o, i) =>
     add(o, 'Asset', 'M5-05', 'assets/references.json#/references/' + i, ['/resources']));
+  const named = new Map(items.map(item => [item.id, item]));
   p.translations.entries.forEach((o, i) => {
-    const owner = byId(items, o.owner, 'text owner');
+    const owner = named.get(o.owner);
+    if (!owner) throw Error('text owner · ' + o.owner);
     const paths = o.field === 'model' ? ['/model'] : owner.customer.map(path => path + '/name');
     add(o, 'Text', 'M6-07–08', 'translations.json#/entries/' + i, paths, owner.excluded ?? 'engineering text');
   });
@@ -100,9 +105,8 @@ const links = new Set(['id', 'orderId', 'project', 'door', 'section', 'leaf', 'm
   'channel', 'button', 'group', 'owner', 'rule', 'fromStep', 'scope', 'clear', 'linked', 'holds', 'related',
   'selected', 'buttons', 'obstructed', 'open', 'on']);
 
-export function references(items: Located[], entry: Located) {
+export function references(items: Located[], entry: Located, nodes = new Set(items.map(i => i.node as object))) {
   const refs: Reference[] = [];
-  const nodes = new Set(items.map(i => i.node as object));
   function walk(value: unknown, key: string, at: string) {
     if (Array.isArray(value)) {
       value.forEach((v, k) => walk(v, key, at + '/' + k));

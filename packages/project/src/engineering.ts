@@ -1,0 +1,187 @@
+import { id } from '@cv/core';
+import { z } from 'zod';
+import { exchangeSchema, sampleCapabilities, type ResourceReference } from './exchange-contract';
+import { inventory, references } from './exchange-map';
+import { readMembers, writeMembers } from './engineering-zip';
+
+export { maxEngineeringBytes } from './engineering-zip';
+export type { ResourceReference } from './exchange-contract';
+export { sampleCapabilities } from './exchange-contract';
+
+const summary = z.object({ id, orderId: id, snapshot: id, workingSave: z.int().positive(), revision: z.int().positive(),
+  format: z.int().positive(), minimumReader: z.int().positive() });
+const manifest = exchangeSchema.shape.manifest.extend({
+  format: z.literal(4), minimumReader: z.literal(4), parent: exchangeSchema.shape.manifest.shape.parent.nullable(),
+});
+export const studioSchema = exchangeSchema.extend({
+  manifest,
+  studio: z.strictObject({
+    history: z.array(id), savedAt: z.iso.datetime().nullable(),
+  }),
+});
+export type StudioProject = z.infer<typeof studioSchema>;
+export type OpenProject = {
+  status: 'ready' | 'pending'; sourceFormat: 3 | 4; project: StudioProject; issues: string[];
+};
+export type EngineeringFile = OpenProject | {
+  status: 'protected'; summary: z.infer<typeof summary>; issues: string[];
+};
+
+function check(ok: unknown, path: string): asserts ok {
+  if (!ok) throw Error('工程结构错误 · ' + path);
+}
+function unique(ids: string[], path: string) {
+  const set = new Set(ids);
+  check(set.size === ids.length, path);
+  return set;
+}
+
+function resourceGaps(p: StudioProject, available: ResourceReference[]) {
+  const required = unique(p.manifest.required, 'manifest.required');
+  for (const c of sampleCapabilities) check(required.has(c), 'manifest.required · ' + c);
+  const issues = [...required].filter(c => !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
+  const assets = p.assets.references;
+  unique(assets.map(a => a.id), 'assets/references');
+  for (const a of assets) {
+    check(a.bytes <= 16 * 1024 ** 2, 'assets · ' + a.id);
+    if (!available.some(r => r.id === a.id && r.type === a.type && r.version === a.version &&
+      r.bytes === a.bytes && r.sha256 === a.sha256))
+      issues.push('请使用含标准资源 ' + a.id + ' · ' + a.version + ' · ' + a.sha256 + ' 的兼容程序包');
+  }
+  for (const a of available) if (!assets.some(r => r.id === a.id)) issues.push('清单缺少 ' + a.id + ' · ' + a.version);
+  return issues;
+}
+
+// Invalid structure cannot be saved. Unresolved objects explicitly retained
+// in an editable draft are a separate, visible preview blocker.
+export function checkEngineering(p: StudioProject) {
+  const m = p.manifest;
+  check(m.orderId === p.order.id && m.snapshot !== m.parent?.snapshot, 'manifest.orderId / snapshot');
+  const history = unique(p.studio.history, 'studio.history');
+  check(!history.has(m.snapshot), 'studio.history · snapshot');
+  const items = inventory(p);
+  const objects = new Map(items.map(item => [item.id, item]));
+  const nodes = new Set(items.map(i => i.node as object));
+  const { records, pending, overrides } = p.sources;
+  unique([...objects.keys(), ...records.map(r => r.id)], 'sources.id');
+  const fields = unique(records.map(r => r.owner + '#' + r.field), 'sources.field');
+  const changed = unique(overrides, 'sources.overrides');
+  check(records.filter(r => r.overridden).length === changed.size, 'sources.overrides');
+  const reviewed = new Map(records.map(r => [r.owner + '#' + r.field, r]));
+  const gaps = new Map(pending.map(t => [t.owner + '#' + t.field, t]));
+  check(gaps.size === pending.length, 'sources.pending');
+  const issues: string[] = [];
+  for (const r of records) {
+    const owner = objects.get(r.owner);
+    check(owner && r.current === owner.path + r.field, 'sources.current · ' + r.id);
+    check(r.overridden === changed.has(r.id), 'sources.overrides · ' + r.id);
+    if (r.field) {
+      check(/^([/][A-Za-z0-9_-]+)+$/.test(r.field), r.current);
+      let value: unknown = owner.node;
+      for (const part of r.field.slice(1).split('/')) {
+        check(value && typeof value === 'object' && Object.hasOwn(value, part), r.current);
+        value = Reflect.get(value, part);
+      }
+      check(value === r.checkedValue, r.current);
+    }
+    if (r.state === 'pending') issues.push(r.current + ' · 待核实');
+  }
+  for (const item of items) {
+    check(fields.has(item.id + '#'), 'sources · ' + item.id);
+    for (const edge of references(items, item, nodes)) {
+      if (edge.at === 'manifest.json#/parent/project') continue; // external ancestor
+      if (objects.has(edge.target)) continue;
+      const key = item.id + '#' + edge.at.slice(item.path.length);
+      const source = reviewed.get(key);
+      check(gaps.get(key)?.target === edge.target && source?.state === 'pending' && source.checkedValue === edge.target,
+        edge.at + ' → ' + edge.target);
+      gaps.delete(key);
+      issues.push(edge.at + ' → ' + edge.target);
+    }
+  }
+  check(!gaps.size, 'sources.pending · 失效定位');
+  return issues;
+}
+
+// A field that a runtime decoder can default or trim still belongs to the
+// original engineer. Reject a lossy parse instead of editing that value.
+function lossless<T>(raw: unknown, data: T, path = ''): T {
+  if (raw === data) return data;
+  check(data !== null && typeof data === 'object' && raw !== null && typeof raw === 'object', path);
+  for (const key of Object.keys(data)) {
+    const at = path ? path + '.' + key : key;
+    check(Object.hasOwn(raw, key), at);
+    lossless(Reflect.get(raw, key), Reflect.get(data, key), at);
+  }
+  return data;
+}
+
+// Reader and storage metadata change without an engineer editing a business
+// field. Preserve the original reference and review state, including pending.
+// Verify the old values before changing any field so stale inputs stay invalid.
+type Generated = Pick<StudioProject['manifest'], 'workingSave' | 'snapshot'> |
+  { format: number; minimumReader: number };
+function generatedFields(p: StudioProject, before: Generated): StudioProject {
+  const changes = new Set(p.sources.overrides);
+  check(changes.size === p.sources.overrides.length, 'sources.overrides');
+  let changed = false;
+  const records = p.sources.records.map(row => {
+    if (row.owner !== p.manifest.id || !row.field.startsWith('/')) return row;
+    const key = row.field.slice(1);
+    if (!Object.hasOwn(before, key)) return row;
+    const old: number | string = Reflect.get(before, key);
+    const checkedValue: number | string = Reflect.get(p.manifest, key);
+    check(row.checkedValue === old && changes.has(row.id) === row.overridden, row.current);
+    if (old === checkedValue) return row;
+    changed = true;
+    const reference = row.overridden ? row.reference : old;
+    const overridden = checkedValue !== reference;
+    if (overridden) changes.add(row.id);
+    else changes.delete(row.id);
+    return { ...row, reference, checkedValue, overridden };
+  });
+  return changed ? { ...p, sources: { ...p.sources, records, overrides: [...changes] } } : p;
+}
+
+function asProject(parts: Record<string, unknown>, format: number): StudioProject {
+  if (format === 4) return lossless(parts, studioSchema.parse(parts));
+  const p = lossless(parts, exchangeSchema.parse(parts));
+  const m = p.manifest;
+  check(m.parent.project === m.id && m.parent.revision < m.revision, 'manifest.parent');
+  return generatedFields({ ...p, manifest: { ...m, format: 4, minimumReader: 4 }, studio: { history: [], savedAt: null } },
+    { format: m.format, minimumReader: m.minimumReader });
+}
+
+export async function openEngineering(bytes: Uint8Array, available: ResourceReference[]): Promise<EngineeringFile> {
+  const parts = await readMembers(bytes);
+  const head = summary.parse(parts.manifest);
+  const format = head.format;
+  if ((format !== 3 && format !== 4) || head.minimumReader > 4)
+    return { status: 'protected', summary: head, issues: ['需要兼容版本 · 格式 ' + format + ' / 读取器 ' + head.minimumReader] };
+  const p = asProject(parts, format);
+  const issues = checkEngineering(p);
+  const missing = resourceGaps(p, available);
+  if (missing.length) return { status: 'protected', summary: head, issues: missing };
+  return { status: issues.length ? 'pending' : 'ready', issues, sourceFormat: format, project: p };
+}
+
+// Only advance the saved identity. The editor may hold later changes.
+export function rebaseSaved(p: StudioProject, written: StudioProject): StudioProject {
+  const { workingSave, snapshot } = p.manifest;
+  const { history, savedAt } = written.studio;
+  const manifest = { ...p.manifest, workingSave: written.manifest.workingSave, snapshot: written.manifest.snapshot };
+  return generatedFields({ ...p, manifest, studio: { ...p.studio, history, savedAt } }, { workingSave, snapshot });
+}
+
+export function saveRevision(p: StudioProject, snapshot: string, savedAt: string): StudioProject {
+  return rebaseSaved(p, { ...p, manifest: { ...p.manifest, snapshot, workingSave: p.manifest.workingSave + 1 },
+    studio: { ...p.studio, savedAt, history: [...p.studio.history, p.manifest.snapshot] } });
+}
+
+export async function encodeEngineering(input: StudioProject, available: ResourceReference[]) {
+  const p = lossless(input, studioSchema.parse(input));
+  checkEngineering(p);
+  const issues = resourceGaps(p, available);
+  if (issues.length) throw Error(issues.join(' · '));
+  return writeMembers(p);
+}
