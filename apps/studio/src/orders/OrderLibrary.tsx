@@ -17,6 +17,7 @@ type Row = {
   load?: () => Promise<Loaded>;
 };
 type Comparison = ReturnType<typeof compareOrders> & { other: string };
+type Inspection = { row: Row; file: Loaded; compare?: Comparison; comparisonError?: string };
 const heading = (file: Loaded) => file.decoded.status === 'protected' ? file.decoded.summary : file.decoded.project.manifest;
 function when(entry: Entry) { return new Date(entry.modified).toLocaleString('zh-CN', { hour12: false }); }
 function indexRow(file: Loaded, read: () => Promise<Loaded>): Row {
@@ -51,7 +52,7 @@ export function OrderLibrary({ current, edit, imports }: {
   const [recover, setRecover] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [selection, setSelection] = useState<Row>();
-  const [inspection, setInspection] = useState<{ row: Row; file: Loaded; compare?: Comparison }>();
+  const [inspection, setInspection] = useState<Inspection>();
   const [filter, setFilter] = useState<SearchFilter>({});
   const [dialog, setDialog] = useState<'blank' | 'reference' | 'compare'>();
   const [refresh, setRefresh] = useState(0);
@@ -134,14 +135,19 @@ export function OrderLibrary({ current, edit, imports }: {
         const sameProject = rows.find(x => x !== row && x.load && x.summary && x.summary.project === row.summary?.project);
         const other = sameProject ?? rows.find(x => x !== row && x.load && x.summary &&
           (x.summary.number === row.summary?.number || x.entry.name === row.entry.name));
-        const result: { row: Row; file: Loaded; compare?: Comparison } = { row, file: selected };
-        if (other?.load && doc.status !== 'protected') {
+        const result: Inspection = { row, file: selected };
+        setInspection(result);
+        if (!other?.load || doc.status === 'protected') return;
+        try {
           const before = await other.load();
-          if (before.decoded.status !== 'protected') result.compare = {
+          if (cancelled) return;
+          if (before.decoded.status === 'protected') throw Error('对照副本只读');
+          setInspection({ ...result, compare: {
             ...compareOrders(before.decoded.project, doc.project), other: before.entry.name,
-          };
+          } });
+        } catch (e) {
+          if (!cancelled) setInspection({ ...result, comparisonError: '对照副本不可用，请重建索引。' + String(e).slice(0,200) });
         }
-        if (!cancelled) setInspection(result);
       };
       void inspect().catch(e => { if (!cancelled) setError(String(e)); });
     }
@@ -218,6 +224,7 @@ export function OrderLibrary({ current, edit, imports }: {
           </dl>}
           {row.entry.area === 'archive' && <p>合成归档清单 · 仅供检索</p>}
           {doc?.status === 'protected' && <strong>只读摘要 · 禁止覆盖</strong>}
+          {selected && inspection?.comparisonError && <p className="order-issue" role="alert">{inspection.comparisonError}</p>}
           {compare && <div className="comparison"><strong>{relations[compare.relation]}</strong>
             <button onClick={() => setDialog('compare')}>查看差异</button></div>}
           {doc?.issues.slice(0, 3).map((issue, n) => <p className="order-issue" key={n}>{issue}</p>)}

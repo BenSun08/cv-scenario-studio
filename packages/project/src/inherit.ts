@@ -2,12 +2,31 @@ import { id } from '@cv/core';
 import { checkEngineering, type StudioProject } from './engineering';
 import { inventory } from './exchange-map';
 import { businessNumber } from './orders';
-import { getField, linksOf, newKey, overrides, syncRecords, writeLink, type OriginRecord } from './order-records';
+import { getField, linksOf, newKey, overrides, refreshFields, syncRecords, writeLink, type OriginRecord } from './order-records';
 
 export type Gap = StudioProject['sources']['pending'][number];
 
 export function replacements(p: StudioProject, gap: Gap) {
-  return inventory(p).filter(item => item.kind === gap.expected && item.id !== gap.owner)
+  const objects = inventory(p);
+  const owner = objects.find(x => x.id === gap.owner);
+  if (!owner) return [];
+  const parentField = gap.field.slice(0, gap.field.lastIndexOf('/'));
+  const parent = parentField && getField(owner.node, parentField);
+  const anchor = p.vehicle.mounts.find(m => m.id === gap.owner);
+  function accepts(id: string) {
+    if (Array.isArray(parent) && parent.includes(id)) return false;
+    if (gap.expected === 'Leaf') {
+      const door = p.vehicle.doors.find(d => d.id === anchor?.door);
+      return door?.leaves.some(l => l.id === id) ?? false;
+    }
+    if (gap.expected === 'Door' && gap.field === '/door') {
+      if (owner?.kind === 'DoorPolicy') return !p.rules.policies.some(r => r.door === id);
+      if (owner?.kind === 'Obstruction') return !p.devices.sensors.some(s => s.door === id);
+      if (anchor?.leaf) return p.vehicle.doors.find(d => d.id === id)?.leaves.some(l => l.id === anchor.leaf) ?? false;
+    }
+    return !p.studio.installations?.some(r => r.owner === id && r.status !== 'present');
+  }
+  return objects.filter(item => item.kind === gap.expected && item.id !== gap.owner && accepts(item.id))
     .map(({ id, kind, node }) => ({ id, kind, name: 'name' in node ? (node.name as { zh: string }).zh : id }));
 }
 
@@ -18,6 +37,8 @@ export function reconnect(p: StudioProject, gap: Gap, target: string) {
   const edge = linksOf(q).find(e => e.owner === match.owner && e.field === match.field && e.target === match.target);
   if (!edge) throw Error('找不到待修复的引用');
   writeLink(edge.item.node, edge.field, target);
+  if (q.studio.initialSource && match.owner === q.order.id && match.field.startsWith('/initial/'))
+    q.studio.initialSource.after = structuredClone(q.order.initial);
   q.sources.pending = q.sources.pending.filter(t => t !== match);
   syncRecords(q);
   checkEngineering(q);
@@ -64,15 +85,16 @@ function retainFlows(copy: StudioProject, ids: string[]) {
     return false;
   });
   copy.sources.records = copy.sources.records.filter(r => !removed.has(r.owner));
-  copy.sources.pending = copy.sources.pending.filter(r => !removed.has(r.owner));
+  copy.sources.pending = copy.sources.pending.filter(r => !removed.has(r.owner) &&
+    !(r.owner === copy.scenarios.id && r.field.startsWith('/selected/')));
+  return refreshFields(copy, copy.scenarios);
 }
 
 // Only schema-declared links are rewritten. Vocabulary keys are scoped to
 // a project and keep their canonical values, just like the pinned assets.
 export function referenceOrder(p: StudioProject, raw: string, flows = p.scenarios.flows.map(f => f.id)) {
   const number = businessNumber(raw);
-  const copy = structuredClone(p);
-  retainFlows(copy, flows);
+  const copy = retainFlows(structuredClone(p), flows);
   const items = inventory(copy);
   const edges = linksOf(copy);
   const fixed = new Set(['Vehicle', 'Section', 'Scene', 'Asset']);

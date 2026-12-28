@@ -275,3 +275,41 @@ it('rebases reviewed counter fields on save completion and undo across an outsta
   expect(d.dirty).toBe(false);
   expect((await roundTrip(d.project)).sources).toEqual(d.baseline.sources);
 });
+
+it('retires a cleared selection review without losing the historical basis for all-flow or partial reuse', async () => {
+  const p = await orbit();
+  const field = { ...p.sources.records[0]!, id: 'selection-field', owner:p.scenarios.id, field:'/selected/0',
+    current:'scenarios.json#/selected/0', checkedValue:p.scenarios.selected[0]!, reference:'previous-flow',
+    overridden:true, note:'independent choice A' };
+  p.sources.records.push(field);
+  p.sources.overrides.push(field.id);
+  const before = await roundTrip(p);
+  for (const flows of [undefined, [p.scenarios.flows[1]!.id], []]) {
+    const copy = await roundTrip(referenceOrder(before,'FOLLOW-UP',flows));
+    expect(copy.scenarios.selected).toEqual([]);
+    expect(copy.studio.previousFields).toContainEqual(field);
+    expect(copy.sources.records.some(r=>r.field.startsWith('/selected/'))).toBe(false);
+    expect(copy.sources.overrides).not.toContain(field.id);
+    expect(copy.scenarios.flows.length).toBe(flows?.length ?? p.scenarios.flows.length);
+  }
+  expect(before).toEqual(p);
+});
+
+it('excludes foreign leaves from a mount repair even when both doors have the same number of leaves', async () => {
+  const { reconnect, replacements } = await import('@cv/project');
+  const p = await orbit();
+  const mount = p.vehicle.mounts.find(m => m.id === 'mount-centre-pad')!;
+  const current = inventory(p).find(item => item.id === mount.id)!.path;
+  mount.leaf = 'former-leaf';
+  const gap = { owner:mount.id, field:'/leaf', target:mount.leaf, expected:'Leaf', reason:'panel removed' };
+  p.sources.pending.push(gap);
+  p.sources.records.push({ ...p.sources.records[0]!, id:'panel-review', owner:mount.id, field:gap.field, current:current + gap.field,
+    checkedValue:gap.target, reference:null, overridden:false, state:'pending' });
+  const open = await roundTrip(p);
+  expect.soft(replacements(open,gap).map(c=>c.id)).toEqual(['centre-leaf-1','centre-leaf-2']);
+  expect(() => reconnect(open,gap,'tail-leaf-1')).toThrow();
+  const q = reconnect(open,gap,'centre-leaf-1');
+  expect(q.sources.pending).toHaveLength(0);
+  const checked = confirmSources(q,inspectBatch(q).map(r=>r.id),'independent installation check');
+  expect(previewOrder(await roundTrip(checked)).buttons.find(b=>b.id==='centre-pad')!.leaf).toBe(1);
+});

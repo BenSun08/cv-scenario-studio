@@ -173,3 +173,25 @@ test('M4 uncommitted reconnection survives view changes. New and edit dialogs gu
   await expect(button(page, '保存工程')).toBeEnabled();
   await expect.poll(guarded).toBe(false);
 });
+
+test('M4 inaccessible comparison copy does not block opening a readable order or creating a reference', async ({ page }) => {
+  await page.goto(url);
+  await upload(page,await packageSample(makeSample()),'old.cvproj');
+  await expect(button(page,'打开工程')).toBeEnabled();
+  // Simulate the OS losing access between indexing and rereading the peer.
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function() {
+      if (this.name === 'old.cvproj') return Promise.reject(new DOMException('peer unavailable','NotReadableError'));
+      return read.call(this);
+    };
+  });
+  await upload(page,await packageSample(makeSample('pending')),'readable.cvproj');
+  await expect(page.getByRole('alert')).toContainText('peer unavailable');
+  await expect(button(page,'打开工程')).toBeEnabled({timeout:1500});
+  await expect(button(page,'继续修订')).toBeEnabled();
+  await expect(button(page,'参考新建')).toBeEnabled();
+  await expect(button(page,'查看差异')).toHaveCount(0);
+  await button(page,'打开工程').click();
+  await expect(page.getByText(/former-enable/).first()).toBeVisible();
+});
