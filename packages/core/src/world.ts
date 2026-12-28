@@ -97,8 +97,13 @@ export class World {
     return d.from;
   }
 
+  // Reasons combine switch identities and built-in status codes in the same
+  // recorded list. A colon is outside the order ID alphabet.
+  switchReason(id: string) {
+    return ['power', 'sensor', 'permission', 'held', 'rule'].includes(id) ? 'switch:' + id : id;
+  }
   missing(items: ServiceDoor['manual']['requires']) {
-    return items.filter(x => this.state.switches.includes(x.id) !== x.on).map(x => x.id);
+    return items.filter(x => this.state.switches.includes(x.id) !== x.on).map(x => this.switchReason(x.id));
   }
   permission(g: PassengerGroup) {
     const op = g.operate;

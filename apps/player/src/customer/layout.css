@@ -1,0 +1,135 @@
+.mode[data-alert=true] { color: var(--warn) }
+.mode[data-alert=true]::before { background: var(--warn) }
+.mini-transport { display: flex; align-items: center; gap: 4px }
+/* Panels stay mounted during enlargement, including the WebGL canvas. */
+main:not([data-expanded=none]) .workspace > div { display: contents }
+main:not([data-expanded=none]) .workspace { grid-template-rows: minmax(0,1fr) }
+main:not([data-expanded=none]) section { display: none }
+main[data-expanded=vehicle] .workspace { grid-template-columns: minmax(265px,24fr) minmax(0,76fr) }
+main[data-expanded=vehicle] .doors, main[data-expanded=vehicle] .bus-stage,
+main[data-expanded=passenger] :is(.conditions,.scenarios,.passenger),
+main[data-expanded=dashboard] :is(.passenger,.dashboard),
+main[data-expanded=history] :is(.doors,.requests,.demonstrations) { display: flex; font-size: 1.13rem }
+main[data-expanded=vehicle] .doors { font-size: 1rem }
+main[data-expanded=passenger] .workspace, main[data-expanded=history] .workspace {
+  grid-template-columns: minmax(325px,32fr) minmax(0,68fr); grid-template-rows: minmax(0,36fr) minmax(0,64fr);
+}
+main[data-expanded=passenger] .passenger, main[data-expanded=history] .demonstrations { grid-area: 1 / 2 / 3 / 3 }
+main[data-expanded=history] .requests { grid-area: 1 / 1 }
+main[data-expanded=history] .doors { grid-area: 2 / 1 }
+main[data-expanded=passenger] .scenarios { grid-area: 2 / 1 }
+main[data-expanded=dashboard] .workspace { grid-template-columns: 1fr; grid-template-rows: 45fr 55fr }
+main[data-expanded=dashboard] .dashboard, main[data-expanded=passenger] .passenger { font-size: 1.5rem; padding: 22px }
+main[data-expanded=dashboard] .instrument-row { align-items: stretch; margin: 30px 0 }
+main[data-expanded=dashboard] :is(.indicator,.buzzer,.driver) span, main[data-expanded=dashboard] .driver-lamp { font-size: 1.4rem }
+main[data-expanded=dashboard] .instrument-row .symbol { font-size: 3rem }
+main[data-expanded=passenger] .housing { transform: scale(1.8) }
+main[data-expanded=passenger] .physical { min-height: max(150px,100%) }
+main[data-expanded=passenger] .key-info strong { font-size: 1.45rem }
+
+@media (min-width: 1081px) and (max-width: 1270px) {
+  .card { padding-inline: 10px }
+  .workspace { grid-template-columns: 252px minmax(0,1fr) 310px }
+  .camera-tools { gap: 0 }
+  .camera-tools button { padding-inline: 2px; min-width: 23px }
+  .view-tools .segments button { padding-inline: 5px }
+  .instrument-row { margin-inline: 0; min-height: 68px }
+  .instrument-row .instruments { flex: 3.4 }
+  .indicator, .driver span, .buzzer span { font-size: .86rem }
+  .indicator { gap: 1px }
+  .indicator .symbol { font-size: 1.25rem }
+  .instrument-row strong { font-size: .9rem }
+  .doors h2, .requests h2 { font-size: 1rem; gap: 4px }
+  .sensor-line { font-size: .88rem }
+  .door-row { padding: 2px 0 }
+  .key-info strong { font-size: 1rem }
+  .key-info p { margin-top: 2px }
+  .physical { gap: 9px }
+}
+@media (max-width: 1080px) {
+  main { height: auto; min-height: 100dvh }
+  header { position: sticky; top: 0; z-index: 5; gap: 7px; padding: 8px }
+  main[data-expanded=none] .workspace { grid-template-columns: minmax(265px, 38fr) minmax(0,62fr); grid-auto-flow: row dense }
+  .workspace > div { display: contents }
+  .title { display: none }
+  .bus-stage { grid-area: 1/1/2/3; height: clamp(270px, 43vw, 420px) }
+  .conditions { grid-area: 2 / 1; min-height: 204px }
+  .scenarios { grid-area: 2 / 2; min-height: 245px }
+  .passenger { grid-area: 3/1/4/3; min-height: 201px }
+  .dashboard { grid-area: 4/1/5/3; min-height: 148px }
+  .requests { grid-area: 5/1; min-height: 135px }
+  .doors { grid-area: 6/1; min-height: 345px }
+  .demonstrations { grid-area: 5/2/7/3; max-height: 650px }
+  main:has(.compact-response) { padding-bottom: 115px }
+  .compact-response {
+    position: fixed; inset: auto 0 0; display: flex; flex-direction: column; align-items: start;
+    text-align: left; background: #122e43; border-radius: 0; border-top-color: #58d4ff;
+    box-shadow: 0 -4px 20px #061521ab; padding: 9px 15px; gap: 2px; z-index: 5; max-height: 21dvh; overflow: auto;
+  }
+  .compact-response strong { color: var(--blue) }
+  .compact-response small { color: var(--green) }
+  .compact-response small:empty { display: none }
+  main:not([data-expanded=none]) .workspace { display: flex; flex-direction: column }
+  main:not([data-expanded=none]) .workspace section { font-size: 1rem }
+  main:not([data-expanded=none]) :is(.bus-stage,.passenger,.dashboard,.demonstrations) { order: -1; min-height: 45dvh }
+  main[data-expanded=dashboard] .dashboard { order: -2 }
+  main[data-expanded=history] .demonstrations { height: 60dvh }
+  main:not([data-expanded=none]) .compact-response { display: none }
+  main:not([data-expanded=none]) .workspace .instrument-row { margin: 8px 0 }
+  main[data-expanded=passenger] .housing { transform: scale(1.18) }
+  .scenario-grid button { min-height: 46px }
+  .condition { min-height: 38px }
+  .switch { min-height: 36px; width: 42px }
+  .sensor-line button { min-height: 36px }
+  .door-row { padding: 7px 0 }
+  .expand, .language button { min-height: 32px; min-width: 34px }
+}
+@media (max-width: 680px) {
+  main[data-expanded=none] .workspace { display: flex; flex-direction: column }
+  .mode { display: none }
+  .mode[data-alert=true] { display: flex; order: 2; margin-left: 0 }
+  .mini-transport { order: 3 }
+  .mini-transport button { min-height: 32px }
+  .brand { font-size: 1.02rem; gap: 6px }
+  .brand .symbol { font-size: 1.24rem }
+  .language { margin-left: auto }
+  .language button { padding-inline: 6px }
+  header { flex-wrap: wrap; gap: 4px }
+  .reset { padding-inline: 5px }
+  .reset .symbol { display: none }
+  .bus-stage { order: -4; padding: 8px; height: 290px }
+  .view-help { font-size: .86rem }
+  .conditions { order: -3 }
+  .scenarios { order: -2 }
+  .passenger { order: -1 }
+  .key-info > div { gap: 3px }
+  .dashboard { order: 0 }
+  .requests { order: 1 }
+  .doors { order: 2 }
+  .demonstrations { order: 3; height: 515px }
+  .instrument-row { flex-wrap: wrap; gap: 10px; margin: 0 }
+  .instrument-row .instruments { flex: 1 0 100% }
+  .instrument-row .buzzer { border-left: none }
+  .instruments > div { margin-top: 7px }
+  .gate-area span { font-size: .78rem; padding: 1px 3px; width: max-content; max-width: 66px; white-space: normal }
+  .gate-area small { font-size: .93em }
+  .stop-board { font-size: .69rem; padding-inline: 2px }
+  .fleet .device-pin { min-height: 25px; width: 25px }
+  .physical { gap: 10px; padding-block: 4px }
+  .card { padding-inline: 11px }
+  main[data-expanded=dashboard] .workspace :is(.indicator,.buzzer,.driver) span { font-size: 1.08rem }
+  main[data-expanded=dashboard] .workspace .instrument-row .symbol { font-size: 2rem }
+  main:not([data-expanded=none]) .workspace :is(.dashboard,.passenger) { padding: 12px }
+  .camera-tools { margin-left: auto }
+  .camera-tools button { min-width: 32px; min-height: 32px }
+  .camera-tools select { padding-inline: 2px }
+  .view-tools .segments button, .categories button { min-height: 32px }
+}
+@media (max-width: 380px) {
+  .brand { width: 100% }
+  .language { margin-left: 0; margin-right: auto }
+  .tabs, .start-actions { flex-wrap: wrap; gap: 5px }
+  .tabs button[aria-pressed] { font-size: 1rem }
+  .instruments > div { flex-wrap: wrap }
+  .scenarios .categories button { flex: 1; padding-inline: 2px }
+}

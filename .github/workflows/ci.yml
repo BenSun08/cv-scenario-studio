@@ -100,6 +100,14 @@ jobs:
           cache: npm
       - run: npm ci --engine-strict
       - run: npm run build:studio
+      - name: Exercise M3 offline files in Chrome on Windows
+        env:
+          CV_BROWSER: chrome
+        run: npm run test:studio:browser -- m3-
+      - name: Exercise M3 offline files in Edge on Windows
+        env:
+          CV_BROWSER: msedge
+        run: npm run test:studio:browser -- m3-
       - run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:

@@ -101,10 +101,17 @@ const scene = z.strictObject({
   id: z.enum(['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S13']),
   name: words, buttons: ids.min(1),
 });
+const body = z.strictObject({
+  jointMm: z.int().min(0).max(2200),
+  sections: z.array(z.strictObject({
+    id: z.enum(['front', 'rear']), lengthMm: z.int().min(5000).max(16000),
+    axlesMm: z.array(z.int().positive()).min(1).max(4), stationsMm: z.array(z.int().positive()).min(1).max(4),
+  })).min(1).max(2),
+});
 export const customerSchema = z.strictObject({
   format: z.literal('cv-customer/1'), engine: z.literal('sim3.1'), player: z.literal('player3.1'),
   resources: z.literal('fleet3.1'), id, model: words, language: z.enum(['en', 'zh']).default('en'),
-  layout: z.enum(['solo-2', 'solo-3', 'artic-3', 'artic-4']), doors: list(door), initial,
+  layout: z.enum(['solo-2', 'solo-3', 'artic-3', 'artic-4']), doors: list(door), initial, body: body.optional(),
   switches: list(z.strictObject({ id, name: words, kind: z.enum(['enable', 'stroller']) })),
   channels: list(z.strictObject({ id, icon: z.enum(['bell', 'chair', 'stroller', 'cane', 'driver']) })),
   buttons: list(button), groups: list(group), scenes: list(scene), rules: list(rule), flows: list(demoSchema),
@@ -128,3 +135,12 @@ export type Initial = z.infer<typeof initial>;
 export type SceneCode = z.infer<typeof scene>['id'];
 export type Intent = z.infer<typeof intents>[number];
 export type VehicleRule = z.infer<typeof rule>;
+
+// The 1,220 mm opening has a 670 mm half-frame. A single sliding
+// panel travels its full width toward the rear unless the section ends.
+export function doorClearance(kind: ServiceDoor['kind'], toRearMm: number) {
+  const side = toRearMm < 1860 ? -1 : 1;
+  const extent = (direction: number) => kind === 'slide-2' ? 1220 :
+    kind === 'slide-1' && direction === side ? 1830 : 670;
+  return { front: extent(-1), rear: extent(1), side };
+}

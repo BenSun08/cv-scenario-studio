@@ -1,0 +1,66 @@
+.bus-stage {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 11px 13px 8px; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 54% 40%, #294962 0%, #172e42 51%, #0b1a29 100%);
+}
+.bus-stage::before {
+  content: ""; position: absolute; inset: 38% -25% -12%; z-index: -1;
+  background: linear-gradient(to bottom,#41739973 1px, transparent 1px) 0 0 / 31px 31px,
+    linear-gradient(to right,#41739973 1px,transparent 1px) 0 0 / 31px 31px;
+  mask-image: linear-gradient(to bottom, transparent, #000 72%);
+  transform: perspective(310px) rotateX(55deg) rotateZ(-15deg) scale(1.44);
+}
+.view-tools, .view-help, .camera-tools { display: flex; align-items: center; gap: 3px; flex-wrap: wrap }
+.view-tools, .view-help { justify-content: space-between; position: relative; z-index: 2 }
+.view-tools .segments button { min-height: 26px; padding-inline: 8px }
+.camera-tools { background: #0c1e2edd; border: 1px solid var(--edge); border-radius: 7px; padding: 1px }
+.camera-tools button, .camera-tools select {
+  min-height: 28px; min-width: 28px; font-size: .96rem; color: #c0d6e9; padding: 3px 5px;
+  background: transparent; border-color: transparent;
+}
+.camera-tools button[aria-pressed=true] { color: var(--blue); background: #16405c; border-color: #2b85b2 }
+.camera-tools option { background: #112335 }
+.camera-tools button[aria-label] { font-size: 1.18rem; line-height: 1 }
+.camera-tools button.expand { font-size: 1rem }
+.view-help { color: #b8ccdf; font-size: .96rem }
+.view-help span:nth-child(2) { color: var(--blue) }
+.vehicle-area { flex: 1; min-height: 0; display: grid; place-items: center; grid-template-columns: 100%; grid-template-rows: 100% }
+.fleet { position: relative; touch-action: none; user-select: none; cursor: grab; min-width: 0; min-height: 0 }
+.fleet:active { cursor: grabbing }
+.fleet canvas, .fleet > svg {
+  display: block; width: 100%; height: 100%;
+  filter: drop-shadow(0 11px 5px #020911cf);
+}
+.fleet > button, .stop-board {
+  position: absolute; transform: translate(-50%,-50%); min-height: 0; padding: 0;
+}
+.gate-area { background: transparent; border: 1px solid transparent; display: block; touch-action: none }
+.gate-area[aria-disabled=true] { cursor: default }
+.gate-area:hover { background: #43d4ff1f; border-color: var(--blue) }
+.gate-area span {
+  position: absolute; bottom: calc(100% + 18px); left: 50%; transform: translateX(-50%);
+  border: 1px solid #5084a5; border-radius: 4px; background: #0d273aec;
+  font-size: .90rem; color: #deefff; padding: 2px 5px; white-space: nowrap;
+}
+.gate-area span::after {
+  content: ''; background: #69a1be; position: absolute; height: 19px; width: 1px;
+  left: 50%; top: 100%; pointer-events: none;
+}
+.gate-area small { display: block; font-size: .95em; color: var(--blue) }
+.gate-area[data-blocked=true] span { border-color: #edaf57 }
+.gate-area[data-blocked=true] small { color: var(--warn) }
+[data-view=top] .gate-area span { bottom: calc(100% + 38px) }
+[data-view=top] .gate-area span::after { height: 39px }
+.stop-board { font-size: .8rem; padding: 2px 4px; border-width: 1px; pointer-events: none }
+button.device-pin {
+  min-height: 32px; width: 32px; background: #153d57; color: white; border-radius: 50%;
+  border: 2px solid white; box-shadow: 0 0 0 4px #5bd8ff66, 0 4px 9px #001221;
+}
+button.device-pin[aria-pressed=true] { color: #12324a; background: #92e5ff; border-color: #c5f4ff }
+.device-pin svg { width: 20px; stroke: currentColor; fill: none; stroke-width: 1.7 }
+.device-pin::after {
+  content: ""; position: absolute; right: -1px; top: -1px; width: 7px; height: 7px;
+  border-radius: 50%; background: #304759; box-shadow: 0 0 1px 1px #101e2877;
+}
+.device-pin[data-light=red]::after { background: #ff525a }
+.device-pin[data-light=green]::after { background: #1ada89 }
