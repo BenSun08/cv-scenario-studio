@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Order } from '@cv/core';
 import { leaves, shape, type VehicleShape } from './vehicle';
+import type { Bus } from './body';
 import type { Camera } from './camera';
 
 type Section = VehicleShape['sections'][number];
@@ -56,9 +57,12 @@ function Top({ section: s }: { section: Section }) {
   </g>;
 }
 
-export function Flat({ order, box, positions }: { order: Order; box: Camera; positions: number[] }) {
+export function Flat({ order, box, positions, body }: {
+  order: { layout: Order['layout']; doors: { kind: Order['doors'][number]['kind'] }[] };
+  box: Camera; positions: number[]; body?: Bus;
+}) {
   const uid = useId();
-  const bus = shape(order.layout);
+  const bus = body ?? shape(order.layout);
   return <svg aria-hidden="true" viewBox={'0 0 ' + box.width + ' ' + box.height} className="cv-plane">
     <defs>
       <linearGradient id={uid + 'glass'} x2="0" y2="1">
@@ -70,13 +74,14 @@ export function Flat({ order, box, positions }: { order: Order; box: Camera; pos
     </defs>
     <g transform={'translate(' + (box.width / 2 - box.x) + ' ' + (box.height / 2 + (box.top ? 0 : 1.72)) + ')'}>
       {bus.sections.map(s => box.top ? <Top key={s.start} section={s} /> : <Side section={s} key={s.start} uid={uid} />)}
-      {bus.sections.length > 1 && <rect x="9.5" width="1.1" y={box.top ? -1.23 : -2.94} height={box.top ? 2.46 : 2.61}
+      {bus.sections.length > 1 && <rect x={bus.sections[0].end} width={bus.sections[1]!.start - bus.sections[0].end} y={box.top ? -1.23 : -2.94} height={box.top ? 2.46 : 2.61}
         fill="#485867" stroke="#a0b3c3" strokeWidth=".09" strokeDasharray=".07 .04" />}
       {bus.openings.map(({ x }, i) => <g key={i} transform={'translate(' + x + ' 0)'}>
         <rect x="-.67" y={box.top ? .48 : -2.79} width="1.34" height={box.top ? .83 : 2.49} fill={box.top ? '#8aa3b8' : '#0a1d30'} />
         <rect x="-.64" y={box.top ? 1.07 : -.48} width="1.28" height=".07" fill="#f5ae30" />
         {!box.top && <path d="M -.5 -.53 V -2.56 H .5 V -.53 M -.51 -.7 H .51" fill="none" stroke="#f6b952" strokeWidth=".036" />}
-        {leaves(order.doors[i]!.kind, positions[i]!).map(({ x: dx, z, width, angle }, j) => {
+        {leaves(order.doors[i]!.kind, positions[i]!,
+          body && order.doors[i]!.kind === 'slide-1' ? body.openings[i]!.side : 1).map(({ x: dx, z, width, angle }, j) => {
           if (box.top) return <g key={j} transform={'translate(' + dx + ' ' + z + ') rotate(' + (-angle * 180 / Math.PI) + ')'}>
             <rect x={-width / 2} y="-.074" width={width} height=".148" fill="#123552" rx=".024" />
             <rect x={-width / 2 + .04} y="-.031" width={width - .08} height=".062" fill="#68d4fe" />

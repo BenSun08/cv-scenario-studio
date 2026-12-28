@@ -8,6 +8,7 @@ Explore how bus doors, indicators and the buzzer respond to passenger requests. 
 | **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
 | **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
 | **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/architecture/README.md#按业务模块查找设计与验收) |
+| **M3 · Bilingual offline player / 双语离线播放器** | [Build five synthetic orders and try the controls](#m3-offline-player) · [回放与独立判据](#m3-simulation) |
 | **Studio · M2–M8 · 正式执行基线已确认** | [实施计划与验收标准](docs/planning/plan.md) · [开发任务、进度与证据](docs/planning/todo.md#当前状态) |
 
 Studio targets v1.0.0. See the [task tracker](docs/planning/todo.md#当前状态) for development status. To try A1, the export experiment or the sketches, download the files and open the HTML locally. Keep the entire `sketches/` folder together.
@@ -52,7 +53,8 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run test:studio` | Vitest in Node, without a WebView |
 | `npm run test:portable` | Reject an unexpected Windows variant, dependencies or digest |
 | `npm run build:packages` | Compile core, scenario, visuals and project independently |
-| `npm run build:player` | Build the offline player at `apps/player/dist/index.html` |
+| `npm run build:customer` | Build the M3 template and five self-contained orders at `apps/player/dist/customer/` |
+| `npm run build:player` | Build the M2 player at `apps/player/dist/index.html` and the separate M3 files |
 | `npm run build:studio` | Build the player then Studio at `apps/studio/dist/index.html` |
 | `npm run test:studio:browser` | Open the built files offline in Chrome |
 | `npm run verify:studio` | Run the Studio checks and builds in sequence |
@@ -60,6 +62,26 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run replay:m2` | Produce deterministic R1, R2, R3 and retiming evidence. Add `-- --verify <file>` to compare a saved replay |
 | `npm run measure:m2` | After the Studio build, measure 13 synthetic profiles and the two offline browser apps locally |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
+
+### M3 offline player
+
+Run `npm run build:customer` and open one HTML file in `apps/player/dist/customer/` in Chrome or Edge. Each order works alone, including its English and Chinese labels, graphics, buzzer and licenses. The template contains an empty data slot for the build tool. The M2 rehearsal below still uses its own editor and export path.
+
+| File | Fixed order | What to try |
+| --- | --- | --- |
+| `orbit.html` | ORBIT-417, articulated, four doors | Independent airport shuttle with different IDs, mounting points, timings and four demonstrations |
+| `index.html` | NOVA-1842, articulated, four doors | Mixed swing and sliding doors, shared STOP light and obstruction recovery |
+| `solo-2.html` | LARK-1202, rigid, two doors | Chinese start, free operation only |
+| `solo-3.html` | DEMO-ARCH-001, rigid, three doors | Play **Enable passenger door buttons** and compare the 3 s actual delay with the 5 s expectation. Retry, then keep the difference and continue |
+| `artic-3.html` | CIRRUS-1803, articulated, three doors | Compare the rear section, door-mounted buttons and fixed controls |
+
+Choose a scenario or a pin to locate a button. Press the close-up to make the request. In **Door requests**, compare the outside buttons at Doors 2 and 3 before enabling them. Follow the response beside the button and in **Activity log**. Try the same actions in Side and Top. Both views remain available without WebGL. To try a preset, preview its steps, then select **Start guided demo** or **Play demo**. Starting resets the vehicle and log. Use **中文 / EN** at any time. **Esc** restores the normal layout.
+
+选场景或点标记只定位，按实体特写才发请求。可比较两扇门在未使能时的不同响应，再切换侧视和俯视。引导中自己执行操作，自动演示可暂停、接管、重试或保留差异。切换语言保留车辆状态和当时的记录。样例仅供内部试验，没有生成正式交付修订。
+
+The [customer schema](packages/core/src/customer.ts) and [reference checks](packages/core/src/validate.ts) validate the [independent input](tools/independent-order.ts) before [assembly](packages/project/src/customer.ts). The player reads one fixed order, with no project reader or editor. Run `npm run test:studio:browser -- m3-` after the build. The [bilingual checks](tests/browser/m3-matrix.spec.ts) compare the exact standalone files with hand-authored expectations and the same inputs in the simulation.
+
+For local measurements use `npm run measure:m3 -- --browser orbit` or omit `orbit` for NOVA. The `--scale` option runs 13 profiles in fresh processes, each with its own output directory. Use `--scale medium-all` for a single profile. The `--stability` option runs NOVA for two hours after warm-up. The short `--smoke` run is incomplete by design. The tool saves exact inputs, environment, sample counts and failures under `deliverables/internal/measurements/`. Keep these local. Controlled Windows checks, a company standard account, speaker output and owner acceptance have separate evidence.
 
 ### M3 simulation
 

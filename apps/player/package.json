@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "build:customer": "vite build --config vite.customer.config.ts"
   },
   "dependencies": {
     "@cv/core": "0.0.0",

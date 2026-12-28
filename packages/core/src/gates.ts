@@ -3,7 +3,7 @@ import type { Cause, Gate, World } from './world';
 
 export function holds(w: World, d: Gate) {
   const p = w.config(d.id);
-  const reasons = p.holds.filter(id => w.state.switches.includes(id));
+  const reasons = p.holds.filter(id => w.state.switches.includes(id)).map(id => w.switchReason(id));
   if (d.sensor && (p.sensor?.before || d.protected)) reasons.push('sensor');
   if (d.source && p[d.source].close) reasons.push(...w.missing(p[d.source].close!.requires));
   return [...new Set(reasons)];

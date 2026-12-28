@@ -1,4 +1,4 @@
-import { customerSchema, type Customer, type SceneCode, type Operation, type Condition, type EventMatch,
+import { customerSchema, doorClearance, type Customer, type SceneCode, type Operation, type Condition, type EventMatch,
   type CustomerButton, type DemoFlow, type Initial } from './customer';
 import { byId } from './order';
 
@@ -125,6 +125,32 @@ export function checkFlow(o: Customer, f: DemoFlow) {
   }
 }
 
+function validateBody(o: Customer) {
+  if (!o.body) return;
+  const { sections, jointMm } = o.body;
+  const articulated = o.layout.startsWith('artic');
+  if (sections.length !== (articulated ? 2 : 1)) fail('body.sections', o.layout);
+  if (articulated ? jointMm < 400 : jointMm !== 0) fail('body.jointMm', o.layout);
+  sections.forEach(({ id, lengthMm, stationsMm, axlesMm }, n) => {
+    const path = 'body.sections.' + n;
+    const doors = o.doors.filter(d => d.section === id);
+    if (id !== (n ? 'rear' : 'front') || stationsMm.length !== doors.length) fail(path, 'door count');
+    let occupied = 0;
+    for (const [i, x] of stationsMm.entries()) {
+      if (x < 720 || lengthMm - x < 720 || i > 0 && x - stationsMm[i - 1]! < 1500)
+        fail(path + '.stationsMm.' + i, 'overlap or boundary');
+      const span = doorClearance(doors[i]!.kind, lengthMm - x);
+      if (x - span.front < occupied || x + span.rear > lengthMm)
+        fail(path + '.stationsMm.' + i, 'no sliding clearance');
+      occupied = x + span.rear;
+    }
+    for (const [i, x] of axlesMm.entries()) {
+      if (x < 560 || lengthMm - x < 560 || i > 0 && x - axlesMm[i - 1]! < 1140 ||
+        stationsMm.some(at => Math.abs(at - x) < 1240)) fail(path + '.axlesMm.' + i, 'overlap or boundary');
+    }
+  });
+}
+
 function validateDevices(o: Customer) {
   const requirements = (items: { id: string }[], path: string) => {
     unique(items.map(x => x.id), path);
@@ -238,6 +264,7 @@ export function parseCustomer(input: unknown): Customer {
     }
   }
   validateDevices(o);
+  validateBody(o);
   validateInitial(o, o.initial, 'initial');
   validateLogic(o);
   for (const f of o.flows) checkFlow(o, f);

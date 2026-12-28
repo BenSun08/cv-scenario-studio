@@ -27,9 +27,9 @@ export type Leaf = { x: number; z: number; width: number; angle: number };
 export type Point = { x: number; y: number; z: number };
 export type View = '3d' | 'side' | 'top' | 'detail';
 
-export function leaves(kind: Door['kind'], amount: number): Leaf[] {
+export function leaves(kind: Door['kind'], amount: number, singleSide = 1): Leaf[] {
   const t = Math.max(0, Math.min(1, amount));
-  const signs = kind.endsWith('2') ? [-1, 1] : [1];
+  const signs = kind.endsWith('2') ? [-1, 1] : [singleSide];
   const width = 1.22 / signs.length;
   return signs.map(side => {
     const hinge = .61 * side;

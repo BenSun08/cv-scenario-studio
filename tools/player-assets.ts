@@ -43,13 +43,17 @@ export function hashes(html: string) {
   };
 }
 
-export function buildTemplate() {
-  const html = readFileSync('dist/index.html', 'utf8').replace(/\r\n/g, '\n');
-  if (html.split(marker).length !== 2) throw new Error('Player order slot missing');
+export function secureTemplate(input: string) {
+  const html = input.replace(/\r\n/g, '\n');
   const { script, style } = hashes(html);
   const policy = "default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; " +
     "img-src data:; media-src data:; script-src '" + script + "'; style-src '" + style + "'";
-  const template = html.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+  return html.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
+}
+
+export function buildTemplate() {
+  const template = secureTemplate(readFileSync('dist/index.html', 'utf8'));
+  if (template.split(marker).length !== 2) throw new Error('Player order slot missing');
   writeFileSync('dist/template.html', template);
   const standalone = encodeURIComponent(JSON.stringify(JSON.parse(text('tests/fixtures/m2/customer.json'))));
   writeFileSync('dist/index.html', template.replace(marker, 'name="cv-order" content="' + standalone + '"'));

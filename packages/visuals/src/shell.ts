@@ -141,3 +141,57 @@ export function panel(width: number, material: MeshLambertMaterial) {
   p.box(.14, 1.42, .072, .024, .3, .026, silver);
   return p.group(material);
 }
+
+// Cut the near wall and roof away for a direct view of the aisle, handrails
+// and boarding zones. The moving panels remain in their exterior coordinates.
+export function cabin(bus: VehicleShape, material: MeshLambertMaterial) {
+  const p = new Paint();
+  for (const s of bus.sections) {
+    const span = s.end - s.start, center = s.start + span / 2;
+    p.box(center, .36, 0, span, .23, 2.55, '#9eafba');
+    p.box(center, .49, 0, span, .03, .76, '#607888');
+    p.box(center, .93, -1.22, span, 1.12, .1, silver);
+    p.box(center, 2.12, -1.22, span, 1.32, .1, ink);
+    p.box(center, 2.8, -1.22, span, .12, .14, white);
+    p.box(center, .31, 1.26, span, .22, .1, blue);
+    for (let x = s.start + .68; x < s.end - .53; x += 1.32)
+      p.box(x, 2.13, -1.15, 1.22, 1.18, .08, '#43647f');
+    for (const side of [-1, 1]) {
+      p.box(center, 2.52, side * .58, span - .44, .045, .045, amber);
+      for (let x = s.start + .72; x < s.end - .35; x += .77) {
+        if (side > 0 && s.doors.some(d => Math.abs(x - d.x) < 1.02)) continue;
+        p.box(x, .65, side * .88, .14, .39, .32, trim);
+        p.box(x, .91, side * .88, .5, .13, .56, '#3672ac');
+        p.box(x + .23, 1.27, side * .88, .11, .76, .56, '#185888', -.09);
+        p.box(x + .23, 1.65, side * .88, .12, .13, .54, '#61bae3');
+        p.box(x + .24, 1.79, side * .88, .045, .05, .3, amber);
+      }
+    }
+    for (const { x } of s.doors) {
+      p.box(x, .49, 1.23, 1.26, .04, .22, amber);
+      for (const side of [-1, 1]) {
+        p.box(x + side * .7, 1.54, .65, .052, 2.19, .052, amber);
+        p.box(x + side * .7, 1.31, .86, .05, .05, .5, amber);
+        p.box(x + side * .65, 1.55, 1.25, .08, 2.33, .12, trim);
+      }
+    }
+    for (const wx of s.wheels) wheel(p, wx);
+  }
+  if (bus.sections[1]) {
+    const a = bus.sections[0].end, b = bus.sections[1].start;
+    p.box((a + b) / 2, .37, 0, b - a, .23, 2.47, '#657482');
+    for (let i = 0; i < 12; i++) p.box(a + (b - a) * i / 12, 1.53, -1.2, .05, 2.45, .15, '#97a5b2');
+  }
+  p.box(.09, 1.44, 0, .19, 2.12, 2.45, '#34556d');
+  p.box(.39, 1.13, -.72, .53, .27, .81, ink);
+  p.box(.5, 2.48, -.5, .2, .37, 1.13, trim);
+  return p.group(material);
+}
+
+export function mountedButton(pole: boolean, material: MeshLambertMaterial) {
+  const p = new Paint();
+  if (pole) p.box(0, .23, -.07, .054, 2.08, .054, amber);
+  p.disc(0, 0, 0, .111, .09, '#f8b61f');
+  p.disc(0, 0, .062, .082, .05, '#c82133');
+  return p.group(material);
+}
