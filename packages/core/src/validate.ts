@@ -100,10 +100,13 @@ export function checkFlow(o: Customer, f: DemoFlow) {
   const prefix = 'flows.' + f.id;
   validateInitial(o, f.initial, prefix + '.initial');
   for (const id of f.related) byId(o.scenes, id, prefix + '.related');
+  const targets = new Set(o.scenes.flatMap(scene => scene.buttons));
   const executed = new Set<string>();
   for (const s of f.steps) {
     const path = prefix + '.steps.' + s.id;
     if (s.command) validateOperation(o, s.command, path + '.command');
+    if (s.command?.kind === 'press' && !targets.has(s.command.id))
+      fail(path + '.command', s.command.id + ' has no selected scene');
     if (s.timing.kind === 'wait') {
       validateCondition(o, s.timing.test, path);
       if (s.timing.stableMs > s.timing.limitMs) fail(path, 'wait shorter than stable time');
@@ -157,6 +160,9 @@ function validateDevices(o: Customer) {
     for (const item of items) byId(o.switches, item.id, path);
   };
   if (o.doors.length !== Number(o.layout.at(-1))) fail('doors', o.layout);
+  // All bindings for the single physical STOP light share a channel.
+  const duplicate = o.channels.filter(c => c.icon === 'driver')[1];
+  if (duplicate) fail('channels.' + duplicate.id, 'duplicate driver output');
   for (const [n, d] of o.doors.entries()) {
     const path = 'doors.' + d.id;
     if (d.section !== (o.layout.startsWith('artic') && n >= 2 ? 'rear' : 'front')) fail(path, 'section');

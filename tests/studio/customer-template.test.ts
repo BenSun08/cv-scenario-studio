@@ -13,6 +13,25 @@ describe('M3 customer-only build', () => {
     Object.assign(order, { notes: 'private' });
     expect(() => assembleCustomer(marker, order)).toThrow(/notes/);
   });
+  it('rejects a guided press with no customer control even when the hardware is installed', () => {
+    const o = customerOrder();
+    const first = o.flows[0]!.steps[0]!;
+    first.command = { kind: 'press', id: 'priority' };
+    expect(() => assembleCustomer(marker, o)).not.toThrow();
+    o.scenes = o.scenes.filter(s => s.id !== 'S04');
+    expect(() => assembleCustomer(marker, o)).toThrow(/shared.*command.*priority.*scene/);
+    // A free-only selection can still omit a hardware type.
+    o.flows = [];
+    expect(() => assembleCustomer(marker, o)).not.toThrow();
+  });
+
+  it('rejects a second independent channel behind the same physical driver STOP light', () => {
+    const o = customerOrder();
+    o.channels.push({ id: 'other-stop', icon: 'driver' });
+    o.groups[0]!.lights.find(l => l.channel === 'driver')!.channel = 'other-stop';
+    expect(() => assembleCustomer(marker, o)).toThrow(/channels.*other-stop.*driver/);
+  });
+
   it.each(['solo-2', 'solo-3', 'artic-3', 'artic-4'] as const)('accepts %s without changing its expectations', layout => {
     const o = customerOrder(layout);
     o.model.zh = '特殊字符 "</script> & 🚌';
