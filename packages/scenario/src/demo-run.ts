@@ -100,15 +100,27 @@ export class DemoRun {
     if (this.mode !== 'guided') this.moveCursor();
   }
 
-  private observe(immediateOnly = false) {
+  private observe(betweenCommands = false) {
     const s = this.state;
     const steps = this.flow!.steps;
     s.pending = s.pending.filter(point => {
       const row = s.rows[point.row]!;
-      if (immediateOnly && (row.at !== this.now || point.end !== this.now)) return true;
       const step = steps[point.row]!;
       const result = inspect(this.engine, row, step, point);
       if (!result) return true;
+      if (betweenCommands) {
+        const check = step.checks[point.check]!.expect;
+        // A reached state or a completed duration is already witnessed,
+        // even if the next command changes it in this same millisecond.
+        // Only irrevocable conclusions may stop the next action. Even
+        // caused counts can still change if another simultaneous input
+        // releases a stored request with both commands as parents.
+        if (check.kind === 'state') {
+          if (result.reason !== 'matched') return true;
+        } else if (check.kind === 'duration') {
+          if (result.actual === null) return true;
+        } else if (result.reason !== 'extra' && result.reason !== 'order') return true;
+      }
       row.checks.push(result);
       if (result.reason !== 'matched') {
         row.result = 'difference';
@@ -179,6 +191,8 @@ export class DemoRun {
       this.engine.begin(boundary);
       if (boundary === until) {
         for (const action of inputs) {
+          if (this.state.pending.length) this.observe(true);
+          if (this.frozen) break;
           const target = this.current;
           if (this.mode === 'guided' && target?.command && this.rows.length === this.cursor && same(target.command, action))
             this.execute(target, action);
@@ -198,15 +212,10 @@ export class DemoRun {
           this.rewind(true);
         }
       } else {
-        while (this.current && this.rows.length === this.cursor && this.ready(this.current)) {
+        while (!this.frozen && this.current && this.rows.length === this.cursor && this.ready(this.current)) {
+          if (this.state.pending.length) this.observe(true);
+          if (this.frozen) break;
           this.execute(this.current, this.current.command);
-          // A zero-window check belongs to its command. Stop before any
-          // following simultaneous command, keeping longer windows open
-          // through phase 2 (same-time protection and conditional closes).
-          if (this.current && this.rows.length === this.cursor && this.ready(this.current)) {
-            this.observe(true);
-            if (this.frozen) break;
-          }
         }
         this.engine.settle();
         this.observe();
@@ -244,9 +253,13 @@ export class DemoRun {
   }
   continueAfterDifference() {
     if (this.status !== 'difference') return;
-    if (this.mode === 'guided' && this.failure === this.cursor) this.moveCursor();
+    // A delayed mismatch and the current operation can fail together.
+    // Retry uses the earliest checkpoint. Keeping accepts all visible
+    // differences and must not require an already executed command again.
+    if (this.mode === 'guided' && this.rows[this.cursor]?.result === 'difference') this.moveCursor();
     this.failure = null;
     this.status = 'running';
+    if (this.mode === 'guided') this.observe();
     this.complete();
   }
   retry() {

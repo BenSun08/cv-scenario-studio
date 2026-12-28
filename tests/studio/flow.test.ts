@@ -59,6 +59,46 @@ describe('M3-11…14 · clocks, independent observations and rewind', () => {
     expect(run.rows).toEqual(batch.rows);
   });
 
+  it.each(['auto', 'batch'] as const)('observes a transient state between simultaneous commands in %s', mode => {
+    const run = session([
+      step('press', pressStop, 0, { kind: 'state', test: { kind: 'light', id: 'bell', on: true }, within: 1000 }),
+      step('clear', { kind: 'clear' }, 0, { kind: 'state', test: { kind: 'light', id: 'bell', on: false }, within: 0 }),
+    ], mode);
+    run.advance(1200);
+    expect(run.rows.map(r => [r.result, r.checks[0]!.at])).toEqual([['pass', 0], ['pass', 0]]);
+    expect(run.engine.channels).toEqual([]);
+  });
+
+  it.each([false, true])('settles a close after simultaneous inputs before checking global counts (protect %s)', protect => {
+    const order = fleet();
+    order.initial.on = ['enable'];
+    order.flows = [flow(order, [
+      step('press', out2, 0, eventCount('accepted', 'open-out2')),
+      step('observe', { ...trigger, on: false }, 6400,
+        { kind: 'count', target: { event: 'closing', id: 'D2' }, count: protect ? 0 : 1, scope: 'all', within: 0 },
+        { kind: 'state', test: { kind: 'door', id: 'D2', phase: protect ? 'open' : 'closing' }, within: 0 }),
+      step('other', protect ? trigger : pressStop, 0, { kind: 'state', test: { kind: 'power', on: true }, within: 0 }),
+    ])];
+    for (const mode of ['auto', 'batch'] as const) {
+      const run = new DemoRun(order, 'test-flow', mode);
+      run.advance(10000);
+      expect(run.engine.events.filter(e => e.kind === 'closing').map(e => e.at)).toEqual(protect ? [] : [6400]);
+      expect(run.rows[1]!.checks.map(c => [c.reason, c.at])).toEqual([['matched', 6400], ['matched', 6400]]);
+      expect(run.summary.pass).toBe(3);
+    }
+  });
+
+  it('does not decide absence until another same-time input can release a stored request', () => {
+    const run = session([
+      step('store', { kind: 'press', id: 'out3' }, 0, eventCount('accepted', 'open-out3')),
+      step('activate', { kind: 'switch', id: 'enable', on: true }, 0, eventCount('accepted', 'open-out3')),
+    ]);
+    run.advance(0);
+    expect(run.rows.map(r => r.result)).toEqual(['pass', 'pass']);
+    expect(run.engine.events.filter(e => e.kind === 'accepted')).toHaveLength(1);
+    expect(run.rows[0]!.checks[0]!.evidence).toEqual(run.rows[1]!.checks[0]!.evidence);
+  });
+
   it('requires continuous truth, including equality at the original deadline', () => {
     for (const second of [2000, 7500, 7501]) {
       const run = session([wait()]);
@@ -180,6 +220,23 @@ describe('M3-11…14 · clocks, independent observations and rewind', () => {
     run.advance(6000);
     expect(run.engine.events.filter(e => e.kind === 'sensor')).toHaveLength(0);
     expect(run.engine.door('D2').phase).toBe('closed');
+  });
+
+  it('keeps two simultaneous guided differences without stranding an already executed step', () => {
+    const run = session([
+      step('press', pressStop, 0, lampDuration('bell', 1300)),
+      step('release', { kind: 'clear' }, 0, eventCount('ring', 'ordinary', 1)),
+      step('again', pressStop, 0, eventCount('ring', 'ordinary', 1)),
+    ], 'guided');
+    run.advance(0, [pressStop]);
+    run.advance(500, [{ kind: 'clear' }]);
+    expect(run.failedStep).toBe(0);
+    expect(run.summary.difference).toBe(2);
+    run.continueAfterDifference();
+    expect(run.current?.id).toBe('again');
+    run.advance(900, [pressStop]);
+    expect(run.status).toBe('done');
+    expect(run.summary).toMatchObject({ difference: 2, pass: 1 });
   });
 
   it('batch keeps differences, marks missed steps and continues other flows independently', () => {
