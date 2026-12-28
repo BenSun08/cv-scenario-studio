@@ -37,6 +37,7 @@
     "package:windows": "node tools/package-windows.mjs",
     "build:windows:llvm": "npm run build:studio && node tools/build-llvm.mjs",
     "test:windows": "node tools/windows-smoke.mjs",
+    "replay:m3": "node tools/replay-m3.mjs",
     "replay:m2": "node tools/measure.mjs --replay",
     "measure:m2": "node tools/measure.mjs",
     "rehearse:m2": "node tools/rehearse.mjs"

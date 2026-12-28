@@ -3,3 +3,6 @@ export function compareDelay(actualMs: number, expectedMs: number) {
 }
 export * from './observe';
 export * from './trial';
+export * from './demo-run';
+export * from './judge';
+export * from './replay';
