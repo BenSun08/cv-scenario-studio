@@ -45,7 +45,8 @@ Use the same clean install from the root. These commands cover the M2 workspaces
 
 | Command | Scope |
 | --- | --- |
-| `npm run check:docs` | Documentation links, references, contracts and negative examples |
+| `npm run check:docs` | Documentation links, references, contracts, negative examples and synthetic milestone reporting tests |
+| `npm run metrics -- compare` | Rebuild the private [milestone comparison](docs/qa/milestone-metrics.md) from local handoff records |
 | `npm run check:boundaries` | Import and environment rules plus negative fixtures |
 | `npm run typecheck:studio` | All six workspaces, tests and build configurations |
 | `npm run test:studio` | Vitest in Node, without a WebView |
