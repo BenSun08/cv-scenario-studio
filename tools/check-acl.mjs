@@ -28,7 +28,7 @@ assert.deepEqual(grant.webviews, ['studio']);
 assert.equal(grant.local, true);
 assert.equal(grant.remote, undefined);
 assert.ok(!grant.windows?.length);
-const commands = ['commit_project', 'probe_workspace', 'read_project', 'stage_project', 'write_export'];
+const commands = ['commit_project', 'order_library', 'probe_workspace', 'read_project', 'stage_project', 'write_export'];
 const allow = command => 'allow-' + command.replaceAll('_', '-');
 assert.deepEqual(grant.permissions.toSorted(), commands.map(allow));
 const permissions = read('gen/schemas/acl-manifests.json')['__app-acl__'].permissions;

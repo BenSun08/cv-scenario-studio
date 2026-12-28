@@ -8,6 +8,7 @@ Explore how bus doors, indicators and the buzzer respond to passenger requests. 
 | **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
 | **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
 | **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/architecture/README.md#按业务模块查找设计与验收) |
+| **M4 · Studio workspace / 本地工程** | [Open orders and recover a working copy](#m4-workspace) · [工作区与工程格式](docs/architecture/m4-workspace.md) |
 | **M3 · Bilingual offline player / 双语离线播放器** | [Build five synthetic orders and try the controls](#m3-offline-player) · [回放与独立判据](#m3-simulation) |
 | **Studio · M2–M8 · 正式执行基线已确认** | [实施计划与验收标准](docs/planning/plan.md) · [开发任务、进度与证据](docs/planning/todo.md#当前状态) |
 
@@ -64,6 +65,14 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run handoff:m3` | After building the customer files, verify the ORBIT-417 projection and three M4-00 samples. Write a fresh internal copy with a bilingual start page, schemas, checklists, traces and file digests |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
 
+### M4 workspace
+
+Build with `npm run build:studio`. The [desktop trial](#desktop-trial) opens the order library. In Windows PowerShell, start a separate workspace with `.\CV-Scenario-Studio.exe --workspace "D:\订单试验\样例"`. Use **工作空间与诊断** to switch to another folder or inspect the loaded resources. When moving between computers, close Studio and copy the entire workspace to a separate writable location.
+
+Use **导入工程** with one of the [M3 engineering samples](#m3-engineering-samples). Check the previewed identity, then select **打开工程**. Edit **工程备注**, apply it and choose **保存工程**. The first save writes a format 4 copy. Reopen it from **订单库**. Subsequent saves of that working copy preserve the prior bytes. **恢复工程** shows automatic, interrupted and backup copies. Recovery always creates a separate file. See [the file contract](docs/architecture/m4-workspace.md) for limits.
+
+For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
+
 ### M3 offline player
 
 Run `npm run build:customer` and open one HTML file in `apps/player/dist/customer/` in Chrome or Edge. Each order works alone, including its English and Chinese labels, graphics, buzzer and licenses. The template contains an empty data slot for the build tool. The M2 rehearsal below still uses its own editor and export path.
@@ -88,7 +97,7 @@ For [local measurements and results](docs/qa/m3-measurement.md) use `npm run mea
 
 After `npm run build:customer`, run `npm run handoff:m3`. In the new directory under `deliverables/internal/handoffs/`, open `START.html` for the offline trial. Each file in `player/` works independently. Keep the engineering files internal. These synthetic examples carry no customer delivery revision.
 
-The [engineering contract and field map](docs/architecture/m3-exchange.md) explain how to trace a door, its switch, rule and expectation from the project to the player. Read `checks/M4-00.json` and `checks/ORBIT-417.objects.md`. The complete project reproduces the independent HTML byte for byte. The pending-reference and unsupported-capability samples preserve the original problem and block projection. This covers the [M4-00 entry check](docs/planning/todo.md#m4-00-工程数据契约与兼容样例). Workspace exchange and editing these samples belong to a later milestone.
+The [engineering contract and field map](docs/architecture/m3-exchange.md) explain how to trace a door, its switch, rule and expectation from the project to the player. Read `checks/M4-00.json` and `checks/ORBIT-417.objects.md`. The complete project reproduces the independent HTML byte for byte. The pending-reference and unsupported-capability samples preserve the original problem and block projection. This covers the [M4-00 entry check](docs/planning/todo.md#m4-00-工程数据契约与兼容样例). Use the [M4 workspace](#m4-workspace) for editable copies.
 
 ### M3 simulation
 
@@ -96,7 +105,7 @@ Run `npm run replay:m3`. In the new directory printed under `deliverables/intern
 
 ### M2 rehearsal
 
-Open the built Studio HTML in Chrome or use the Windows desktop trial below. The editor opens the synthetic `DEMO-ARCH-001` project. Choose **2 号门**, change **车外关门延时** from 5 to 3 seconds, then select **保存工程**. Close and reopen the project. **开始仿真** should show full opening at 1.4 s, closing at 4.4 s, an actual wait of 3 s and an independent expectation of 5 s. The interior delay stays at 7 s. **重试本步** keeps earlier evidence in **事件明细**. **布局试验** opens a separate read-only set of layout and mounting examples.
+Open the original built Studio `index.html` in Chrome or start the Windows desktop trial with `--m2` after the workspace argument. The editor opens the synthetic `DEMO-ARCH-001` project. Choose **2 号门**, change **车外关门延时** from 5 to 3 seconds, then select **保存工程**. Close and reopen the project. **开始仿真** should show full opening at 1.4 s, closing at 4.4 s, an actual wait of 3 s and an independent expectation of 5 s. The interior delay stays at 7 s. **重试本步** keeps earlier evidence in **事件明细**. **布局试验** opens a separate read-only set of layout and mounting examples.
 
 Browser Save downloads a copy. Reopen from a fresh page with **打开副本**. The current open project stays in memory until you leave the page. The desktop app writes a verified temporary file and keeps the previous version in the same workspace. Use a fresh workspace for a repeatable run. See the [experimental files and checksums](tests/fixtures/m2/README.md).
 
@@ -112,7 +121,7 @@ For local development use macOS with Command Line Tools or Windows x64 with MSVC
 
 On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The required Windows job also builds the previous compatible editor in its own directory and runs `npm run test:windows -- --rollback` against a copy of the updated project. It checks five fresh launches. The CI workflow does not publish these files. See the [internal rehearsal instructions](tools/windows-readme.txt).
 
-The standard MSVC archive is `CV-Scenario-Studio-M2-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M2-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
+The standard MSVC archive is `CV-Scenario-Studio-M4-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M4-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
 
 ## Visual verification
 

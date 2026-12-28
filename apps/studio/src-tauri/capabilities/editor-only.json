@@ -4,7 +4,7 @@
   "local": true,
   "webviews": ["studio"],
   "permissions": [
-    "allow-probe-workspace", "allow-read-project", "allow-stage-project",
+    "allow-order-library", "allow-probe-workspace", "allow-read-project", "allow-stage-project",
     "allow-commit-project", "allow-write-export"
   ]
 }

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 
-export const archive = 'deliverables/internal/CV-Scenario-Studio-M2-Windows-Lite.zip';
-export const llvmArchive = 'deliverables/internal/CV-Scenario-Studio-M2-Windows-Lite-LLVM.zip';
+export const archive = 'deliverables/internal/CV-Scenario-Studio-M4-Windows-Lite.zip';
+export const llvmArchive = 'deliverables/internal/CV-Scenario-Studio-M4-Windows-Lite-LLVM.zip';
 export const executable = 'CV-Scenario-Studio.exe';
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 

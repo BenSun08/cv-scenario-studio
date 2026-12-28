@@ -1,6 +1,6 @@
 import { byId, parseCustomer, type Customer, type Words } from '@cv/core';
 import { exchangeSchema, sampleCapabilities, type ExchangeSample, type ResourceReference } from './exchange-contract';
-import { inventory, references, type Mapping } from './exchange-map';
+import { inventory, references, type EngineeringGraph, type Mapping } from './exchange-map';
 
 export type { ExchangeSample, ResourceReference } from './exchange-contract';
 export { sampleCapabilities } from './exchange-contract';
@@ -66,7 +66,7 @@ function index(p: ExchangeSample, items: Items) {
 
 // Resolve the two reviewed strings on the parsed copy only. A changed
 // upstream parameter, missing side or pending review invalidates a label.
-function resolveText(p: ExchangeSample, items: Items) {
+function resolveText(p: EngineeringGraph, items: Items) {
   const labels = p.translations.entries;
   const owners = items.filter(x => x.kind === 'Order' || 'name' in x.node);
   requireValue(owners.length === labels.length, 'translations · incomplete');
@@ -94,7 +94,7 @@ function resolveText(p: ExchangeSample, items: Items) {
   }
 }
 
-function compile(p: ExchangeSample) {
+function compile(p: EngineeringGraph) {
   const { manifest: m, order, vehicle, devices, rules, scenarios } = p;
   const role = (id: string, kind: string) => {
     const type = byId(devices.types, id, 'devices.types');
@@ -151,6 +151,13 @@ function compile(p: ExchangeSample) {
   parseCustomer({ ...vehicleData, flows: [...scenarios.flows, ...p.verification.cases.map(c => c.sequence)] });
   unique(scenarios.selected, 'scenarios.selected');
   return parseCustomer({ ...vehicleData, flows: scenarios.selected.map(id => byId(scenarios.flows, id)) });
+}
+
+// Used only after validation. Text resolution mutates a private copy.
+export function compileGraph(data: EngineeringGraph) {
+  const p = structuredClone(data);
+  resolveText(p, inventory(p));
+  return compile(p);
 }
 
 export function inspectSample(data: unknown, available: ResourceReference[]) {

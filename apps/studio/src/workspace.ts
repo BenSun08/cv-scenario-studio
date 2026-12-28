@@ -3,15 +3,15 @@ import { decodeProject, digest, encodeProject, example, record, sameBytes, type 
 import { desktop } from './native';
 
 const key = () => window.__CV_EDITOR_KEY__;
-const binary = (data: string) => Uint8Array.from(atob(data), c => c.charCodeAt(0));
-const base64 = (data: Uint8Array) => {
+export const binary = (data: string) => Uint8Array.from(atob(data), c => c.charCodeAt(0));
+export const base64 = (data: Uint8Array) => {
   let result = '';
   for (let i = 0; i < data.length; i += 8192) result += String.fromCharCode(...data.subarray(i, i + 8192));
   return btoa(result);
 };
 export const projectName = 'DEMO-ARCH-001.cvproj';
 
-function download(name: string, contents: Uint8Array, type: string) {
+export function download(name: string, contents: Uint8Array, type: string) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([new Uint8Array(contents)], { type }));
   link.download = name;

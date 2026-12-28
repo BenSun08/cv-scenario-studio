@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod files;
+mod library;
 use base64::prelude::*;
 use std::sync::{Mutex, MutexGuard};
 
@@ -34,6 +35,7 @@ struct Workspace {
     root: PathBuf,
     key: String,
     store: Mutex<files::Store>,
+    library: Mutex<Option<library::Library>>,
 }
 
 impl Workspace {
@@ -49,6 +51,7 @@ impl Workspace {
             return Err(io::Error::other("Choose a separate workspace"));
         }
         Ok(Self {
+            library: Mutex::new(None),
             store: Mutex::new(files::Store::new(root.clone())),
             root,
             key: uuid::Uuid::new_v4().to_string(),
@@ -92,6 +95,21 @@ impl Workspace {
         }
         Err("当前窗口无工程权限".into())
     }
+}
+
+#[tauri::command]
+fn order_library(
+    webview: tauri::Webview,
+    state: tauri::State<Workspace>,
+    key: String,
+    session: String,
+    action: library::Action,
+) -> Result<serde_json::Value, String> {
+    state.require_editor(&webview, &key)?;
+    let mut active = state.library.lock().map_err(|_| "请重启后重新读取订单库")?;
+    action
+        .run(&mut active, &state.root, &session)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -203,20 +221,21 @@ fn launch() -> tauri::Result<()> {
     tauri::Builder::default()
         .setup(|app| {
             let mut args = std::env::args_os().skip(1);
+            let legacy = std::env::args_os().any(|a| a == "--m2");
             let path = match args.next() {
                 Some(flag) if flag == "--workspace" => PathBuf::from(args.next().ok_or("Missing workspace path")?),
-                _ => app.path().document_dir()?.join("CV Scenario Studio M2"),
+                _ => app.path().document_dir()?.join(if legacy { "CV Scenario Studio M2" } else { "CV Scenario Studio" }),
             };
             let session = Workspace::new(path)?;
             // WebView2 also runs initialization scripts in subframes. Never grant the
             // editor key to a sandboxed document, even if an IPC shim is present.
             let init = format!(
-                "if (window === top && ['tauri://localhost','http://tauri.localhost','https://tauri.localhost'].includes(location.protocol + '//' + location.host)) Object.defineProperty(window, '__CV_EDITOR_KEY__', {{value:'{}'}});",
+                "if (window === top && ['tauri://localhost','http://tauri.localhost','https://tauri.localhost'].includes(location.protocol + '//' + location.host)) {{ Object.defineProperty(window, '__CV_EDITOR_KEY__', {{value:'{}'}}); Object.defineProperty(window, '__CV_M2__', {{value:{legacy}}}); }}",
                 session.key
             );
             app.manage(session);
             WebviewWindowBuilder::new(app, "studio", WebviewUrl::App("index.html".into()))
-                .title("CV Scenario Studio · M2")
+                .title(if legacy { "CV Scenario Studio · M2" } else { "CV Scenario Studio · M4" })
                 .inner_size(1366., 842.)
                 .min_inner_size(860., 620.)
                 .initialization_script(init)
@@ -226,7 +245,7 @@ fn launch() -> tauri::Result<()> {
                 .build()?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![probe_workspace, read_project, stage_project, commit_project, write_export])
+        .invoke_handler(tauri::generate_handler![order_library, probe_workspace, read_project, stage_project, commit_project, write_export])
         .run(context)
 }
 

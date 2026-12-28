@@ -11,7 +11,7 @@ const PROJECT: &str = "DEMO-ARCH-001.cvproj";
 pub const MAX_PROJECT: usize = 2 * 1024 * 1024;
 const MAX_HTML: usize = 16 * 1024 * 1024;
 
-fn sha(bytes: &[u8]) -> String {
+pub(super) fn sha(bytes: &[u8]) -> String {
     use std::fmt::Write;
     Sha256::digest(bytes)
         .iter()
@@ -25,7 +25,7 @@ fn backup(hash: &str) -> String {
     format!("备份-{hash}.cvproj")
 }
 
-fn read_file(path: &Path, max: usize) -> io::Result<Option<Vec<u8>>> {
+pub(super) fn read_file(path: &Path, max: usize) -> io::Result<Option<Vec<u8>>> {
     let meta = match fs::symlink_metadata(path) {
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
         value => value?,
@@ -50,14 +50,14 @@ fn staged(root: &Path, bytes: &[u8]) -> io::Result<TempPath> {
     Ok(out.into_temp_path())
 }
 
-fn verify(path: &Path, bytes: &[u8]) -> io::Result<Vec<u8>> {
+pub(super) fn verify(path: &Path, bytes: &[u8]) -> io::Result<Vec<u8>> {
     match read_file(path, bytes.len())? {
         Some(data) if data == bytes => Ok(data),
         _ => Err(io::Error::other("文件回读不一致，请保留原件")),
     }
 }
 
-fn immutable(root: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
+pub(super) fn immutable(root: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
     let path = root.join(name);
     if !path.try_exists()? {
         let temp = staged(root, bytes)?;
