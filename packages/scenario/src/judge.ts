@@ -1,4 +1,4 @@
-import type { DemoStep, EventMatch, Simulation, VehicleEvent } from '@cv/core';
+import type { DemoStep, EventMatch, Observation, Simulation, VehicleEvent } from '@cv/core';
 
 export type Verdict = {
   id: string; at: number; reason: 'matched' | 'early' | 'late' | 'missing' | 'extra' | 'order' | 'timeout';
@@ -25,6 +25,15 @@ function causal(events: readonly VehicleEvent[], command: string | null) {
   return events.filter(e => related.has(e.id));
 }
 
+type Duration = Extract<Observation, { kind: 'duration' }>;
+export function durationStart(engine: Simulation, row: Outcome, check: Duration, until: number) {
+  if (check.fromStep) return engine.events.find(e =>
+    e.step === check.fromStep && e.at <= until && matches(e, check.start));
+  const span = engine.events.slice(row.start).filter(e => e.at <= until);
+  const events = check.scope === 'all' ? span : causal(span, row.command);
+  return events.find(e => matches(e, check.start));
+}
+
 // Evaluate at logical boundaries after same-time inputs and protective actions.
 // Counts and silence remain open through their inclusive deadlines.
 export function inspect(engine: Simulation, row: Outcome, step: DemoStep, point: ObservationPoint): Verdict | null {
@@ -37,12 +46,8 @@ export function inspect(engine: Simulation, row: Outcome, step: DemoStep, point:
     return due ? report('timeout', 0) : null;
   }
   if (!due && check.kind !== 'duration') return null;
-  const span = engine.events.slice(row.start).filter(e => e.at <= point.end);
-  const relevant = check.scope === 'all' ? span : causal(span, row.command);
   if (check.kind === 'duration') {
-    const start = check.fromStep
-      ? engine.events.find(e => e.step === check.fromStep && matches(e, check.start))
-      : relevant.find(e => matches(e, check.start));
+    const start = durationStart(engine, row, check, point.end);
     if (!start) return due ? report('missing', null) : null;
     // Once a demand or channel is observed, any interruption of that exact
     // interval matters, even when a later command caused its termination.
@@ -53,6 +58,8 @@ export function inspect(engine: Simulation, row: Outcome, step: DemoStep, point:
     const reason = Math.abs(actual - check.ms) <= check.tolerance ? 'matched' : actual < check.ms ? 'early' : 'late';
     return report(reason, actual, [start, end]);
   }
+  const span = engine.events.slice(row.start).filter(e => e.at <= point.end);
+  const relevant = check.scope === 'all' ? span : causal(span, row.command);
   if (check.kind === 'sequence') {
     const hits = relevant.filter(e => check.targets.some(t => matches(e, t)));
     const reason = hits.length < check.targets.length ? 'missing' : hits.length > check.targets.length ? 'extra' :

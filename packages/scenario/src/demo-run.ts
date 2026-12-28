@@ -1,5 +1,5 @@
 import { byId, copyState, Simulation, type Customer, type DemoFlow, type DemoStep, type Operation } from '@cv/core';
-import { inspect, type ObservationPoint, type Outcome } from './judge';
+import { durationStart, inspect, type ObservationPoint, type Outcome } from './judge';
 
 type Policy = 'auto' | 'guided' | 'batch' | 'free';
 type Status = 'running' | 'paused' | 'timeout' | 'difference' | 'done' | 'interval' | 'free';
@@ -101,11 +101,13 @@ export class DemoRun {
       const result = inspect(this.engine, row, step, point);
       if (!result) return true;
       row.checks.push(result);
+      if (result.reason !== 'matched') {
+        row.result = 'difference';
+        if (this.mode !== 'batch') this.failure = Math.min(this.failure ?? Infinity, point.row);
+      }
       if (row.checks.length === step.checks.length) {
         row.checks.sort((a, b) => step.checks.findIndex(t => t.id === a.id) - step.checks.findIndex(t => t.id === b.id));
-        row.result = row.checks.every(c => c.reason === 'matched') ? 'pass' : 'difference';
-        if (row.result === 'difference' && this.mode !== 'batch')
-          this.failure = Math.min(this.failure ?? Infinity, point.row);
+        if (row.result === 'pending') row.result = 'pass';
       }
       return false;
     });
@@ -117,8 +119,7 @@ export class DemoRun {
     // Let the next operation overlap a duration only after its start was witnessed.
     if (pending.every(p => {
       const check = steps[p.row]!.checks[p.check]!.expect;
-      return check.kind === 'duration' && this.engine.events.slice(current.start).some(e =>
-        e.command === current.command && e.kind === check.start.event && e.subject === check.start.id);
+      return check.kind === 'duration' && !!durationStart(this.engine, current, check, p.end);
     })) this.moveCursor();
   }
 

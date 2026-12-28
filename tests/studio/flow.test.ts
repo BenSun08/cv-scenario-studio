@@ -184,6 +184,49 @@ describe('M3-11…14 · clocks, independent observations and rewind', () => {
     expect(jump.rows).toEqual(fine.rows);
   });
 
+  it('pauses on the first final mismatch while other checks on that step are still pending', () => {
+    const create = (mode: 'auto' | 'batch' | 'guided') => session([
+      step('first', pressStop, 0, eventCount('ring', 'ordinary', 0),
+        { kind: 'state', test: { kind: 'door', id: 'D1', phase: 'opening' }, within: 5000 }),
+      step('next', { ...opening, id: 'D1' }, 1000, eventCount('pressed', 'stop', 0)),
+    ], mode);
+    const run = create('auto');
+    run.advance(6000);
+    expect(run.now).toBe(0);
+    expect(run.status).toBe('difference');
+    expect(run.engine.trace().commands).toHaveLength(1);
+    expect(run.rows[0]!.checks.map(x => x.reason)).toEqual(['extra']);
+    run.continueAfterDifference();
+    run.advance(6000);
+    expect(run.status).toBe('done');
+    expect(run.rows[0]!.checks.map(x => x.reason)).toEqual(['extra', 'matched']);
+    expect(run.summary).toMatchObject({ pass: 1, difference: 1 });
+    const batch = create('batch');
+    batch.advance(6000);
+    expect(batch.rows).toEqual(run.rows);
+    const guided = create('guided');
+    guided.advance(0, [pressStop]);
+    expect(guided.status).toBe('difference');
+    guided.retry();
+    expect(guided.rows).toHaveLength(0);
+  });
+
+  it('guided observation-only duration follows its actual preceding press into the next operation', () => {
+    const run = session([
+      step('start', pressStop, 0, eventCount('pressed', 'stop')),
+      step('watch', null, 0, { kind: 'duration', fromStep: 'start', start: { event: 'on', id: 'bell' },
+        end: { event: 'off', id: 'bell' }, ms: 500, tolerance: 0, within: 1800, scope: 'caused' }),
+      step('clear', { kind: 'clear' }, 500, { kind: 'state', test: { kind: 'light', id: 'bell', on: false }, within: 0 }),
+    ], 'guided');
+    run.advance(0, [pressStop]);
+    expect(run.current?.id).toBe('clear');
+    expect(run.rows[1]!.result).toBe('pending');
+    run.advance(500, [{ kind: 'clear' }]);
+    expect(run.deviations).toEqual([]);
+    expect(run.status).toBe('done');
+    expect(run.summary.pass).toBe(3);
+  });
+
   it('R2 starts with a rejected press, then enables, opens and observes without inventing step-five input', () => {
     const o = regressionCase('R2');
     const run = new DemoRun(o, 'R2');

@@ -22,7 +22,7 @@ export function expire(w: World, r: Rider, cause: Cause) {
 
 function start(w: World, group: string, button: string | null, cause: Cause, pending: boolean) {
   const r: Rider = {
-    group, button, cause, pending, id: ++w.state.serial, at: w.now, short: false, paused: false, ...timer(),
+    group, buttons: button ? [button] : [], cause, pending, id: ++w.state.serial, at: w.now, short: false, paused: false, ...timer(),
   };
   w.state.requests.push(r);
   return r;
@@ -31,7 +31,7 @@ function start(w: World, group: string, button: string | null, cause: Cause, pen
 function accept(w: World, g: PassengerGroup, r: Rider, cause: Cause) {
   w.stop(r);
   r.pending = r.paused = false;
-  r.cause = w.emit(cause, 'accepted', r.group, r.button, r.id);
+  r.cause = w.emit(cause, 'accepted', r.group, r.buttons[0] ?? null, r.id);
   r.short = g.whenOpenMs !== null && g.clear.some(id => w.gate(id).phase === 'open');
   if (r.short) w.schedule(r, g.whenOpenMs!, 'request', r.id, r.cause);
   feedback(w, r, r.cause, false);
@@ -51,6 +51,7 @@ export function request(w: World, g: PassengerGroup, button: string | null, caus
     return;
   }
   if (current) {
+    if (button && !current.buttons.includes(button)) current.buttons = [...current.buttons, button];
     const repeat = w.emit(cause, 'repeat', g.id, button, current.id);
     if (current.pending) {
       current.paused = false;

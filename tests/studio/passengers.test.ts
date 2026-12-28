@@ -31,6 +31,44 @@ describe('M3-04…06 · independent requests, lights and buzzer', () => {
     expect(sim.events.filter(e => e.kind === 'ring')).toHaveLength(1);
   });
 
+  it('keeps each pressed backlight in a shared request without linking untouched controls', () => {
+    const sim = sample((_, order) => {
+      for (const id of ['second', 'third']) order.buttons.push({ ...order.buttons[0]!, id });
+    });
+    sim.advance(0, [press]);
+    const before = sim.snapshot();
+    sim.advance(40, [{ ...press, id: 'second' }, { ...press, id: 'second' }]);
+    expect(sim.requests).toHaveLength(1);
+    const lights = () => ['stop', 'second', 'third'].map(id => sim.backlight(id));
+    expect(lights()).toEqual(['red', 'red', 'green']);
+    expect(sim.events.filter(e => e.kind === 'ring')).toHaveLength(1);
+    sim.advance(80, [open]);
+    expect(lights()).toEqual(['green', 'green', 'green']);
+    sim.restore(before);
+    expect(lights()).toEqual(['red', 'green', 'green']);
+  });
+
+  it.each(['freeze', 'continue'] as const)('retains queued tones using their own %s policy while unpowered', clock => {
+    const sim = sample((g, order) => {
+      g.sound!.ms = 100;
+      order.groups[1]!.sound!.overlap = 'queue';
+      for (const id of ['ordinary', 'accessible']) {
+        order.retention.push({ kind: 'active', id, clock: 'continue', resume: 'restore' },
+          { kind: 'feedback', id, clock: id === 'ordinary' ? 'continue' : clock, resume: 'restore' });
+      }
+    });
+    sim.advance(0, [press, { ...press, id: 'access' }]);
+    sim.advance(50, [{ kind: 'power', on: false }]);
+    sim.advance(500);
+    expect(sim.ringing).toBe(false);
+    sim.advance(600, [{ kind: 'power', on: true }]);
+    expect(sim.events.filter(e => e.kind === 'ring').map(e => e.at)).toEqual([0, clock === 'freeze' ? 600 : 100]);
+    sim.advance(899);
+    expect(sim.ringing).toBe(clock === 'freeze');
+    sim.advance(900);
+    expect(sim.ringing).toBe(false);
+  });
+
   it.each(['finish', 'release', 'next-opening'] as const)('FP02 closing policy %s', policy => {
     const sim = sample((g, o) => { g.onClosing = policy; o.initial.open = ['D1']; });
     sim.advance(0, [press]);

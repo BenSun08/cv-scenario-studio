@@ -19,7 +19,7 @@ export function backlights(w: World, cause: Cause, initial = false) {
   const s = w.state;
   for (const b of w.order.buttons) {
     const control = b.backlight;
-    const matching = s.requests.filter(r => r.button === b.id || w.group(r.group).linked.includes(b.id));
+    const matching = s.requests.filter(r => r.buttons.includes(b.id) || w.group(r.group).linked.includes(b.id));
     const color = !s.power ? control.off : matching.some(r => !r.pending) ? control.active :
       matching.length ? control.waiting : w.permission(w.group(b.group)).length ? control.standby : control.ready;
     if (color !== s.lights[b.id]) {
@@ -67,6 +67,9 @@ export function extendUntilOpen(w: World, r: Rider) {
 function begin(w: World) {
   const tone = w.state.sounds[0];
   if (!tone || tone.sounding || tone.task !== null || tone.remaining !== null) return;
+  // A queued tone has no deadline to freeze yet. Check its own policy
+  // when the preceding tone or gap ends while the power is off.
+  if (!w.state.power && w.keep('feedback', tone.group)?.clock !== 'continue') return;
   const sound = w.group(tone.group).sound!;
   tone.sounding = true;
   tone.count++;
@@ -131,6 +134,7 @@ export function muteFeedback(w: World, cause: Cause, force = false) {
     else if (policy.clock === 'freeze') w.freeze(t);
     return !!policy;
   });
+  if (!force) begin(w);
   merge(w, cause);
 }
 

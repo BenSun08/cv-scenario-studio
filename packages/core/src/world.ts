@@ -20,7 +20,7 @@ export type Gate = {
   auto: boolean; resume: 'opening' | 'closing' | 'open' | null;
 } & Timer;
 export type Rider = {
-  id: number; group: string; button: string | null; at: number; pending: boolean; paused: boolean;
+  id: number; group: string; buttons: readonly string[]; at: number; pending: boolean; paused: boolean;
   short: boolean; cause: Cause;
 } & Timer;
 export type Lamp = {
