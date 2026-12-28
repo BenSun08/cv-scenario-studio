@@ -11,6 +11,24 @@ const rule: VehicleRule = {
 };
 
 describe('M3-02/03 SIM3 and K3', () => {
+  it('evaluates power loss for retained requests without enabling new requests or motion', () => {
+    const order = fleet();
+    order.retention.push({ kind: 'active', id: 'ordinary', clock: 'freeze', resume: 'restore' });
+    order.rules = [{ ...rule, trigger: 'power', scope: ['vehicle'], when: { kind: 'power', on: false },
+      hit: [{ kind: 'release', id: 'ordinary' }, { kind: 'request', id: 'accessible' }, { kind: 'open', id: 'D2' }] }];
+    const sim = new Simulation(order);
+    sim.advance(0, [{ kind: 'press', id: 'stop' }]);
+    expect(sim.requests).toHaveLength(1);
+    sim.advance(30, [{ kind: 'power', on: false }]);
+    expect(sim.events.find(e => e.kind === 'rule')).toMatchObject({ at: 30, value: 'hit' });
+    expect(sim.requests).toHaveLength(0);
+    expect(sim.events.filter(e => e.kind === 'released').map(e => e.value)).toEqual(['rule']);
+    expect(sim.door('D2').phase).toBe('closed');
+    sim.advance(80, [{ kind: 'power', on: true }]);
+    expect(sim.requests).toHaveLength(0);
+    expect(sim.events.filter(e => e.kind === 'resumed' || e.kind === 'opening')).toHaveLength(0);
+  });
+
   it('keeps every transition, identity and timestamp across partitions', () => {
     function run(split: boolean) {
       const order = fleet();

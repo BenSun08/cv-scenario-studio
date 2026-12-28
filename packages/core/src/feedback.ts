@@ -125,7 +125,9 @@ export function endFeedback(w: World, r: Rider, cause: Cause, force: boolean) {
 export function muteFeedback(w: World, cause: Cause, force = false) {
   for (const d of w.state.demands) {
     const policy = !force && w.keep('feedback', d.group);
-    if (!policy || !w.state.requests.some(r => r.id === d.request)) withdraw(w, d, cause);
+    // A finite residual demand owns its remaining lifetime independently.
+    // Ordinary demands have already left with their released request.
+    if (!policy) withdraw(w, d, cause);
     else if (policy.clock === 'freeze') w.freeze(d);
   }
   w.state.sounds = w.state.sounds.filter(t => {

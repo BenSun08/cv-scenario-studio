@@ -11,7 +11,9 @@ export function rememberConditions(w: World) {
 }
 
 export function evaluate(w: World, trigger: VehicleRule['trigger'], target: string, cause: Cause) {
-  if (!w.state.power) return;
+  // Power-loss policies can still release retained requests. Door and
+  // request handlers enforce their own power prerequisites.
+  if (!w.state.power && trigger !== 'power') return;
   const proposals = new Map<string, Proposal[]>();
   function offer(proposal: Proposal) {
     const key = proposal.intent.id;

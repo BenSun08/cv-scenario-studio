@@ -35,6 +35,7 @@ export class DemoRun {
     const flow = id ? byId(order.flows, id) : null;
     this.engine = new Simulation(order, flow?.initial, id);
     this.flow = id ? byId(this.engine.order.flows, id) : null;
+    this.beginWait();
   }
 
   get now() { return this.engine.now; }
@@ -57,13 +58,20 @@ export class DemoRun {
       ...this.state.pending.map(p => p.end));
   }
 
+  // Anchor a true condition when the step becomes current, even if no
+  // adapter tick is delivered until after the wait limit.
+  private beginWait() {
+    const timing = this.current?.timing;
+    this.state.since = timing?.kind === 'wait' && this.engine.test(timing.test) ? this.now : null;
+  }
+
   private nextStepTime() {
     const step = this.current;
     if (!step || this.rows.length > this.cursor) return Infinity;
     if (this.mode === 'guided') return step.command ? Infinity : this.now;
     const t = step.timing;
     if (t.kind === 'delay') return Math.max(this.now, this.state.base + t.ms);
-    const start = this.state.since ?? (this.engine.test(t.test) ? this.now : Infinity);
+    const start = this.state.since ?? Infinity;
     return Math.max(this.now, Math.min(this.state.base + t.limitMs, start + t.stableMs));
   }
 
@@ -78,7 +86,7 @@ export class DemoRun {
   private moveCursor() {
     this.state.cursor++;
     this.state.base = this.now;
-    this.state.since = null;
+    this.beginWait();
   }
 
   private execute(step: DemoStep, command: Operation | null) {
@@ -92,11 +100,12 @@ export class DemoRun {
     if (this.mode !== 'guided') this.moveCursor();
   }
 
-  private observe() {
+  private observe(immediateOnly = false) {
     const s = this.state;
     const steps = this.flow!.steps;
     s.pending = s.pending.filter(point => {
       const row = s.rows[point.row]!;
+      if (immediateOnly && (row.at !== this.now || point.end !== this.now)) return true;
       const step = steps[point.row]!;
       const result = inspect(this.engine, row, step, point);
       if (!result) return true;
@@ -189,8 +198,16 @@ export class DemoRun {
           this.rewind(true);
         }
       } else {
-        while (this.current && this.rows.length === this.cursor && this.ready(this.current))
+        while (this.current && this.rows.length === this.cursor && this.ready(this.current)) {
           this.execute(this.current, this.current.command);
+          // A zero-window check belongs to its command. Stop before any
+          // following simultaneous command, keeping longer windows open
+          // through phase 2 (same-time protection and conditional closes).
+          if (this.current && this.rows.length === this.cursor && this.ready(this.current)) {
+            this.observe(true);
+            if (this.frozen) break;
+          }
+        }
         this.engine.settle();
         this.observe();
         if (this.status !== 'running') return;
@@ -222,7 +239,7 @@ export class DemoRun {
   waitAgain() {
     if (this.status !== 'timeout') return;
     this.state.base = this.now;
-    this.state.since = null;
+    this.beginWait();
     this.status = 'running';
   }
   continueAfterDifference() {
@@ -252,6 +269,7 @@ export class DemoRun {
     if (!looping) this.completed = 0;
     this.history.length = 0;
     this.state = initial();
+    this.beginWait();
     this.failure = this.restartAt = null;
     this.saved.clear();
     this.status = this.flow ? 'running' : 'free';

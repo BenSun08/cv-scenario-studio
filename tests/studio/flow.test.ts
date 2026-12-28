@@ -19,6 +19,46 @@ function session(steps: DemoStep[], mode: 'auto' | 'guided' | 'batch' = 'auto') 
 }
 
 describe('M3-11…14 · clocks, independent observations and rewind', () => {
+  it.each([17, 136, 5000])('anchors an initially true wait before the first %i ms tick and on rewind', stride => {
+    const first = { ...step('first', pressStop, 0, eventCount('pressed', 'stop')),
+      timing: { kind: 'wait', test: { kind: 'power', on: true }, stableMs: 500, limitMs: 500 } } as const;
+    const run = session([first]);
+    for (let round = 0; round < 2; round++) {
+      for (let at = stride; run.status === 'running' && at <= 5000; at += stride) run.advance(at);
+      expect(run.engine.trace().commands.map(c => c.at)).toEqual([500]);
+      expect(run.status).toBe('done');
+      run.restart();
+    }
+    const afterSkip = session([wait(), first]);
+    afterSkip.advance(8000);
+    afterSkip.skip();
+    afterSkip.advance(9000);
+    expect(afterSkip.rows[1]).toMatchObject({ at: 8500, result: 'pass' });
+  });
+
+  it('stops before another same-time action on a known mismatch and leaves longer observations open', () => {
+    const steps = [step('press', pressStop, 0, eventCount('ring', 'ordinary', 0), eventCount('ring', 'ordinary', 1, 800)),
+      step('close', closing, 0, eventCount('closing', 'D2'))];
+    const run = session(steps);
+    run.advance(1000);
+    expect(run.status).toBe('difference');
+    expect(run.now).toBe(0);
+    expect(run.engine.door('D2').phase).toBe('open');
+    expect(run.engine.trace().commands.map(c => c.action)).toEqual([pressStop]);
+    expect(run.rows[0]!.checks).toHaveLength(1);
+    run.retry();
+    run.advance(1000);
+    expect(run.status).toBe('difference');
+    expect(run.rows).toHaveLength(1);
+    run.continueAfterDifference();
+    run.advance(1000);
+    expect(run.rows[0]!.checks.map(c => c.reason)).toEqual(['extra', 'matched']);
+    expect(run.rows[1]).toMatchObject({ at: 0, result: 'pass' });
+    const batch = session(steps, 'batch');
+    batch.advance(1000);
+    expect(run.rows).toEqual(batch.rows);
+  });
+
   it('requires continuous truth, including equality at the original deadline', () => {
     for (const second of [2000, 7500, 7501]) {
       const run = session([wait()]);

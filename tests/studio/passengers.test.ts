@@ -111,6 +111,28 @@ describe('M3-04…06 · independent requests, lights and buzzer', () => {
     expect(sim.events.filter(e => e.kind === 'off').map(e => e.at)).toEqual([bell, 3000]);
   });
 
+  it.each(['freeze', 'continue'] as const)('uses the residual lamp’s %s clock after the request has ended', clock => {
+    const s = sample((g, o) => {
+      Object.assign(g.lights[0]!, { ms: 5000, residual: true });
+      o.retention.push({ kind: 'active', id: g.id, clock, resume: 'restore' },
+        { kind: 'feedback', id: g.id, clock, resume: 'restore' });
+    });
+    const off = { kind: 'power', on: false } as const;
+    s.advance(0, [press]);
+    s.advance(100, [open]);
+    expect(s.requests).toHaveLength(0);
+    s.advance(200, [off]);
+    expect(s.channels).toEqual([]);
+    expect(s.demands).toHaveLength(1);
+    s.advance(1200, [{ ...off, on: true }]);
+    const end = clock === 'freeze' ? 6000 : 5000;
+    s.advance(end - 1);
+    expect(lit(s)).toEqual(['bell']);
+    s.advance(end);
+    expect(lit(s)).toEqual([]);
+    expect(s.demands).toHaveLength(0);
+  });
+
   it('keeps old residual and new demand separate, including a shared channel', () => {
     const s = sample((g, o) => {
       Object.assign(g.lights[0]!, { ms: 1300, residual: true });
