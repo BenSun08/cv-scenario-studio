@@ -142,12 +142,15 @@ export class DemoRun {
   }
 
   private complete() {
-    if (this.current || this.state.pending.length || this.status !== 'running') return;
+    if (this.current || this.state.pending.length || this.status !== 'running') return false;
     this.completed++;
     if (this.loop && this.mode === 'auto') {
       this.restartAt = this.now + this.flow!.intervalMs;
       this.status = 'interval';
-    } else this.status = 'done';
+      return false;
+    }
+    this.status = 'done';
+    return true;
   }
 
   // The adapter supplies elapsed logical time. There is no browser clock in
@@ -193,8 +196,9 @@ export class DemoRun {
         // Conditional closes may themselves satisfy a wait at its deadline.
         const next = this.current;
         if (next && this.rows.length === this.cursor && !this.ready(next)) this.timedOut();
-        this.complete();
-        if (this.frozen || this.completed && this.restartAt === null) return;
+        // Earlier rounds must not end this tick. Stop only at a new final
+        // observation or an actual pause in the current round.
+        if (this.complete() || this.frozen) return;
       }
     } while (this.now < until || this.next === this.now);
   }

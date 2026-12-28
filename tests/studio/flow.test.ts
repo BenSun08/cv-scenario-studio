@@ -164,6 +164,26 @@ describe('M3-11…14 · clocks, independent observations and rewind', () => {
     expect(run.engine.events).toHaveLength(0);
   });
 
+  it('advances repeated rounds across multiple deadlines in one tick or separate steps', () => {
+    const make = () => session([
+      step('once', pressStop, 100, eventCount('accepted', 'ordinary')),
+      step('again', pressStop, 300, eventCount('repeat', 'ordinary', 1, 100)),
+    ]);
+    const jump = make(), fine = make();
+    for (const r of [jump, fine]) r.loop = true;
+    jump.advance(2600);
+    for (let i = 0; i < 26; i++) fine.advance(fine.now + 100);
+    expect(jump.round).toBe(3);
+    expect(jump.round).toBe(fine.round);
+    for (const r of [jump, fine]) r.loop = false;
+    jump.advance(600);
+    for (let i = 0; i < 5; i++) fine.advance(fine.now + 100);
+    expect(jump.status).toBe('done');
+    expect(jump.completed).toBe(3);
+    expect(jump.engine.trace()).toEqual(fine.engine.trace());
+    expect(jump.rows).toEqual(fine.rows);
+  });
+
   it('R2 starts with a rejected press, then enables, opens and observes without inventing step-five input', () => {
     const o = regressionCase('R2');
     const run = new DemoRun(o, 'R2');
