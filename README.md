@@ -72,7 +72,7 @@ Run `npm run build:customer` and open one HTML file in `apps/player/dist/custome
 | `orbit.html` | ORBIT-417, articulated, four doors | Independent airport shuttle with different IDs, mounting points, timings and four demonstrations |
 | `index.html` | NOVA-1842, articulated, four doors | Mixed swing and sliding doors, shared STOP light and obstruction recovery |
 | `solo-2.html` | LARK-1202, rigid, two doors | Chinese start, free operation only |
-| `solo-3.html` | DEMO-ARCH-001, rigid, three doors | Play **Enable passenger door buttons** and compare the 3 s actual delay with the 5 s expectation. Retry, then keep the difference and continue |
+| `solo-3.html` | DEMO-ARCH-001, rigid, three doors | Play **Enable passenger door buttons** and compare the 3 s actual delay with the 5 s expectation. Retry, then keep the difference and continue. Open **Activity log** and select a previous attempt to compare its timeline with the current one |
 | `artic-3.html` | CIRRUS-1803, articulated, three doors | Compare the rear section, door-mounted buttons and fixed controls |
 
 Choose a scenario or a pin to locate a button. Press the close-up to make the request. In **Door requests**, compare the outside buttons at Doors 2 and 3 before enabling them. Follow the response beside the button and in **Activity log**. Try the same actions in Side and Top. Both views remain available without WebGL. To try a preset, preview its steps, then select **Start guided demo** or **Play demo**. Starting resets the vehicle and log. Use **中文 / EN** at any time. **Esc** restores the normal layout.

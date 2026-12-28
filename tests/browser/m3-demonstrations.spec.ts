@@ -155,6 +155,54 @@ test('M3 real 3 s vs 5 s discrepancy survives language, repeated attempts, keep 
   await expect(events(page, 'pressed')).toHaveCount(0);
 });
 
+test('M3 retry keeps earlier attempts selectable in either language without mixing scores or events', async ({ page }) => {
+  await load(page, file('solo-3'));
+  await pick(page, 'permission');
+  await btn(page, 'Play demo').click();
+  await step(page, 11000);
+  await state(page, 'difference');
+  await btn(page, 'Activity log').click();
+  const log = page.getByRole('log');
+  const timeline = () => log.locator('[data-event]').evaluateAll(items =>
+    items.map(el => [el.getAttribute('data-at'), el.getAttribute('data-event'), el.textContent]));
+  const original = await timeline();
+  expect(original.length).toBeGreaterThan(3);
+  const attempts = page.getByRole('combobox', { name: 'View attempt' });
+  await expect(attempts).toHaveCount(0);
+  for (let n = 2; n <= 3; n++) {
+    await btn(page, 'Retry step').click();
+    await expect(attempts).toHaveValue(String(n));
+    await expect(attempts.locator('option:checked')).toHaveText('Attempt ' + n + ' · Current');
+    await expect(events(page, 'pressed')).toHaveCount(2);
+    await step(page, 5000);
+    await state(page, 'difference');
+  }
+  await btn(page, 'Keep and continue').click();
+  await state(page, 'done');
+  await expect(attempts.locator('option')).toHaveCount(3);
+  for (const earlier of ['1', '2']) {
+    await attempts.selectOption(earlier);
+    await expect(attempts.locator('option:checked')).toHaveText('Attempt ' + earlier + ' · Previous');
+    expect(await timeline()).toEqual(original);
+    await expect(log).toContainText('Expected 5 s ± 0.1 s');
+    await expect(log).toContainText('Actual 3 s');
+    await expect(log).toContainText('Ended early');
+    await expect(page.locator('.totals')).toContainText('Matched 3 · Differences 1 · Timeouts 0');
+  }
+  await btn(page, '中文').click();
+  const translated = page.getByRole('combobox', { name: '查看尝试记录' });
+  await expect(translated.locator('option:checked')).toHaveText('第 2 次 · 历史');
+  await expect(log).toContainText('实际 3 秒');
+  await expect(log).toContainText('提前结束');
+  expect((await timeline()).map(e => e.slice(0, 2))).toEqual(original.map(e => e.slice(0, 2)));
+  await translated.selectOption('3');
+  await expect(log).not.toContainText('提前结束');
+  await expect(events(page, 'pressed')).toHaveCount(3);
+  await btn(page, '重新开始').click();
+  await expect(translated).toHaveCount(0);
+  await expect(events(page, 'pressed')).toHaveCount(0);
+});
+
 test('M3 internal-only timeout retries then skips with fresh spacing and no catch-up', async ({ page }, info) => {
   const o = customerOrder();
   const flow = o.flows[0]!;

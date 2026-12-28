@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { byId, type DemoFlow, type DemoStep, type Observation } from '@cv/core';
 import type { Outcome, Verdict } from '@cv/scenario';
 import { Icon } from './Icons';
@@ -15,33 +15,58 @@ type Props = Panel & {
 function Activity({ app, copy }: Panel) {
   const { engine, run } = app;
   const { t, language } = copy;
+  const [view, setView] = useState(engine.attempt);
+  const saved = run.history.find(h => h.attempt === view);
+  const source = saved?.trace.events ?? engine.events;
+  const timeouts = saved?.state.timeouts ?? run.timeouts;
+  const label = (attempt: number, current: boolean) =>
+    t('Attempt ' + attempt, '第 ' + attempt + ' 次') + (current ? t(' · Current', ' · 当前') : t(' · Previous', ' · 历史'));
   const events = useMemo(() => {
     // Keep events and timeouts in a single timeline. A later language
     // change uses captured responses, never the current state of the bus.
-    const responded = new Set(engine.events.filter(e => ['accepted', 'pending', 'ring', 'queued', 'retime',
+    const responded = new Set(source.filter(e => ['accepted', 'pending', 'ring', 'queued', 'retime',
       'refresh', 'on', 'opening', 'closing', 'timer', 'takeover', 'demand'].includes(e.kind)).map(e => e.command));
-    const records: { key: string; at: number; kind: string; text: string }[] = engine.events.filter(visibleEvent).map(e => ({
+    const records: { key: string; at: number; kind: string; text: string }[] = source.filter(visibleEvent).map(e => ({
       key: 'e' + e.id, at: e.at, kind: e.kind, text: describeEvent(e, copy) +
         (e.kind === 'repeat' && !responded.has(e.command) ? t(' · No new response', ' · 无新增响应') : ''),
     }));
-    for (const [i, item] of run.timeouts.entries()) {
+    for (const [i, item] of timeouts.entries()) {
       records.push({ key: 't' + i, at: item.at, kind: 'timeout',
         text: t('Timed out · ', '等待超时 · ') + byId(run.flow!.steps, item.step).name[language] });
     }
     return records.sort((a, b) => a.at - b.at);
-  }, [run, engine, engine.events.length, run.timeouts.length, run.generation, language]);
+  }, [run, source, source.length, timeouts, timeouts.length, language]);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useEffect(() => {
-    if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [events.length]);
-  return <div className="activity scroll" ref={log} role="log"
-    onScroll={e => { const p = e.currentTarget; follow.current = p.scrollHeight - p.scrollTop - p.clientHeight < 40; }}>
-    {events.length === 0 && <p className="empty">{t('Your actions will appear here.', '操作与车辆响应将显示在这里。')}</p>}
-    {events.map(e => <p key={e.key} data-event={e.kind} data-at={e.at}>
-      <time>{(e.at / 1000).toFixed(e.at % 10 ? 3 : 2)} s</time>
-      <span>{e.text}</span></p>)}
-  </div>;
+    if (saved && log.current) log.current.scrollTop = 0;
+    else if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [events.length, saved]);
+  return <>
+    {run.history.length > 0 && <select className="attempts" aria-label={t('View attempt', '查看尝试记录')}
+      value={saved?.attempt ?? engine.attempt} onChange={e => {
+        follow.current = true;
+        setView(Number(e.target.value));
+      }}>
+      <option value={engine.attempt}>{label(engine.attempt, true)}</option>
+      {run.history.map(h => <option key={h.attempt} value={h.attempt}>{label(h.attempt, false)}</option>)}
+    </select>}
+    <div className="activity scroll" ref={log} role="log"
+      aria-label={label(saved?.attempt ?? engine.attempt, !saved)}
+      onScroll={e => { const p = e.currentTarget; follow.current = p.scrollHeight - p.scrollTop - p.clientHeight < 40; }}>
+      {saved?.state.rows.filter(r => r.result === 'difference').map(row => {
+        const step = byId(run.flow!.steps, row.step);
+        return <div className="past-result" key={row.step}>
+          <strong>{step.name[language]}</strong>
+          <Results step={step} row={row} copy={copy} />
+        </div>;
+      })}
+      {events.length === 0 && <p className="empty">{t('Your actions will appear here.', '操作与车辆响应将显示在这里。')}</p>}
+      {events.map(e => <p key={e.key} data-event={e.kind} data-at={e.at}>
+        <time>{(e.at / 1000).toFixed(e.at % 10 ? 3 : 2)} s</time>
+        <span>{e.text}</span></p>)}
+    </div>
+  </>;
 }
 
 function expected(check: Observation, copy: Copy) {
@@ -186,7 +211,7 @@ export function Demonstrations(props: Props) {
       {expand}
     </div>
     {active && !app.fault && <PlaybackBar app={app} copy={copy} start={start} review={review} />}
-    {show === 'log' || !flow ? <Activity app={app} copy={copy} /> : <>
+    {show === 'log' || !flow ? <Activity key={run.generation} app={app} copy={copy} /> : <>
       <div className="preview">
         <div className="pick-flow">
           <select value={selected ?? ''} disabled={active} aria-label={t('Choose a demonstration', '选择演示流程')}

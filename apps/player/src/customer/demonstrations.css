@@ -50,5 +50,8 @@ button.primary { background: var(--blue); border-color: #95eaff; color: #002237;
 .next-action { color: #c5e3ff }
 .totals { font-size: .95rem }
 .activity p { padding: 6px 0 }
+.attempts { flex: none; min-width: 0; margin-bottom: 5px; padding: 5px 8px }
+.past-result { margin-bottom: 6px; border-left: 2px solid var(--warn); padding: 7px 10px; background: #122d41 }
+.past-result p { color: var(--muted); padding: 4px 0 0 }
 .activity .empty { display: block; padding-top: 30px }
 .activity time { flex: none; font-size: .93rem; color: var(--muted); min-width: 56px }
