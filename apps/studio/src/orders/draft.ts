@@ -1,4 +1,4 @@
-import { saveRevision, type StudioProject } from '@cv/project';
+import { rebaseSaved, saveRevision, type StudioProject } from '@cv/project';
 
 // Keep the verification state of a field in step with its value. An object-only
 // source from an older file remains intact when no field review exists.
@@ -48,8 +48,7 @@ export class OrderDraft {
       if (dest === 'orders') {
         this.original = file;
         this.saved = version;
-        this.project = { ...this.project, manifest: snapshot.manifest,
-          studio: { ...this.project.studio, history: snapshot.studio.history, savedAt: snapshot.studio.savedAt } };
+        this.project = version === this.change ? snapshot : rebaseSaved(this.project, snapshot);
       }
       return file;
     } finally { this.writing = false; }

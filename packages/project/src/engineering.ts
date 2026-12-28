@@ -116,12 +116,40 @@ function lossless<T>(raw: unknown, data: T, path = ''): T {
   return data;
 }
 
+// Reader and storage metadata change without an engineer editing a business
+// field. Preserve the original reference and review state, including pending.
+// Verify the old values before changing any field so stale inputs stay invalid.
+type Generated = Pick<StudioProject['manifest'], 'workingSave' | 'snapshot'> |
+  { format: number; minimumReader: number };
+function generatedFields(p: StudioProject, before: Generated): StudioProject {
+  const changes = new Set(p.sources.overrides);
+  check(changes.size === p.sources.overrides.length, 'sources.overrides');
+  let changed = false;
+  const records = p.sources.records.map(row => {
+    if (row.owner !== p.manifest.id || !row.field.startsWith('/')) return row;
+    const key = row.field.slice(1);
+    if (!Object.hasOwn(before, key)) return row;
+    const old: number | string = Reflect.get(before, key);
+    const checkedValue: number | string = Reflect.get(p.manifest, key);
+    check(row.checkedValue === old && changes.has(row.id) === row.overridden, row.current);
+    if (old === checkedValue) return row;
+    changed = true;
+    const reference = row.overridden ? row.reference : old;
+    const overridden = checkedValue !== reference;
+    if (overridden) changes.add(row.id);
+    else changes.delete(row.id);
+    return { ...row, reference, checkedValue, overridden };
+  });
+  return changed ? { ...p, sources: { ...p.sources, records, overrides: [...changes] } } : p;
+}
+
 function asProject(parts: Record<string, unknown>, format: number): StudioProject {
   if (format === 4) return lossless(parts, studioSchema.parse(parts));
   const p = lossless(parts, exchangeSchema.parse(parts));
   const m = p.manifest;
   check(m.parent.project === m.id && m.parent.revision < m.revision, 'manifest.parent');
-  return { ...p, manifest: { ...m, format: 4, minimumReader: 4 }, studio: { history: [], savedAt: null } };
+  return generatedFields({ ...p, manifest: { ...m, format: 4, minimumReader: 4 }, studio: { history: [], savedAt: null } },
+    { format: m.format, minimumReader: m.minimumReader });
 }
 
 export async function openEngineering(bytes: Uint8Array, available: ResourceReference[]): Promise<EngineeringFile> {
@@ -137,9 +165,17 @@ export async function openEngineering(bytes: Uint8Array, available: ResourceRefe
   return { status: issues.length ? 'pending' : 'ready', issues, sourceFormat: format, project: p };
 }
 
+// Only advance the saved identity. The editor may hold later changes.
+export function rebaseSaved(p: StudioProject, written: StudioProject): StudioProject {
+  const { workingSave, snapshot } = p.manifest;
+  const { history, savedAt } = written.studio;
+  const manifest = { ...p.manifest, workingSave: written.manifest.workingSave, snapshot: written.manifest.snapshot };
+  return generatedFields({ ...p, manifest, studio: { ...p.studio, history, savedAt } }, { workingSave, snapshot });
+}
+
 export function saveRevision(p: StudioProject, snapshot: string, savedAt: string): StudioProject {
-  return { ...p, manifest: { ...p.manifest, snapshot, workingSave: p.manifest.workingSave + 1 },
-    studio: { ...p.studio, savedAt, history: [...p.studio.history, p.manifest.snapshot] } };
+  return rebaseSaved(p, { ...p, manifest: { ...p.manifest, snapshot, workingSave: p.manifest.workingSave + 1 },
+    studio: { ...p.studio, savedAt, history: [...p.studio.history, p.manifest.snapshot] } });
 }
 
 export async function encodeEngineering(input: StudioProject, available: ResourceReference[]) {
