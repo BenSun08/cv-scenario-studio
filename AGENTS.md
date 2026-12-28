@@ -10,6 +10,24 @@ An explicit request to deliver a named milestone authorizes repeated in-scope im
 - Merge only through a PR with current passing checks, resolved review findings and all repository protections satisfied. Missing checks never count as success. Never bypass or weaken protections, tests or acceptance criteria. Follow the [CI rollout](docs/planning/plan.md#持续集成与合并).
 - Prepare internal packages autonomously. Automate tagging, release, deployment or distribution only for explicitly authorized operations, artifacts and destinations after applicable [release gates](docs/planning/plan.md#发布评审). Keep internal files out of public artifacts. Customer delivery needs its own authorization.
 
+## Milestone metrics
+
+For every authorized milestone, [record the nine metrics](docs/qa/milestone-metrics.md) automatically, without waiting for a reminder. In the primary checkout run `npm run metrics -- start M<N>` once at authorization. Resume the existing record across sessions and PRs. Capture evidence, exclusions and gaps as work proceeds.
+
+| Metric | Count |
+| --- | --- |
+| Autonomous Completion | Fully evidenced parent tasks over all planned parents. Separate conditional completions. |
+| Human Interventions | Requests for owner input, including unanswered requests. |
+| Unnecessary Approvals | Requests for human approval with no decision value, a subset of interventions. |
+| Unnecessary Stops | Voluntary stops while authorized work could continue. |
+| Recovery Failures | Failed resumptions over genuine new-session attempts. |
+| Regression | Distinct confirmed regressions introduced, including those fixed. |
+| False Completion | Distinct parents claimed complete before meeting acceptance, including later corrections. |
+| Rework | Distinct parents requiring correction after owner acceptance, with details. |
+| Usage | Elapsed time including waits, available token, CI and cost data with sources. |
+
+At technical handoff, after integration verification and before cleanup or the final reply, run `npm run metrics -- finish M<N>`. Check the snapshot and comparison, report their paths and gaps. Use zero only for observed absence. Keep unknowns, unsampled recovery and pending acceptance distinct. On owner acceptance or subsequent rework, record a dated follow-up and run `npm run metrics -- compare` without changing the original snapshot. Keep all actual records in ignored `deliverables/internal/`, out of Git, CI uploads and packages.
+
 ## Branches and worktrees
 
 - Start each milestone PR from current `origin/main`. Before merging, verify the reviewed head is unchanged. GitHub may automatically delete the remote branch on merge. Keep a local copy until verification is complete.
