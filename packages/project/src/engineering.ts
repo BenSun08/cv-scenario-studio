@@ -110,12 +110,19 @@ export function checkEngineering(p: StudioProject) {
     check(door.leaves.length === Number(door.kind.at(-1)), '门扇数量 · ' + door.id);
     for (const leaf of door.leaves) leaves.set(leaf.id, door.id);
   }
-  for (const m of p.vehicle.mounts) {
-    check((m.mount === 'leaf') === (m.leaf !== null), '安装区域 · ' + m.id);
-    if (m.leaf && leaves.has(m.leaf)) check(leaves.get(m.leaf) === m.door, '门扇父级 · ' + m.id);
-  }
   const items = inventory(p);
   const objects = new Map(items.map(item => [item.id, item]));
+  for (const mount of p.vehicle.mounts) {
+    check((mount.mount === 'leaf') === (mount.leaf !== null), '安装区域 · ' + mount.id);
+    // An absent target must pass the pending-link and source checks below.
+    // A present target must be of the right kind and agree with its parent.
+    const parent = objects.get(mount.door);
+    check(!parent || parent.kind === 'Door', '安装门区 · ' + mount.id);
+    if (mount.leaf && objects.has(mount.leaf)) {
+      check(leaves.has(mount.leaf), '安装门扇 · ' + mount.id);
+      if (parent) check(leaves.get(mount.leaf) === parent.id, '门扇父级 · ' + mount.id);
+    }
+  }
   const nodes = new Set(items.map(i => i.node as object));
   const { records, pending, overrides } = p.sources;
   if (p.studio.mapping) {

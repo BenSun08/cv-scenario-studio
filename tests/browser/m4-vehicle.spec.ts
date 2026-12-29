@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { makeSample } from '../../tools/m3-sample';
 import { packageSample } from '../../tools/m3-sample-archive';
+import { pendingMountDoor } from '../studio/pending-mount-door';
 import { button, click, create, label, open, readOrder } from './m4-workbench';
 
 test('W1 keeps uncommitted dimensions, validates before mutation and restores the layout preset', async ({ page }) => {
@@ -198,4 +199,33 @@ test('TEST-003 compares the full impact, preserves unresolved references through
   await target.selectOption('');
   await click(page, '车辆与门');
   await expect(label(page, '所属门区')).toHaveValue('tail');
+});
+
+test('an unresolved mount door reopens with its original leaf and only offers the parent door', async ({ page }) => {
+  const input = pendingMountDoor();
+  const original = await packageSample(input);
+  await open(page, original);
+  await click(page, '试演初态');
+  await expect(page.getByRole('alert')).toContainText('1 项未决引用');
+  await click(page, '处理未决引用');
+  const choice = page.locator('.issue-list select[data-target="former-centre"]');
+  await expect(choice.locator('option')).toHaveText(['选择替换目标', '2 号门']);
+  await choice.selectOption('centre');
+  await click(page, '重新关联');
+  await click(page, '撤销');
+  const pending = await readOrder(page);
+  expect(pending.status).toBe('pending');
+  expect(pending.project.sources.pending).toEqual(input.sources.pending);
+  await open(page, pending.bytes);
+  await click(page, '试演初态');
+  await click(page, '处理未决引用');
+  await choice.selectOption('centre');
+  await click(page, '重新关联');
+  const fixed = await readOrder(page);
+  expect(fixed.project.sources.pending).toEqual([]);
+  expect(fixed.project.vehicle.mounts.find(m => m.id === 'mount-centre-pad')).toMatchObject({
+    door: 'centre', leaf: 'centre-leaf-2',
+  });
+  expect(fixed.project.verification).toEqual(input.verification);
+  expect(original.equals(await packageSample(input))).toBe(true);
 });

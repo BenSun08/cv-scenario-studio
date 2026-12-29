@@ -5,6 +5,7 @@ import { inventory } from '../../packages/project/src/exchange-map';
 import { getField, syncRecords, writeLink } from '../../packages/project/src/order-records';
 import { makeSample, sampleResources } from '../../tools/m3-sample';
 import { packageSample } from '../../tools/m3-sample-archive';
+import { pendingMountDoor } from './pending-mount-door';
 
 const project = () => createOrder({number:'REPAIR',layout:'solo-3',language:'zh'},sampleResources());
 
@@ -80,6 +81,40 @@ function checked(p:StudioProject) {
   expect(p.sources.pending).toHaveLength(0);
   return previewOrder(confirmSources(p,inspectBatch(p).map(r=>r.id),'checked against vehicle'));
 }
+
+it('keeps a missing mount door repairable when its leaf still identifies a unique parent', async () => {
+  const source = pendingMountDoor();
+  const bytes = await packageSample(source);
+  const file = await openEngineering(bytes, sampleResources());
+  expect(file.status).toBe('pending');
+  if (file.status !== 'pending') throw Error('Expected an editable draft');
+  const p = file.project;
+  const gap = p.sources.pending[0]!;
+  expect(p.sources.pending).toEqual(source.sources.pending);
+  expect(() => previewOrder(p)).toThrow(/former-centre/);
+  expect(replacements(p, gap).map(r => r.id)).toEqual(['centre']);
+  expect(() => reconnect(p, gap, 'tail')).toThrow(/不兼容/);
+  const repaired = reconnect(p, gap, 'centre');
+  expect(repaired.sources.records.find(r => r.owner === gap.owner && r.field === gap.field)?.state).toBe('pending');
+  expect(checked(repaired).buttons.find(b => b.id === 'centre-pad')).toMatchObject({ door: 'centre', leaf: 2 });
+  expect(p.sources.pending).toEqual([gap]);
+  expect(repaired.verification).toEqual(p.verification);
+  expect(bytes).toEqual(await packageSample(source));
+});
+
+it('rejects an untracked missing parent and a known door that does not own the leaf', async () => {
+  const missing = pendingMountDoor();
+  missing.sources.pending = [];
+  await expect(openEngineering(await packageSample(missing), sampleResources())).rejects.toThrow(/former-centre/);
+  const noReview = pendingMountDoor();
+  noReview.sources.records.find(r => r.id === 'review-missing-door')!.state = 'verified';
+  await expect(openEngineering(await packageSample(noReview), sampleResources())).rejects.toThrow(/former-centre/);
+  for (const [wrong, reason] of [['tail', /门扇父级/], ['centre-leaf-2', /安装门区/]] as const) {
+    const p = makeSample();
+    p.vehicle.mounts.find(m => m.id === 'mount-centre-pad')!.door = wrong;
+    await expect(openEngineering(await packageSample(p), sampleResources())).rejects.toThrow(reason);
+  }
+});
 
 it('repairs an unresolved door before its missing leaf, preserving both location reviews',()=>{
   const p = project();
@@ -158,4 +193,13 @@ it('keeps a duration observation within preceding actions in the same flow',asyn
   const {gap} = lose(p,observation.id,'/expect/fromStep','Step');
   expect(replacements(p,gap).map(t=>t.id)).toEqual(flow.steps.slice(0,-1).filter(s=>s.command).map(s=>s.id));
   expect(checked(reconnect(p,gap,action.id)).id).toBe('ORBIT-417');
+});
+
+it('rejects an existing object used as the wrong kind of mounting target', async () => {
+  const leaf = makeSample();
+  leaf.vehicle.mounts.find(m => m.id === 'mount-centre-pad')!.leaf = 'centre';
+  await expect.soft(openEngineering(await packageSample(leaf), sampleResources())).rejects.toThrow(/门扇/);
+  const frame = makeSample();
+  frame.vehicle.mounts.find(m => m.id === 'mount-centre-rail')!.door = 'centre-leaf-1';
+  await expect(openEngineering(await packageSample(frame), sampleResources())).rejects.toThrow(/门区/);
 });
