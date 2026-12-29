@@ -1,0 +1,54 @@
+.device-nav, .device-filters, .door-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.device-nav { justify-content: space-between; margin-bottom: 14px; }
+.device-nav button[aria-pressed=true] { color: #075cbc; background: #e5f2ff; border-color: #81b9f2; }
+.device-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(340px,32%); align-items: start; gap: 16px; }
+.device-filters, .door-summary { padding: 14px 16px; font-size: 13px; }
+.device-filters input.grow { min-width: 200px; }
+.door-summary { padding-top: 0; }
+.door-summary button { display: grid; text-align: left; justify-content: start; flex: 1 1 124px;
+  white-space: normal; overflow-wrap: anywhere; align-self: stretch; }
+.door-summary button small { font-weight: 450; }
+.device-list { max-height: clamp(350px, 56vh, 760px); overflow: auto; }
+.device-row { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1.3fr) minmax(0, 1fr) 5em; gap: 10px;
+  padding: 12px 17px; font-size: 13px; text-align: left; width: 100%; border-radius: 0; border: none;
+  border-bottom: 1px solid var(--line); white-space: normal; overflow-wrap: anywhere; }
+.device-header { background: #f3f7fb; font-weight: 550; color: #456580; }
+.device-row small { display: block; margin-top: 3px; font-weight: 400; }
+.device-row[aria-pressed=true] { color: #064f9c; background: #ebf5ff; box-shadow: inset 3px 0 var(--accent); }
+.device-detail { font-size: 13px; }
+.device-detail .remove { color: #9d4429; }
+.device-detail summary { font-weight: 550; color: var(--accent); }
+.device-detail details { max-height: 35vh; overflow: auto; }
+.device-detail details p { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.device-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.device-fields label { font-size: 13px; }
+.device-fields input, .device-fields select { height: 38px; }
+.door-checks h3 { margin: 0; font-size: 14px; }
+.scene-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(320px,100%), 1fr)); padding: 16px; gap: 12px; }
+.scene-choices article { padding: 16px; border-radius: 8px; border: 1px solid var(--line); display: grid; gap: 16px; }
+.scene-choices article[data-enabled=true] { border-color: #a6c9e5; background: #f7fcff; }
+.scene-choices strong { color: var(--accent); }
+.scene-choices article :is(span,button) { font-weight: 550; overflow-wrap: anywhere; white-space: normal; }
+.scene-choices article button { font-size: 13px; padding: 6px 10px; }
+.geometry-card .fleet button.door-add { height: 24px; width: 24px; border-radius: 50%; background: #0c344b;
+  border: 1px solid #92deff; color: #bcf0ff; line-height: 1; font-size: 18px; box-shadow: 0 1px 6px #001c37a3; }
+.geometry-card .fleet button.door-add:enabled:hover { background: #dff5ff; color: #073654; }
+@media (max-width: 880px) {
+  .device-layout, .device-fields { grid-template-columns: minmax(0,1fr); }
+  .device-row { padding-inline: 11px; gap: 6px; grid-template-columns: minmax(0,2fr) 1.25fr 1fr 3em; }
+  .device-detail { grid-row: 1; }
+}
+.editor-pins { position: absolute; inset: 0; pointer-events: none; }
+.editor-pins button.device-pin { position: absolute; transform: translate(-50%, -50%); padding: 0; pointer-events: auto; touch-action: none; }
+.editor-pins button[aria-pressed=true] { cursor: move; }
+.editor-pins i { position: absolute; border-left: 1px solid #a4ddf8; }
+.editor-pins small { position: absolute; top: 0; left: 0; background: #143851; color: #ebf9ff; padding: 3px; }
+.profile-editor { display: grid; gap: 18px; grid-template-columns: 128px minmax(0,1fr); margin-bottom: 20px; }
+.physical-preview { min-height: 128px; display: flex; gap: 12px; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(150deg,#f4f8fc,#e6eef5); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.physical-preview .device-face { width: 76px; height: 76px; font-size: 1.25rem; }
+.physical-preview .device-face[data-shape=wide] { width: 88px; height: 60px; }
+.device-fields .full { grid-column: 1 / -1; }
+.device-fields input[type=color] { width: 100%; padding: 3px 5px; }
+.device-fields input[type=file] { min-width: 0; width: 100%; }
+@media (max-width: 670px) { .profile-editor { grid-template-columns: 1fr; } }

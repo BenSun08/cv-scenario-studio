@@ -1,5 +1,6 @@
 import { byId, type CustomerButton } from '@cv/core';
 import type { ReactNode } from 'react';
+import { ButtonSymbol, DeviceFace } from '@cv/visuals';
 import { Icon, type IconName } from './Icons';
 import { category, doorOp, guidance, type Copy } from './messages';
 import type { Playback } from './usePlayback';
@@ -152,9 +153,8 @@ function Key({ button: b, app, copy, selected, select }: Panel & {
       data-id={b.id} data-mount={b.mount} data-light={color} disabled={locked}
       data-hint={hint?.kind === 'press' && hint.id === b.id}
       onClick={() => { select(b.id); send({ kind: 'press', id: b.id }); }}>
-      <span className="housing"><span className="key-face">
-        {b.symbol === 'stop' ? 'STOP' : b.symbol === 'combo' ? <><Icon name="chair" /><Icon name="stroller" /></> :
-          <Icon name={b.symbol} />}
+      <span className="housing"><span className="key-face" data-shape={b.face?.shape}>
+        {b.face ? <DeviceFace face={b.face} symbol={b.symbol} /> : <ButtonSymbol symbol={b.symbol} />}
       </span></span>
     </button>
     <div className="key-info">

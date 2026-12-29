@@ -2,6 +2,8 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { byId, type Simulation } from '@cv/core';
 import { buildBody, hardwarePoint, passengerView, type Perspective, type VehicleGeometry } from './body';
 import type { Camera } from './camera';
+import { DeviceFace } from './DeviceFace';
+import type { Inspection } from './EditorPins';
 import { Flat } from './Flat';
 import { createRenderer } from './render';
 
@@ -43,7 +45,7 @@ type Props = {
   focus: string | null; highlight: string | null; locked: boolean; expand: ReactNode;
   onFocus: (id: string | null) => void; onLocate: (id: string) => void; onDoor: (id: string) => void;
 } & ({ engine: Simulation; inspection?: never } | {
-  engine?: never; inspection: { model: VehicleGeometry; amount: number };
+  engine?: never; inspection: Inspection;
 });
 
 const pct = (value: number, span: number) => 100 * value / span + '%';
@@ -119,8 +121,8 @@ export function PassengerVehicle({ engine, inspection, language, markers, select
             rotate(yaw + (e.key === 'ArrowLeft' ? -.1 : .1));
           }
         }}
+        onPointerDownCapture={() => { moved.current = false; }}
         onPointerDown={e => {
-          moved.current = false;
           if (e.isPrimary && e.button === 0) drag.current = { x: e.clientX, y: e.clientY, angle: yaw };
         }}
         onPointerMove={e => {
@@ -157,10 +159,18 @@ export function PassengerVehicle({ engine, inspection, language, markers, select
             <span>{name}{info && <small>{info}</small>}</span>
           </button>;
         })}
+        {inspection && order.doors.map(({ id }, i) => {
+          if (focus && focus !== id) return null;
+          const pin = camera.project({ x: bus.openings[i]!.x, y: .18, z: 1.27 });
+          return <button key={'add-' + id} type="button" className="door-add"
+            aria-label={label(i + 1, false) + '添加设备'} title="在此门区添加设备"
+            style={{ left: left(pin.x), top: top(pin.y) }} onClick={() => inspection.add(id)}>＋</button>;
+        })}
         {driver && !focus && <strong className="stop-board" data-lit={lit} aria-label={t('Onboard STOP', '车内 STOP')}
           style={{ left: left(driverPin.x), top: top(driverPin.y) }}>STOP</strong>}
-        {markers.map(id => {
-          const b = byId(order.buttons, id);
+        {inspection ? <inspection.Pins inspection={inspection} focus={focus} bus={bus} selected={selected}
+          camera={camera} locate={onLocate} /> : markers.map(id => {
+          const b = byId(engine.order.buttons, id);
           const point = hardwarePoint(bus, order, b, position(b.door));
           const p = camera.project(point);
           if (focus && b.door !== focus) return null;
@@ -168,8 +178,9 @@ export function PassengerVehicle({ engine, inspection, language, markers, select
             data-light={engine?.backlight(id)} aria-pressed={selected === id}
             aria-label={t('Locate ', '定位') + b.name[language]} style={{ left: left(p.x), top: top(p.y) }}
             onClick={() => onLocate(id)}>
+            {b.face ? <DeviceFace face={b.face} symbol={b.symbol} /> :
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/>
-              <circle cx="12" cy="9" r="3" /></svg>
+              <circle cx="12" cy="9" r="3" /></svg>}
           </button>;
         })}
       </div>
@@ -178,7 +189,7 @@ export function PassengerVehicle({ engine, inspection, language, markers, select
       {flatOnly ? <span role="status">{t('3D unavailable · Flat views active', '3D 不可用 · 已启用平面图')}</span> :
         <span>{flat ? t('Front on the left', '左侧为车头') : t('Drag to rotate', '拖动旋转')}
           {' · '}{inspection ? '点门编辑' : locked ? t('Playback', '播放中') : t('Click a door for manual control', '点门手动控制')}</span>}
-      {markers.length > 0 && <span>{t('Pins only locate buttons', '标记仅定位按钮')}</span>}
+      {markers.length > 0 && <span>{inspection ? '拖动选中标记微调' : t('Pins only locate buttons', '标记仅定位按钮')}</span>}
     </div>
   </section>;
 }

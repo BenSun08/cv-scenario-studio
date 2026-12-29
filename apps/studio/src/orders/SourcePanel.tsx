@@ -3,6 +3,7 @@ import {
   changeSource, confirmSources, deviceRecord, directUses, impactOf, inspectBatch, installation, reconnect, replacements,
   setInstallation, type Gap, type OriginRecord, type StudioProject,
 } from '@cv/project';
+import { gate } from './geometry';
 import { ImpactList } from './ImpactSheet';
 import { Sheet } from './OrderControls';
 import type { Edit } from './InitialPanel';
@@ -12,7 +13,8 @@ type Props = {
   choices: Map<string,string>; choose: (key: string, value: string) => void;
 };
 export function gapKey(gap: Gap) {
-  const list = gap.field.replace(/^(\/initial\/(?:on|open|obstructed))\/\d+$/, '$1');
+  const list = gap.field.replace(
+    /^(\/(?:initial\/(?:on|open|obstructed)|holds|buttons|(?:inside|outside)\/requires))\/\d+(?=$|\/id$)/, '$1');
   return JSON.stringify([gap.owner,list,gap.target]);
 }
 const origins = { manual: '人工填写', reference: '参考订单', template: '模板建议', specification: '资料明确' };
@@ -27,7 +29,8 @@ export function Installation({ p, selected, apply }: Pick<Props,'p' | 'selected'
     <strong>{info.label}</strong>
     <div className="row">
       <span className={'chip ' + (status === 'unknown' ? 'warning' : '')}>{description[status]}</span>
-      {status !== 'absent' && <span>{info.quantity === null ? '数量未知' : '实装 ' + info.quantity}</span>}
+      {status !== 'absent' && <span>{info.quantity === null ? '数量未知' :
+        (status === 'unknown' ? '记录数量 ' : '实装 ') + info.quantity}</span>}
       <button onClick={() => edit(true)}>核对实装</button>
     </div>
     {editing && <InstallationSheet p={p} selected={selected} apply={apply} close={() => edit(false)} />}
@@ -65,15 +68,21 @@ function InstallationSheet({ p, selected, apply, close }: Pick<Props,'p' | 'sele
 function ResolveLink({ p, gap, apply, choices, choose }: Pick<Props, 'p' | 'apply' | 'choices' | 'choose'> & { gap: Gap }) {
   const key = gapKey(gap);
   const target = choices.get(key) ?? '';
-  const options = replacements(p, gap);
+  const options = replacements(p, gap).map(({ id, name }) => {
+    const door = p.vehicle.doors.findIndex(d => d.id === id);
+    const label = door >= 0 ? gate(door) : name;
+    return { id, text: label === id ? id : label + ' · ' + id };
+  });
+  const choice = options.find(item => item.id === target);
   if (!options.length && !target) return <p>暂无兼容且未冲突的目标。请在车身或设备中处理，或保留此项待核对。</p>;
   return <div className="row">
     <select aria-label={'替换 ' + gap.target} value={target} onChange={e => choose(key, e.target.value)}>
-      {target && !options.some(item => item.id === target) && <option value={target} disabled>已失效，请重新选择</option>}
-      <option value="">选择新的 {gap.expected}</option>
-      {options.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
+      {target && !choice && <option value={target} disabled>已失效，请重新选择</option>}
+      <option value="">选择替换目标</option>
+      {options.map(item => <option key={item.id} value={item.id}>{item.text}</option>)}
     </select>
-    <button disabled={!options.some(item => item.id === target)} onClick={() => apply(() => reconnect(p, gap, target))}>重新关联</button>
+    {choice && <output>{choice.text}</output>}
+    <button disabled={!choice} onClick={() => apply(() => reconnect(p, gap, target))}>重新关联</button>
   </div>;
 }
 

@@ -1,6 +1,7 @@
 import { customerSchema, id, validateBody } from '@cv/core';
 import { z } from 'zod';
 import { exchangeSchema, sampleCapabilities, type ResourceReference } from './exchange-contract';
+import { iconSchema, profileCapability, profileSchema, verifyIcons } from './profile-contract';
 import { inventory, references } from './exchange-map';
 import { readMembers, writeMembers } from './engineering-zip';
 
@@ -14,14 +15,25 @@ const manifest = exchangeSchema.shape.manifest.extend({
   format: z.literal(4), minimumReader: z.literal(4), workingSave: z.int().nonnegative(),
   parent: exchangeSchema.shape.manifest.shape.parent.nullable(),
 });
-const vehicle = exchangeSchema.shape.vehicle;
+const { vehicle, devices, rules, translations } = exchangeSchema.shape;
+const removed = z.strictObject({
+  id,
+  value: z.union([devices.shape.buttons.element, devices.shape.switches.element,
+    devices.shape.channels.element, devices.shape.sensors.element]),
+  mount: vehicle.shape.mounts.element.optional(),
+  input: rules.shape.inputs.element.optional(),
+  texts: translations.shape.entries, profile: profileSchema.optional(),
+});
 const door = vehicle.shape.doors.element.extend({ direction: customerSchema.shape.doors.element.shape.direction });
 export const studioSchema = exchangeSchema.extend({
   manifest,
+  assets: exchangeSchema.shape.assets.extend({ icons: z.array(iconSchema).max(4096).optional() }),
   vehicle: vehicle.extend({ doors: z.array(door).min(2).max(4) }),
   studio: z.strictObject({
     history: z.array(id), savedAt: z.iso.datetime().nullable(),
     inactiveScenes: exchangeSchema.shape.scenarios.shape.scenes.optional(),
+    profiles: z.array(profileSchema).max(4096).optional(),
+    removed: z.array(removed).optional(),
     formerDoors: z.array(z.strictObject({ door, positionMm: z.int().positive(), layout: vehicle.shape.layout })).optional(),
     previousFields: exchangeSchema.shape.sources.shape.records.optional(),
     number: z.string().trim().min(1).max(100).optional(),
@@ -54,7 +66,7 @@ function unique(ids: string[], path: string) {
 function resourceGaps(p: StudioProject, available: ResourceReference[]) {
   const required = unique(p.manifest.required, 'manifest.required');
   for (const c of sampleCapabilities) check(required.has(c), 'manifest.required · ' + c);
-  const issues = [...required].filter(c => !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
+  const issues = [...required].filter(c => c !== profileCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
   const assets = p.assets.references;
   unique(assets.map(a => a.id), 'assets/references');
   for (const a of assets) {
@@ -95,6 +107,19 @@ export function checkEngineering(p: StudioProject) {
     unique(p.studio.mapping.map(m => m.from), 'studio.mapping · from');
     unique(p.studio.mapping.map(m => m.to), 'studio.mapping · to');
   }
+  const profiles = p.studio.profiles ?? [];
+  if (profiles.length || p.assets.icons?.length) check(m.required.includes(profileCapability), 'manifest.required · ' + profileCapability);
+  unique(profiles.map(r => r.owner), 'studio.profiles');
+  for (const row of profiles) {
+    const node = objects.get(row.owner);
+    check(node && ['Button','Switch','Channel','Obstruction','Buzzer'].includes(node.kind), '设备属性 · ' + row.owner);
+    if (node.kind === 'Button') check('material' in node.node && node.node.material === row.material, '设备物料 · ' + row.owner);
+    if (row.face) check(node.kind === 'Button' && (!row.face.asset ||
+      p.assets.icons?.some(i => i.id === row.face?.asset)), '设备图案 · ' + row.owner);
+  }
+  const removed = p.studio.removed ?? [];
+  unique(removed.map(r => r.id), 'studio.removed');
+  for (const row of removed) check(row.id === row.value.id && !objects.has(row.id), 'studio.removed · ' + row.id);
   const installed = p.studio.installations ?? [];
   unique(installed.map(r => r.owner), 'studio.installations');
   for (const r of installed) {
@@ -206,6 +231,7 @@ export async function openEngineering(bytes: Uint8Array, available: ResourceRefe
   if ((format !== 3 && format !== 4) || head.minimumReader > 4)
     return { status: 'protected', summary: head, issues: ['需要兼容版本 · 格式 ' + format + ' / 读取器 ' + head.minimumReader] };
   const p = asProject(parts, format);
+  await verifyIcons(p.assets.icons);
   const issues = checkEngineering(p);
   const missing = resourceGaps(p, available);
   if (missing.length) return { status: 'protected', summary: head, issues: missing };
@@ -227,6 +253,7 @@ export function saveRevision(p: StudioProject, snapshot: string, savedAt: string
 
 export async function encodeEngineering(input: StudioProject, available: ResourceReference[]) {
   const p = lossless(input, studioSchema.parse(input));
+  await verifyIcons(p.assets.icons);
   checkEngineering(p);
   const issues = resourceGaps(p, available);
   if (issues.length) throw Error(issues.join(' · '));

@@ -1,11 +1,13 @@
 import { type DemoFlow, type ServiceDoor } from '@cv/core';
+import type { Profile, IconData } from './profile-contract';
 import type { ExchangeSample } from './exchange-contract';
 
 export type EngineeringGraph = Omit<ExchangeSample, 'manifest' | 'vehicle'> & {
   vehicle: Omit<ExchangeSample['vehicle'], 'doors'> & {
     doors: (ExchangeSample['vehicle']['doors'][number] & Pick<ServiceDoor,'direction'>)[];
   };
-  studio?: { inactiveScenes?: ExchangeSample['scenarios']['scenes'] | undefined };
+  assets: ExchangeSample['assets'] & { icons?: IconData[] | undefined };
+  studio?: { profiles?: Profile[] | undefined; inactiveScenes?: ExchangeSample['scenarios']['scenes'] | undefined };
   manifest: Pick<ExchangeSample['manifest'], 'id' | 'player' | 'resources' | 'engine' | 'customer'>;
 };
 type ObjectRecord = { id: string };
@@ -95,6 +97,9 @@ export function inventory(p: EngineeringGraph) {
   });
   p.assets.references.forEach((o, i) =>
     add(o, 'Asset', 'M5-05', 'assets/references.json#/references/' + i, ['/resources']));
+  p.assets.icons?.forEach((o, i) => add(o, 'Asset', 'M4-14', 'assets/references.json#/icons/' + i, [], 'source bitmap'));
+  p.studio?.profiles?.forEach((o, i) => add(o, 'DeviceProfile', 'M4-14', 'studio.json#/profiles/' + i,
+    o.face ? ['/buttons/' + devices.buttons.findIndex(b => b.id === o.owner) + '/face'] : [], 'internal device details'));
   const named = new Map(items.map(item => [item.id, item]));
   p.translations.entries.forEach((o, i) => {
     const owner = named.get(o.owner);
@@ -107,7 +112,7 @@ export function inventory(p: EngineeringGraph) {
 
 // Only declared reference fields and containment are edges. Names, material
 // numbers, arbitrary text and provenance labels are never guessed as IDs.
-const links = new Set(['id', 'orderId', 'project', 'door', 'section', 'leaf', 'mountId', 'sensorId', 'sound', 'device',
+const links = new Set(['id', 'orderId', 'project', 'door', 'section', 'leaf', 'mountId', 'sensorId', 'sound', 'device', 'asset',
   'channel', 'button', 'group', 'owner', 'rule', 'fromStep', 'scope', 'clear', 'linked', 'holds', 'related',
   'selected', 'buttons', 'obstructed', 'open', 'on']);
 

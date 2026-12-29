@@ -2,6 +2,7 @@ import { byId, customerSchema, supportedScenes, validateBody, type Customer, typ
 import { studioSchema, type ResourceReference, type StudioProject } from './engineering';
 import { createOrder, installation, modelName } from './orders';
 import { newKey } from './order-records';
+import { samePoint } from './device-catalog';
 import { reconcile } from './impact';
 
 type Layout = Customer['layout'];
@@ -101,6 +102,8 @@ export function moveMount(p: StudioProject, id: string, where: Placement) {
   const door = byId(copy.vehicle.doors, input.door);
   if (input.mount === 'leaf' ? !door.leaves.some(l => l.id === input.leaf) : input.leaf !== null)
     throw Error('请选择所属门口的有效门扇');
+  if (copy.vehicle.mounts.some(m => m.id !== id && samePoint(m, input) && !samePoint(m, mount)))
+    throw Error('安装位置与已有设备重叠，请调整挂点或复用同一实体');
   Object.assign(mount, input);
   for (const b of copy.devices.buttons.filter(b => b.mountId === id)) {
     const outside = input.mount === 'leaf' || input.mount === 'body';

@@ -60,5 +60,7 @@
   .vehicle-workspace, .map-row { grid-template-columns: minmax(0, 1fr); }
   .vehicle-finder { max-height: 215px; }
 }
-.issue-list { display: grid; gap: 8px; max-height: 24vh; overflow-y: auto; }
+.issue-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: 24vh; overflow-y: auto; }
+.issue-list select { width: 100%; text-overflow: ellipsis; }
+.issue-list output { width: 100%; overflow-wrap: anywhere; }
 .issue-list button, .issue-list .row { margin-top: 6px; }

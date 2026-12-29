@@ -148,6 +148,9 @@ small { font-size: .93rem }
   color: white; font-size: .96rem; font-weight: 740;
   box-shadow: 0 0 0 3px #101d28, inset 0 2px 6px #000a, inset 0 -1px 1px #fff4;
 }
+.key-face[data-shape=square] { border-radius: 18%; }
+.key-face[data-shape=wide] { border-radius: 20% / 30%; height: 46px; }
+.key-face .device-face[data-shape=wide] { height: 100%; }
 .key-face .symbol { font-size: 1.5rem; margin: auto }
 .key-face .symbol:only-child { font-size: 2.05rem }
 [data-light=red] .key-face { background: radial-gradient(circle at 50% 20%, #9b1f30, #300c16 75%); border-color: #ff6068 }

@@ -10,3 +10,8 @@ export * from './library';
 export { directUses, confirmSources, inspectBatch, type OriginRecord } from './order-records';
 export * from './impact';
 export * from './vehicle';
+export * from './device-catalog';
+export * from './devices';
+export * from './scenes';
+export * from './profiles';
+export { makeIcon, publicFace, type IconData } from './profile-contract';
