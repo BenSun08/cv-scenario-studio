@@ -4,7 +4,7 @@ import { assembleCustomer, createOrder, encodeEngineering, previewOrder, referen
 import { studioResources } from '../../tools/resource-catalog';
 import { makeSample } from '../../tools/m3-sample';
 import { packageSample } from '../../tools/m3-sample-archive';
-import { button, click, create, label, open, readOrder } from './m4-workbench';
+import { button, click, create, label, open, readOrder, device, selectedId } from './m4-workbench';
 
 const player = (page: Page) => page.frameLocator('iframe[title="正式播放器试演"]');
 const waitForTrial = (page: Page) => expect(page.getByTestId('trial-state')).toHaveText('试演中', { timeout: 8500 });
@@ -36,7 +36,7 @@ test('M4 trial uses the exact player, manual hardware and initial settings. Runt
   await label(page,'控制 3 号门').check();
   await click(page,'核对新增');
   await click(page,'确认变更');
-  const id = await page.getByTestId('selected-id').innerText();
+  const id = await selectedId(page);
   await click(page,'外观与工程属性');
   await label(page,'设备型号').fill('TEST-T1-PRIVATE');
   await label(page,'物料号').fill('CV-INTERNAL-CODE');
@@ -97,19 +97,24 @@ test('D3 exposes the entire feedback identity and returns to the same installed 
   for (const id of [p.devices.channels.find(c=>c.icon==='driver')!.id, p.devices.buzzer.id]) {
     await click(page,'试演与反查');
     await label(page,'反馈设备').selectOption(id);
-    const target = button(page,'定位反馈设备 ' + id);
-    await expect(target).toContainText(id);
-    expect(await target.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    const target = button(page,'查看设备 · ' + (id === p.devices.buzzer.id ? '蜂鸣器' : '司机 STOP'));
+    await expect(target).toHaveAttribute('data-device-id',id);
+    const identity = page.locator('.trial-watch code');
+    await expect(identity).toBeHidden();
+    await page.getByText('查看工程标识',{exact:true}).click();
+    await expect(identity).toBeVisible();
+    await expect(identity).toHaveText(id);
+    expect(await identity.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await target.click();
-    await expect(page.getByTestId('selected-id')).toHaveText(id);
-    await expect(button(page,'设备 ' + id)).toHaveAttribute('aria-pressed','true');
+    await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id',id);
+    await expect(device(page,id)).toHaveAttribute('aria-pressed','true');
   }
 });
 
 test('D3 follows the driver indicator from hardware. Only a real demand has an effective source', async ({page}) => {
   await create(page);
   await click(page,'设备与场景');
-  await click(page,'设备 driver');
+  await device(page,'driver').click();
   await click(page,'反查反馈');
   await expect(label(page,'反馈设备')).toHaveValue('driver');
   const paths = page.getByTestId('configured-paths');
@@ -132,9 +137,9 @@ test('D3 follows the driver indicator from hardware. Only a real demand has an e
   await expect(monitor(page)).toContainText('当前无生效来源');
   await label(page,'反馈设备').selectOption('chair');
   await expect(monitor(page)).toContainText('轮椅下车请求');
-  await click(page,'定位设备 access');
-  await expect(page.getByTestId('selected-id')).toHaveText('access');
-  await expect(button(page,'设备 access')).toHaveAttribute('aria-pressed','true');
+  await paths.locator('button[data-device-id="access"]').click();
+  await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id','access');
+  await expect(device(page,'access')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('iframe')).toHaveCount(0);
 });
 
@@ -212,7 +217,12 @@ test('unresolved inputs cannot start an iframe, and an isolated guest cannot sur
   await open(page,await packageSample(makeSample('pending')));
   await click(page,'试演与反查');
   await click(page,'开始试演');
-  await expect(page.getByRole('alert')).toContainText('former-enable');
+  await expect(page.getByRole('alert')).toContainText('1 项未决引用');
+  await expect(page.getByRole('alert')).not.toContainText('former-enable');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await click(page,'处理未决引用');
+  await label(page,'显示工程标识与路径').check();
+  await expect(page.locator('.issue-list')).toContainText('former-enable');
   await expect(page.locator('iframe')).toHaveCount(0);
   await page.goto('about:blank');
   await create(page);

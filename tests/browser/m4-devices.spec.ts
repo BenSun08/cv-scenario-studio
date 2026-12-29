@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { byId } from '@cv/core';
 import { addDevice, createOrder, encodeEngineering, removeDevice, type AddDevice } from '@cv/project';
 import { studioResources } from '../../tools/resource-catalog';
-import { button, click, create, label, open, readOrder } from './m4-workbench';
+import { button, click, create, label, open, readOrder, device, selectedId } from './m4-workbench';
 
 test('D1 and W1 both identify an existing rear representative before adding equipment, D2 locates the same device', async ({ page }) => {
   await create(page, '铰接四门');
@@ -13,7 +13,7 @@ test('D1 and W1 both identify an existing rear representative before adding equi
   await click(page, '复用 后厢婴儿车下车');
   await expect(page.getByRole('dialog')).toContainText('实装 1 → 2');
   await click(page, '确认变更');
-  await expect(page.getByTestId('selected-id')).toHaveText('rear-pram');
+  await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id','rear-pram');
   await click(page, '场景');
   await click(page, '配置 S12');
   await expect(page.getByText('后厢婴儿车下车 · 2 件')).toBeVisible();
@@ -29,7 +29,7 @@ test('D1 and W1 both identify an existing rear representative before adding equi
   await click(page, '门区');
   await label(page, '筛选门区').selectOption('D3');
   await label(page, '筛选内外').selectOption('inside');
-  await click(page, '设备 rear-pram');
+  await device(page,'rear-pram').click();
   await click(page, '车身定位');
   await expect(page.locator('.fleet [data-id="rear-pram"]')).toHaveAttribute('aria-pressed','true');
   const { project } = await readOrder(page);
@@ -47,19 +47,19 @@ test('D2 distinguishes installed quantities, unknown quantities and unconfirmed 
   await click(page, '门区');
   // Two records represent 12 ordinary and one priority button.
   expect.soft(await first.innerText()).toContain('车内 13 件');
-  await click(page, '设备 priority');
+  await device(page,'priority').click();
   await click(page, '核对实装');
   await label(page, '实装数量').fill('');
   await click(page, '应用实装');
   expect.soft(await first.innerText()).toContain('车内 12 件，另 1 项数量未知');
-  await click(page, '设备 stop');
+  await device(page,'stop').click();
   await click(page, '核对实装');
   await page.getByRole('dialog').getByLabel('设备有无').selectOption('unknown');
   await click(page, '应用实装');
   expect.soft(await page.locator('.installation').innerText()).toContain('记录数量 12');
   expect.soft(await first.innerText()).toContain('1 项实装待核实');
   expect.soft(await first.innerText()).not.toContain('车内 0 件');
-  await click(page, '设备 beam-D2');
+  await device(page,'beam-D2').click();
   await click(page, '核对实装');
   await page.getByRole('dialog').getByLabel('设备有无').selectOption('unknown');
   await click(page, '应用实装');
@@ -70,7 +70,7 @@ test('D2 distinguishes installed quantities, unknown quantities and unconfirmed 
   await click(page, '门区');
   expect.soft(await first.innerText()).toContain('1 项数量未知，1 项实装待核实');
   expect.soft(await second.innerText()).toContain('防夹待核实');
-  await click(page, '设备 beam-D2');
+  await device(page,'beam-D2').click();
   await click(page, '核对实装');
   await page.getByRole('dialog').getByLabel('设备有无').selectOption('absent');
   await click(page, '应用实装');
@@ -87,7 +87,7 @@ test('recognizes the shared boarding key before adding another S05 or S13 device
     await label(page, '设备功能').selectOption(service);
     await label(page, '安装门区').selectOption('D2');
     await click(page, '查看组合键 上车辅助请求');
-    await expect(page.getByTestId('selected-id')).toHaveText('combo');
+    await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id','combo');
   }
   await expect(button(page, '撤销')).toBeDisabled();
   const { project } = await readOrder(page);
@@ -106,10 +106,10 @@ test('D1 offers the S02 combination artwork only on an indoor mount', async ({ p
   await label(page, '安装门区').selectOption('D2');
   await click(page, '核对新增');
   await click(page, '确认变更');
-  const id = await page.getByTestId('selected-id').innerText();
+  const id = await selectedId(page);
   await click(page, '场景');
   await click(page, '配置 S02');
-  await expect(label(page, '代表 ' + id)).toBeEnabled();
+  await expect(page.locator('input[data-device-id="' + id + '"]')).toBeEnabled();
 });
 
 test('D1 recommends an eligible opening door, and D2 and W1 restrict functions to the chosen zone', async ({ page }) => {
@@ -146,7 +146,7 @@ test('D1 recommends an eligible opening door, and D2 and W1 restrict functions t
   await service.selectOption('opening');
   await click(page, '核对新增');
   await click(page, '确认变更');
-  const id = await page.getByTestId('selected-id').innerText();
+  const id = await selectedId(page);
   const { project } = await readOrder(page);
   const added = byId(project.devices.buttons, id);
   expect(byId(project.vehicle.mounts, added.mountId)).toMatchObject({ door: 'D2', mount: 'pole' });
@@ -161,23 +161,26 @@ test('D1 suggests an unused bilingual name after removing an earlier device, and
     const english = await label(page, '设备英文名').getAttribute('placeholder');
     await click(page, '核对新增');
     await click(page, '确认变更');
-    return { id: await page.getByTestId('selected-id').innerText(), name, english };
+    return { id: await selectedId(page), name, english };
   };
   const first = await add();
   const second = await add();
-  await click(page, '设备 ' + first.id);
+  await device(page,first.id).click();
   await click(page, '移除设备');
   await click(page, '确认变更');
   await click(page, '添加设备');
   await expect(label(page, '设备中文名')).not.toHaveAttribute('placeholder', second.name!);
   await expect(label(page, '设备英文名')).not.toHaveAttribute('placeholder', second.english!);
   await label(page, '设备中文名').fill(second.name!);
-  await expect(page.getByRole('dialog')).toContainText(second.id);
+  const duplicate = page.getByRole('dialog').locator('[data-device-id]');
+  await expect(duplicate).toHaveAttribute('data-device-id',second.id);
+  await expect(duplicate).toContainText(second.name!);
+  expect(await duplicate.innerText()).not.toContain(second.id);
   await expect(button(page, '核对新增')).toBeDisabled();
   await page.getByRole('dialog').getByText(/项关联将保留/).click();
   await expect(page.getByRole('dialog').locator('.impact-list')).toContainText('输入关联');
   await click(page, '查看已有设备');
-  await expect(page.getByTestId('selected-id')).toHaveText(second.id);
+  await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id',second.id);
   const third = await add();
   const { project } = await readOrder(page);
   expect(third.id).not.toBe(second.id);
@@ -201,9 +204,9 @@ test('independent hardware survives reopen, conflicts and removal always show ef
   await label(page, '控制 3 号门').check();
   await click(page, '核对新增');
   await click(page, '确认变更');
-  const id = await page.getByTestId('selected-id').innerText();
+  const id = await selectedId(page);
   await label(page, '检索设备').fill('新增后门');
-  await expect(button(page, '设备 ' + id)).toBeVisible();
+  await expect(device(page,id)).toBeVisible();
   await click(page, '订单与初态');
   await label(page, '初态 · 新增后门保持').check();
   const { project, bytes } = await readOrder(page);
@@ -212,17 +215,17 @@ test('independent hardware survives reopen, conflicts and removal always show ef
   await open(page, bytes);
   await expect(label(page,'初态 · 新增后门保持')).toBeChecked();
   await click(page, '设备与场景');
-  await click(page, '设备 ' + id);
+  await device(page,id).click();
   await click(page, '移除设备');
   await expect(page.getByRole('dialog')).toContainText('门策略');
   await click(page, '取消');
-  await expect(button(page, '设备 ' + id)).toBeVisible();
+  await expect(device(page,id)).toBeVisible();
   await click(page, '移除设备');
   await click(page, '确认变更');
-  await expect(button(page, '设备 ' + id)).toHaveCount(0);
+  await expect(device(page,id)).toHaveCount(0);
   await expect(page.getByText(/项未决引用/)).toBeVisible();
   await click(page, '撤销');
-  await expect(button(page, '设备 ' + id)).toBeVisible();
+  await expect(device(page,id)).toBeVisible();
 });
 
 test('moving a switch to a different door keeps the staged replacement for its neighbor',async({page})=>{
@@ -234,11 +237,12 @@ test('moving a switch to a different door keeps the staged replacement for its n
   const p = removeDevice(lost.project,lost.id);
   await open(page,Buffer.from(await encodeEngineering(p,resources)));
   await click(page,'来源核实');
+  await label(page,'显示工程标识与路径').check();
   await click(page,'定位 '+lost.id);
   const target = label(page,'替换 '+lost.id);
   await target.selectOption(spare.id);
   await click(page,'设备与场景');
-  await click(page,'设备 stroller');
+  await device(page,'stroller').click();
   await click(page,'设置作用门组');
   await label(page,'控制 2 号门').uncheck();
   await label(page,'控制 3 号门').check();
@@ -246,6 +250,7 @@ test('moving a switch to a different door keeps the staged replacement for its n
   await expect(page.getByRole('dialog')).toContainText('变更作用门组');
   await click(page,'确认变更');
   await click(page,'来源核实');
+  await label(page,'显示工程标识与路径').check();
   await click(page,'定位 '+lost.id);
   await expect(target).toHaveValue(spare.id);
   await expect(button(page,'保存工程')).toBeDisabled();
@@ -265,12 +270,12 @@ test('selects an independent button as one scene representative and keeps the ot
   await label(page, '设备英文名').fill('New boarding');
   await click(page, '核对新增');
   await click(page, '确认变更');
-  const id = await page.getByTestId('selected-id').innerText();
+  const id = await selectedId(page);
   await click(page, '场景');
   await expect(button(page, '配置 S12')).toBeDisabled();
   await click(page, '配置 S05');
-  await label(page, '代表 combo').uncheck();
-  await label(page, '代表 ' + id).check();
+  await page.locator('input[data-device-id="combo"]').uncheck();
+  await page.locator('input[data-device-id="' + id + '"]').check();
   await click(page, '核对场景');
   await click(page, '确认变更');
   const { project } = await readOrder(page);
@@ -290,7 +295,7 @@ test('restoring a preset skips another device occupying the first spot on the se
     await click(page, '核对新增');
     await click(page, '确认变更');
   }
-  const key = await page.getByTestId('selected-id').innerText();
+  const key = await selectedId(page);
   await click(page, '车身定位');
   const x = label(page, '横向位置 %');
   const y = label(page, '离地高度 mm');
@@ -347,7 +352,7 @@ test('one representative follows leaf motion, body anchor stays put and dragging
 test('custom PNG becomes inert pixels. Materials remain internal when the visible style is reopened', async ({ page }) => {
   await create(page);
   await click(page, '设备与场景');
-  await click(page, '设备 combo');
+  await device(page,'combo').click();
   await click(page, '外观与工程属性');
   const form = page.getByRole('dialog');
   await label(page, '设备型号').fill('MODEL-INTERNAL');
@@ -376,7 +381,7 @@ test('custom PNG becomes inert pixels. Materials remain internal when the visibl
   expect(byId(project.devices.buttons,'combo').material).toBe('PRIVATE-202');
   await open(page, bytes);
   await click(page, '设备与场景');
-  await click(page, '设备 combo');
+  await device(page,'combo').click();
   await expect(page.locator('.device-detail canvas')).toHaveAttribute('height','24');
   await click(page, '外观与工程属性');
   await expect(label(page,'设备工程备注')).toHaveValue('INTERNAL-ONLY-742');
@@ -396,7 +401,7 @@ test('custom PNG becomes inert pixels. Materials remain internal when the visibl
 test('M4 appearance sample uses the actual passenger pictograms, lets engineers clear an optional part code and validates dimensions', async ({ page }) => {
   await create(page, '铰接四门');
   await click(page, '设备与场景');
-  await click(page, '设备 combo');
+  await device(page,'combo').click();
   await click(page, '外观与工程属性');
   const form = page.getByRole('dialog');
   await expect(form.locator('.physical-preview svg')).toHaveCount(2, { timeout: 1200 });
@@ -427,9 +432,9 @@ test('the existing close-up locates a device selected in the equipment list', as
   await click(page, '侧视');
   await label(page, '镜头定位').selectOption('D2');
   await click(page, '设备与场景');
-  await click(page, '设备 rear-pram');
+  await device(page,'rear-pram').click();
   await click(page, '车身定位');
-  await expect(page.getByTestId('selected-id')).toHaveText('rear-pram');
+  await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id','rear-pram');
   await expect(label(page, '镜头定位')).toHaveValue('D3');
   await expect(page.locator('.fleet [data-id="rear-pram"]')).toHaveAttribute('aria-pressed', 'true');
 });

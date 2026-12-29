@@ -4,6 +4,7 @@ import {
   addDevice, availablePoint, deviceRecord, impactOf, reuseDevice, type AddDevice, type Placement, type StudioProject,
 } from '@cv/project';
 import { areas, gate, section } from './geometry';
+import { objectName } from './labels';
 import { ImpactList, type Proposal } from './ImpactSheet';
 import { Sheet } from './OrderControls';
 
@@ -23,7 +24,7 @@ const controls = { enable: '开门使能开关', hold: '婴儿车保持开关', 
   bell: '下车仪表通道', wheelchair: '轮椅仪表通道', stroller: '婴儿车仪表通道', cane: '优先区仪表通道',
   driver: '司机 STOP', buzzer: '蜂鸣器' };
 const icons = { bell: 'bell', wheelchair: 'chair', stroller: 'stroller', cane: 'cane', driver: 'driver' } as const;
-export type EntryPoint = { door?: string; side?: 'inside' | 'outside' };
+export type EntryPoint = { door?: string; side?: 'inside' | 'outside'; sensor?: boolean };
 
 export function DoorChecks({ p, values, set }: { p: StudioProject; values: string[]; set: (next: string[]) => void }) {
   return <div className="door-checks">
@@ -38,7 +39,7 @@ export function DoorChecks({ p, values, set }: { p: StudioProject; values: strin
 
 type Props = { p: StudioProject; at: EntryPoint; close: () => void; select: (id: string) => void; offer: (change: Proposal) => void };
 export function AddDeviceSheet({ p, at, close, select, offer }: Props) {
-  const [key, choose] = useState(at.side === 'outside' ? 'combo' : 'stop');
+  const [key, choose] = useState(at.sensor ? 'sensor' : at.side === 'outside' ? 'combo' : 'stop');
   const [anchor, go] = useState(at.door ?? p.vehicle.doors[0]!.id);
   const [scope, setScope] = useState(at.door ? [at.door] : []);
   const [raw, place] = useState<Placement['mount']>(at.side === 'outside' ? 'body' : 'pole');
@@ -148,16 +149,16 @@ export function AddDeviceSheet({ p, at, close, select, offer }: Props) {
         {b.symbol === 'combo' && <button onClick={() => { select(b.id); close(); }}>查看组合键 {b.name.zh}</button>}
         {b.symbol === option?.symbol &&
           <button onClick={() => submit(b.id)} disabled={!valid || !quantity || b.quantity === null}>复用 {b.name.zh}</button>}
-        <small>{b.id} · 已有 {b.quantity ?? '未知'} 件</small>
+        <small>已有 {b.quantity ?? '未知'} 件</small>
       </div>)}
     </div>}
     {conflicts.map(device => {
       const rows = impactOf(p, [device.id]);
-      return <div className="order-issue" key={device.id}>
-        <p>{key === 'driver' ? '司机 STOP 通道唯一' : existing ? name + '已存在' : '中英文名称与已有设备重复'} · {device.id}</p>
+      return <div className="order-issue" key={device.id} data-device-id={device.id}>
+        <p>{key === 'driver' ? '司机 STOP 通道唯一' : existing ? name + '已存在' : '中英文名称与已有设备重复'} · {objectName(p,device.id)}</p>
         <details>
           <summary>现有对象的 {rows.length} 项关联将保留</summary>
-          <ImpactList rows={rows} />
+          <ImpactList p={p} rows={rows} />
         </details>
         <button onClick={() => { select(device.id); close(); }}>查看已有设备</button>
       </div>;

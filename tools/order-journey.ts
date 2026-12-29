@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Page } from '@playwright/test';
 import { previewOrder } from '@cv/project';
-import { click, label, readOrder, upload } from '../tests/browser/m4-workbench';
+import { click, label, readOrder, upload, device, selectedId } from '../tests/browser/m4-workbench';
 
 type Order = Awaited<ReturnType<typeof readOrder>>;
 export const trialSwitch = '后门试验保持';
@@ -34,8 +34,8 @@ export async function buildBase(page:Page,url:string) {
   await label(page,'控制 3 号门').check();
   await click(page,'核对新增');
   await click(page,'确认变更');
-  const id = await page.getByTestId('selected-id').innerText();
-  await click(page,'设备 combo');
+  const id = await selectedId(page);
+  await device(page,'combo').click();
   await click(page,'单设备模板');
   await label(page,'模板版本').selectOption('2.0.0');
   await click(page,'核对模板变更');

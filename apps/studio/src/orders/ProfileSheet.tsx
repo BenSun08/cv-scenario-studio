@@ -5,6 +5,7 @@ import {
 import { DeviceFace } from '@cv/visuals';
 import { readGraphic } from './graphic';
 import { Sheet } from './OrderControls';
+import { objectName } from './labels';
 import type { Proposal } from './ImpactSheet';
 
 type Appearance = NonNullable<DeviceProfile['face']>;
@@ -25,7 +26,7 @@ export function ProfileSheet({ p, id, offer, close }: {
   const confirm = () => {
     try {
       const next = configureProfile(p,id,{ ...data, material: data.material.trim() || '未填写' },face.asset === custom?.id ? custom : undefined);
-      offer({ title: '更新设备属性 · ' + (button?.name.zh ?? id), next, rows: impactOf(p,[id]) });
+      offer({ title: '更新设备属性 · ' + objectName(p,id), next, rows: impactOf(p,[id]) });
       close();
     } catch (e) { setError(String(e).slice(0,200)); }
   };

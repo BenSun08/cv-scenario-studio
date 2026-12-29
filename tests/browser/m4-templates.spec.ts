@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { compareTemplate, deviceProfile, digest, encodeEngineering, openEngineering } from '@cv/project';
 import { studioResources } from '../../tools/resource-catalog';
-import { button, click, create, label, open, readOrder, upload, url } from './m4-workbench';
+import { button, click, create, label, open, readOrder, upload, url, device } from './m4-workbench';
 
 test('T1 compares by value. Cancel or reopen preserves the pin. Apply replaces one device and supports undo', async ({ page }) => {
   await create(page);
   await click(page,'设备与场景');
-  await click(page,'设备 combo');
+  await device(page,'combo').click();
   await click(page,'单设备模板');
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Aster B1');
@@ -19,7 +19,7 @@ test('T1 compares by value. Cancel or reopen preserves the pin. Apply replaces o
   const before = await digest(first.bytes);
   await open(page,first.bytes);
   await click(page,'设备与场景');
-  await click(page,'设备 combo');
+  await device(page,'combo').click();
   const summary = page.locator('.device-detail');
   await expect(summary).toContainText('T1-button · 1.0.0');
   await click(page,'单设备模板');

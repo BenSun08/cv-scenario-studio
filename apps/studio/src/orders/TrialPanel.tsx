@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ObservationReply } from '@cv/core';
-import { orderNumber, signalNames, type StudioProject } from '@cv/project';
+import { orderNumber, type StudioProject } from '@cv/project';
 import { Icon } from '../Icons';
 import { makeTrial, TrialFrame, type Trial } from './TrialFrame';
 import { TrialFeedback } from './TrialFeedback';
+import { TrialNotice, type Locate } from './TrialNotice';
+import { channelName } from './labels';
 import './trial.css';
 
 type Props = {
   p:StudioProject; version:number; selected:string; pending:boolean; previous:number | undefined;
-  remember:(v:number)=>void; select:(id:string)=>void; locate:(id:string,device:boolean)=>void;
+  remember:(v:number)=>void; select:(id:string)=>void; locate:Locate;
 };
 const runState = {
   running:'流程运行',paused:'已暂停',free:'自由操作',timeout:'等待超时',difference:'有差异',
@@ -17,7 +19,8 @@ const runState = {
 
 export function TrialPanel({ p, version, selected, select, previous, remember, pending, locate }:Props) {
   const [trial, setTrial] = useState<Trial>();
-  const [failure, error] = useState('');
+  const [problem, error] = useState<string | { version:number }>('');
+  const failure = typeof problem === 'string' || problem.version === version ? problem : '';
   const [reading, receive] = useState<ObservationReply>();
   const [building, wait] = useState(false);
   const nonce = useRef(0);
@@ -29,7 +32,7 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
   const current = !!trial && trial.version === version;
   const live = current && reading?.session === trial.session && reading.output === output ? reading : undefined;
   const stale = previous !== undefined && previous !== version;
-  const stop = useCallback((message:string) => {
+  const stop = useCallback((message:typeof failure) => {
     nonce.current++;
     setTrial(undefined); receive(undefined); error(message); wait(false);
   },[]);
@@ -43,8 +46,8 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
       if (nonce.current !== attempt) return;
       setTrial(next);
       wait(false);
-    } catch (e) {
-      if (nonce.current === attempt) stop('暂不能试演。' + String(e).slice(0,440));
+    } catch {
+      if (nonce.current === attempt) stop({version});
     }
   }
   const accept = useCallback((value:ObservationReply) => {
@@ -66,7 +69,8 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
       </div>
     </div>
     {pending && <p className="order-issue">请先处理未应用输入。</p>}
-    {failure && <p role="alert" className="order-issue">{failure}</p>}
+    {failure && (typeof failure === 'string' ? <p role="alert" className="order-issue">{failure}</p> :
+      <TrialNotice p={p} locate={locate} />)}
     <div className="trial-layout">
       <section className="trial-sheet panel">
         <div className="section-title"><h2>正式播放器</h2>
@@ -86,12 +90,13 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
           <label>反馈设备<select aria-label="反馈设备" value={id} onChange={e => {
             if (e.target.value !== id) { select(e.target.value); receive(undefined); }
           }}>
-            {channels.map(c=><option key={c.id} value={c.id}>{signalNames[c.icon]} · {c.id}</option>)}
-            <option value={buzzer}>蜂鸣器 · {buzzer}</option>
+            {channels.map(c=><option key={c.id} value={c.id}>{channelName(p,c.id)}</option>)}
+            <option value={buzzer}>蜂鸣器</option>
           </select></label>
-          <button className="output-link" aria-label={'定位反馈设备 ' + id} onClick={()=>locate(id,true)}>
-            查看设备 · {id} ↗
+          <button className="output-link" data-device-id={id} aria-label={'查看设备 · ' + channelName(p,id)} onClick={()=>locate(id,true)}>
+            查看设备 · {channelName(p,id)} ↗
           </button>
+          <details key={id}><summary>查看工程标识</summary><code>{id}</code></details>
           <TrialFeedback p={p} id={id} live={live} locate={locate} />
         </div>
       </aside>

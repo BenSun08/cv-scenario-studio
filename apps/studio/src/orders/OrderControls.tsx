@@ -9,6 +9,12 @@ import { resources } from './storage';
 
 export const SheetGuard = createContext<(open: boolean) => void>(() => {});
 
+export function DetailSwitch({ checked, change }: { checked:boolean; change:(show:boolean) => void }) {
+  return <label className="check-line">
+    <input type="checkbox" checked={checked} onChange={e => change(e.target.checked)} />显示工程标识与路径
+  </label>;
+}
+
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const guard = useContext(SheetGuard);

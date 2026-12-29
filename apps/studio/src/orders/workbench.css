@@ -15,6 +15,7 @@
 .comparison { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #145987; }
 .order-sheet { width: min(690px,94vw); border: 0; padding: 0; color: inherit; overflow: auto; max-height: 90vh;
   box-shadow: 0 14px 48px #10294033; }
+.orders summary { cursor: pointer; }
 .order-sheet::backdrop { background: #0b243c78; }
 .order-sheet > .section-title { position: sticky; z-index: 1; top: 0; background: white; }
 .sheet-body, .order-form, .pane-body { display: grid; align-content: start; grid-template-columns: minmax(0,1fr); gap: 14px;
@@ -22,6 +23,7 @@
 .sheet-body, .order-form { gap: 20px; }
 .order-form { padding: 0; }
 .sheet-actions { justify-content: flex-end; }
+.order-sheet > .sheet-body > .sheet-actions:last-child { position: sticky; bottom: 0; background: white; padding-block: 10px; }
 .reference-intro { padding: 15px; border-radius: 8px; background: #eef6fd; display: grid; gap: 8px; }
 .model-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .model-options label { border: 1px solid var(--line); background: #f8fafc; cursor: pointer; border-radius: 9px; padding: 14px; }
@@ -38,7 +40,7 @@
 .work-tabs nav button { background: transparent; border: none; border-radius: 0; border-bottom: 3px solid transparent; padding: 12px; }
 .work-tabs nav button[aria-pressed=true] { color: var(--accent); border-bottom-color: var(--accent); }
 .work-tabs .row { font-size: 12px; color: var(--muted); }
-.work-tabs code { color: #28496a; }
+.current-object { color: #28496a; max-width: min(34ch, 70vw); overflow-wrap: anywhere; }
 .work-tabs .chip { border-color: transparent; }
 .working-order > .order-issue { margin: 0 0 16px; }
 .order-overview, .source-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px,29vw,480px); gap: 20px; }
@@ -46,6 +48,11 @@
 .initial-grid { display: grid; padding: 16px 18px; grid-template-columns: 1.35fr 1fr 1fr; gap: 22px; }
 .initial-grid > div + div { padding-left: 18px; border-left: 1px solid var(--line); }
 .initial-grid h3 { margin: 0 0 10px; font-size: 13px; }
+.sensor-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; min-height: 34px; }
+.sensor-row small { color: var(--muted); margin-left: auto; }
+.orders .sensor-row button { min-height: 28px; padding: 2px 5px; border: 0; color: var(--accent); font-size: 12px; }
+.trial-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.trial-notice button { white-space: nowrap; }
 .trial-card { background: #f8fcff; }
 .trial-card .pane-body { gap: 8px; }
 .trial-card button { width: fit-content; }
@@ -58,6 +65,8 @@
 .source-list { max-height: 62vh; overflow: auto; }
 .source-item { display: grid; text-align: left; grid-template-columns: minmax(0, 1fr) auto auto; width: 100%; justify-content: start;
   padding: 12px 18px; gap: 14px; font-size: 13px; white-space: normal; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.source-item, .issue-list button, .batch-list span { overflow-wrap: anywhere; }
+.issue-list button { white-space: normal; height: auto; }
 .source-item small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
 .source-item[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 var(--accent); }
 .record-block { font-size: 13px; }

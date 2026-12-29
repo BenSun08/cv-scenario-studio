@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { byId, type SceneCode } from '@cv/core';
 import { availableScenes, configureScene, impactOf, type StudioProject } from '@cv/project';
+import { objectName } from './labels';
 import { areas, gate } from './geometry';
 import { Sheet } from './OrderControls';
 import type { Proposal } from './ImpactSheet';
@@ -27,9 +28,9 @@ function Configure({ p, row, offer, close }: Omit<Props,'locate'> & { row: Row }
       const m = p.vehicle.mounts.find(m => m.id === b?.mountId);
       const enabled = row.candidates.includes(id);
       return <label className="check-line" key={id}>
-        <input type="checkbox" aria-label={'代表 ' + id} checked={chosen.includes(id)} disabled={!enabled && !chosen.includes(id)}
+        <input type="checkbox" data-device-id={id} aria-label={'代表 ' + (b?.name.zh ?? objectName(p,id))} checked={chosen.includes(id)} disabled={!enabled && !chosen.includes(id)}
           onChange={e => choose(e.target.checked ? [...chosen,id] : chosen.filter(key => key !== id))} />
-        <span>{b ? b.name.zh + ' · ' + (b.quantity ?? '未知') + ' 件' : id}</span>
+        <span>{b ? b.name.zh + ' · ' + (b.quantity ?? '未知') + ' 件' : objectName(p,id)}</span>
         <small>{enabled && m ? gate(p.vehicle.doors.findIndex(d => d.id === m.door)) + ' · ' + areas[m.mount] : '需重新关联'}</small>
       </label>;
     })}</div>
@@ -54,7 +55,7 @@ export function ScenePanel({ p, offer, locate }: Omit<Props,'close'>) {
       </div>
       <div className="row">
         {row.buttons.map(id => <button key={id} title="查看代表位置与外观" onClick={() => locate(id)}>
-          {p.devices.buttons.find(b => b.id === id)?.name.zh ?? id} ↗</button>)}
+          {p.devices.buttons.find(b => b.id === id)?.name.zh ?? objectName(p,id)} ↗</button>)}
         {!row.enabled && <small>{row.candidates.length ? '未启用 · ' + row.candidates.length + ' 个可选代表' :
           ['S11','S12'].includes(row.id) && !p.vehicle.layout.startsWith('artic') ? '本车没有后厢' : '没有适用的已装设备'}</small>}
       </div>

@@ -19,6 +19,9 @@ test('M4 browser copies keep private notes, do not touch caches and cannot edit 
   await expect(page.getByText(/split-service-v2/)).toBeVisible();
   await expect(page.getByRole('button', { name: '打开工程', exact: true })).toHaveCount(0);
   await load(await packageSample(makeSample('pending')));
+  await expect(page.getByText(/1 项未决引用/)).toBeVisible();
+  await expect(page.getByText(/former-enable/).first()).toBeHidden();
+  await page.getByText('查看工程详情',{exact:true}).click();
   await expect(page.getByText(/former-enable/).first()).toBeVisible();
   await load(await packageSample(makeSample()));
   await page.getByRole('button', { name: '打开工程', exact: true }).click();

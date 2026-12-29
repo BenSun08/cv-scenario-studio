@@ -11,6 +11,7 @@ import { InitialPanel, type Edit } from './InitialPanel';
 import type { EntryPoint } from './AddDeviceSheet';
 import { DevicePanel } from './DevicePanel';
 import { TrialPanel } from './TrialPanel';
+import { objectName } from './labels';
 import { VehiclePanel } from './VehiclePanel';
 import { SourcePanel, gapKey } from './SourcePanel';
 import './orders.css';
@@ -55,6 +56,11 @@ function EditOrder({ draft, workspace, close }: {
   const session = workspace?.id ?? '';
   const version = draft.version;
   const reviews = p.sources.records.filter(r => r.state === 'pending').length;
+
+  function locate(id: string, device: boolean) {
+    select(id);
+    switchTab(device ? '设备与场景' : '来源核实');
+  }
 
   const apply: Edit = change => {
     try {
@@ -140,23 +146,22 @@ function EditOrder({ draft, workspace, close }: {
         {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { if (t === '车辆与门') setInspected(true); switchTab(t); }}>{t}</button>)}
       </nav>
       <div className="row">
-        <span>选中 · <code data-testid="selected-id">{selected}</code></span>
+        <span className="current-object">选中 · <strong data-testid="selected-id" data-id={selected}>{objectName(p,selected)}</strong></span>
+        {p.sources.pending.length > 0 && <button className="chip warning" title="可保存草稿，试演前请先重新关联"
+          onClick={() => locate(p.sources.pending[0]!.owner,false)}>{p.sources.pending.length} 项未决引用</button>}
         <button className={reviews ? 'chip warning' : 'chip'} onClick={() => switchTab('来源核实')}>待核实 {reviews}</button>
       </div>
     </div>
-    {p.sources.pending.length > 0 && tab !== '来源核实' && <p className="order-issue">
-      {p.sources.pending.length} 项未决引用 · {p.sources.pending[0]!.target} · 可保存草稿，试演前请检查来源</p>}
     <div hidden={tab !== '订单与初态'}>
-      <InitialPanel project={p} apply={apply} version={version} note={note ?? p.order.note} stage={setNote} />
+      <InitialPanel project={p} apply={apply} version={version} note={note ?? p.order.note} stage={setNote}
+        locate={locate} addSensor={door => { begin({door, sensor:true}); switchTab('设备与场景'); }} />
     </div>
     {inspected && <div hidden={tab !== '车辆与门'}>
       <VehiclePanel add={door => { begin({ door }); switchTab('设备与场景'); }} p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
         sources={() => switchTab('来源核实')} />
     </div>}
     {tab === '试演与反查' && <TrialPanel p={p} version={version} selected={selected} select={select} pending={pending}
-      previous={lastTrial} remember={rememberTrial} locate={(id,device) => {
-        select(id); switchTab(device ? '设备与场景' : '来源核实');
-      }} />}
+      previous={lastTrial} remember={rememberTrial} locate={locate} />}
     {tab === '设备与场景' && <DevicePanel trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
       add={begin} locked={geometryInput} sources={() => switchTab('来源核实')} locate={id => {
         select(id); setInspected(true); switchTab('车辆与门');
