@@ -40,6 +40,8 @@
     "test:windows": "node tools/windows-smoke.mjs",
     "handoff:m3": "node tools/handoff-m3.mjs",
     "measure:m3": "node tools/measure-m3.mjs",
+    "handoff:m4": "node tools/handoff-m4.mjs",
+    "measure:m4": "node tools/measure-m4.mjs",
     "replay:m3": "node tools/replay-m3.mjs",
     "replay:m2": "node tools/measure.mjs --replay",
     "measure:m2": "node tools/measure.mjs",

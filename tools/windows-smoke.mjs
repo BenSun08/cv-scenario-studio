@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { verifyDelivery } from './windows-delivery.mjs';
 import { verifyEmbedded } from './embedded.mjs';
 import { trialOrders } from './windows-orders.mjs';
+import { trialScale } from './windows-scale.mjs';
 import { verifyZip, verifiedFiles, executable, sha } from './portable.mjs';
 
 assert.equal(process.platform, 'win32');
@@ -58,7 +59,7 @@ async function trial(dir, userDir, mode, runtime) {
   try {
     const log = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
       '-AppId', String(child.pid), '-Workspace', userDir, '-Mode', mode, ...(runtime ? ['-Runtime', runtime] : [])],
-    { timeout: 100000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+    { timeout: mode === 'orders-scale' ? 360000 : 100000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
     console.log(log);
     assert.match(log, /Confirmed clean editor exit and WebView2 processes closed/);
     // UI Automation has already observed the normal exit. Let Node collect
@@ -108,6 +109,7 @@ try {
   assert.equal(probe(process.env), 0, 'program must remain executable in a read-only directory');
   assert.equal(sha(readFileSync(program)), sha(files.get(executable)));
   await trialOrders(root, join(base, '订单库验证'), trial);
+  if (!llvm) await trialScale(root, join(base, '分档验证'), trial);
   const elapsed = await trial(root, workspace, 'edit');
   console.log('M2 first extraction launch incl. harness attachment (ms)', elapsed);
   const before = readFileSync('tests/fixtures/m2/demo-v2-5s.cvproj');
@@ -125,11 +127,13 @@ try {
   if (process.argv.includes('--rollback')) await rollback(after, before, name);
   // Start the automation host before timing. Each observation uses a new
   // process, fresh profile and new workspace. No application flags expose IPC.
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
-    '-Mode', 'startup', '-Program', program, '-Workspace', base], {
-    timeout: 190000, stdio: 'inherit',
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: offlineArgs },
-  });
+  for (const mode of ['startup', 'orders-startup']) {
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', 'tools/window.ps1',
+      '-Mode', mode, '-Program', program, '-Workspace', base], {
+      timeout: 190000, stdio: 'inherit',
+      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: offlineArgs },
+    });
+  }
   // Trial a private, pinned folder inside this disposable runner only. This
   // is a loading/ACL test, not permission to redistribute the installed runtime.
   const installed = join(process.env['ProgramFiles(x86)'], 'Microsoft', 'EdgeWebView', 'Application');

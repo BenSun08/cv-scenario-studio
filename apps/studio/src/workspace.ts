@@ -3,12 +3,38 @@ import { decodeProject, digest, encodeProject, example, record, sameBytes, type 
 import { desktop } from './native';
 
 const key = () => window.__CV_EDITOR_KEY__;
-export const binary = (data: string) => Uint8Array.from(atob(data), c => c.charCodeAt(0));
-export const base64 = (data: Uint8Array) => {
-  let result = '';
-  for (let i = 0; i < data.length; i += 8192) result += String.fromCharCode(...data.subarray(i, i + 8192));
-  return btoa(result);
-};
+// Tauri and the embedded player both send padded, standard Base64.
+// Avoid an intermediate array of numbers for every byte of a large order.
+export function binary(data: string) {
+  const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
+  if (data.length % 4 || data.indexOf('=') !== (padding ? data.length-padding : -1))
+    throw Error('无效的工程传输数据');
+  const typed = Uint8Array as typeof Uint8Array & { fromBase64?: (text: string) => Uint8Array };
+  const size = data.length / 4 * 3 - padding;
+  if (typed.fromBase64) {
+    const result = typed.fromBase64(data);
+    if (result.length !== size) throw Error('工程传输长度不符');
+    return result;
+  }
+  const result = new Uint8Array(size);
+  let at = 0;
+  for (let i = 0; i < data.length; i += 32768) {
+    const part = atob(data.slice(i, i + 32768));
+    for (let n = 0; n < part.length; n++) result[at++] = part.charCodeAt(n);
+  }
+  if (at !== size) throw Error('工程传输长度不符');
+  return result;
+}
+
+export function base64(data: Uint8Array) {
+  const typed = data as Uint8Array & { toBase64?: () => string };
+  if (typed.toBase64) return typed.toBase64();
+  // A multiple of three leaves padding only on the last chunk.
+  const parts = [];
+  for (let i = 0; i < data.length; i += 6144)
+    parts.push(btoa(Reflect.apply(String.fromCharCode, undefined, data.subarray(i, i + 6144))));
+  return parts.join('');
+}
 export const projectName = 'DEMO-ARCH-001.cvproj';
 
 export function download(name: string, contents: Uint8Array, type: string) {

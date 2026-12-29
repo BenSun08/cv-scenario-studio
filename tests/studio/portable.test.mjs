@@ -72,3 +72,21 @@ test('recover the embedded editor and reject stale UI, player, policy and trunca
   assert.throws(() => verifyEmbedded(binary, positions, { ...input, csp: Buffer.from('other') }), /preview policy/);
   assert.throws(() => verifyEmbedded(binary.subarray(0, -1), positions, input), /out of bounds/);
 });
+
+test('a recovery trial rejects the manual branch, reused identities or a lost input', async () => {
+  const { verifyRecovery } = await import('../../tools/windows-orders.mjs');
+  const make = (snapshot, history, workingSave) => ({
+    manifest: { id: 'synthetic-order', snapshot, workingSave }, studio: { history, savedAt: 'test' },
+    order: { initial: { on: ['release-key'] } },
+  });
+  const manual = make('manual',['base'],10);
+  const automatic = make('auto',['base'],10);
+  const recovered = make('recovered',['base','auto'],11);
+  verifyRecovery(manual,automatic,recovered);
+  assert.throws(() => verifyRecovery(manual,manual,recovered));
+  assert.throws(() => verifyRecovery(manual,automatic,make('recovered',['base','manual'],11)));
+  assert.throws(() => verifyRecovery(manual,automatic,make('auto',['base','auto'],11)));
+  assert.throws(() => verifyRecovery(manual,automatic,make('manual',['base','auto'],11)));
+  recovered.order.initial.on = [];
+  assert.throws(() => verifyRecovery(manual,automatic,recovered));
+});

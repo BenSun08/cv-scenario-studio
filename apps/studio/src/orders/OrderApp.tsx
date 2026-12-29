@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { changes, compareOrders, orderNumber, relations } from '@cv/project';
+import { changes, compareOrders, orderNumber, ProjectSizeError, relations } from '@cv/project';
 import { Icon } from '../Icons';
 import { desktop } from '../native';
 import { OrderDraft, type Destination } from './draft';
@@ -92,7 +92,7 @@ function EditOrder({ draft, workspace, close }: {
           mode === 'exchange' ? '交换副本已写入 exchange/' + file.name : '保存成功 · 已回读验证');
       }
     } catch (e) {
-      setError('写入失败，请重试或另存。' + String(e).slice(0, 240));
+      setError(e instanceof ProjectSizeError ? e.message : '写入失败，请重试或另存。' + String(e).slice(0, 240));
     } finally { setBusy(false); refresh(); }
   }
 

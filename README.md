@@ -63,6 +63,8 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run replay:m2` | Produce deterministic R1, R2, R3 and retiming evidence. Add `-- --verify <file>` to compare a saved replay |
 | `npm run measure:m2` | After the Studio build, measure 13 synthetic profiles and the two offline browser apps locally |
 | `npm run handoff:m3` | After building the customer files, verify the ORBIT-417 projection and three M4-00 samples. Write a fresh internal copy with a bilingual start page, schemas, checklists, traces and file digests |
+| `npm run handoff:m4` | After the Studio build, create and verify an internal order pack across four layouts, forks, a pending draft and protected originals |
+| `npm run measure:m4` | After the Studio build, measure five cold starts and 13 offline authoring profiles. See [inputs, timing boundaries and limitations](docs/qa/m4-measurement.md) |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
 
 ### M4 workspace
@@ -80,6 +82,8 @@ Use **车辆与门** to [inspect the body and door attachments](docs/architectur
 Choose **设备与场景** to [inspect installed hardware, choose a scene representative and edit its appearance](docs/architecture/m4-workspace.md#设备与场景). On an articulated four-door bus, reuse the rear stroller button at door 3. Check that the installed count becomes two and S12 still has one representative. Locate the same button from the door area and inspect its mounting position.
 
 Compare a version under **单设备模板** and review its values and dependencies before applying it. In **试演与反查**, start the [isolated player](docs/architecture/m4-workspace.md#单设备模板与试演). Trigger S01 and S02, then open door 1 and inspect the remaining request for the shared indicator. Switching views closes the player. Changes to a draft invalidate the earlier trial.
+
+For the complete internal walkthrough, run `npm run handoff:m4` after the build. Open `START.html` in the new folder printed by the command. Its independent exercise uses the desktop editor and two workspaces. The browser walkthrough uses local files. Try `DEMO-04.cvproj` for mixed door types, then locate the missing mount in `TEST-003.cvproj`. Compare `FORK-A.cvproj` and `FORK-B.cvproj` before saving either one. The [journey test](tests/browser/m4-journey.spec.ts) uses the same authoring controls. The pack includes 11 synthetic projects, three screenshots, `checks/verification.json` and `SHA256SUMS`.
 
 For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
 

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src 'self' file:;base-uri 'none';form-action 'none'">
+<title>M4 · CV Scenario Studio</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f9fb;--paper:white;--ink:#112937;--hint:#4b6271;--line:#d5e1e7;--action:#006a66;--accent:#004e76}
+@media(prefers-color-scheme:dark){:root{--bg:#0e171e;--paper:#182530;--ink:#eef6fa;--hint:#b4c7d1;--line:#354753;--action:#6fd8c5;--accent:#91d4fa}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{width:min(1100px,92vw);margin:0 auto;padding-bottom:40px}
+header,footer{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:20px 0;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);font-weight:650}header b{color:var(--action)}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.28;letter-spacing:-.02em;margin:8px 0 16px}
+h2{line-height:1.4;margin:0 0 8px;font-size:22px}p{margin:6px 0 12px}small,footer,p{color:var(--hint)}
+a{color:var(--accent);font-weight:650;text-underline-offset:3px;overflow-wrap:anywhere}
+a.open{display:inline-block;padding:10px 20px;border-radius:8px;background:var(--action);color:var(--paper);text-decoration:none;margin:8px 0}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:18px}
+.hero{grid-template-columns:1fr 1.06fr;align-items:center;margin:36px 0;gap:28px}
+img{display:block;width:100%;border:1px solid var(--line);border-radius:12px}
+article{border:1px solid var(--line);background:var(--paper);padding:22px;border-radius:10px}
+ul{margin:12px 0 0;padding-left:20px}li{margin:9px 0}span{display:block}
+details{background:var(--paper);border:1px solid var(--line);padding:16px 22px;border-radius:10px}
+summary{cursor:pointer;font-weight:650}summary+p{margin-top:14px}
+.exercise{margin-bottom:18px}.exercise li small{display:block}.exercise li{padding-left:4px}
+summary:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+@media(max-width:760px){section,.hero{grid-template-columns:1fr}.hero{margin:24px 0}article{padding:16px}header{gap:0}}
+</style>
+<main>
+<header><b>CV Scenario Studio · M4</b><small>内部试用 · Synthetic orders only</small></header>
+<section class="hero">
+<div>
+<h1>订单、车辆与设备</h1>
+<p>从空白订单开始，或在订单库导入下方的合成工程。所有样例都可以离线使用。请保留原件，另存自己的副本。</p>
+<a class="open" href="Studio-M4.html">打开 Studio　↗</a>
+<small><span>Chrome / Edge · 浏览器保存至下载目录。</span>Use the desktop editor for workspaces, backups and recovery.</small>
+</div>
+<a href="checks/mixed.png"><img src="checks/mixed.png" alt="DEMO-04 铰接四门混装，侧视图及安装区"></a>
+</section>
+<details class="exercise"><summary>负责人独立体验 · Independent exercise</summary>
+<p>使用桌面版、两个独立工作空间和合成订单。先独立操作，再用下方样例复查。浏览器版只提供本地导入和下载。</p>
+<ol>
+<li>从空白建单，添加设备并设置初态。试演后关闭重开，核对保存的初态。
+<small lang="en">Start from a blank desktop order. Add hardware, set initial inputs, try the player and reopen the saved order.</small></li>
+<li>参考原单新建，换车型并混装不同门型。核对单节两门、单节三门、铰接三门和铰接四门这四种布局。
+<small lang="en">Create a separate order from a reference, change the vehicle and mix door types. Check all four layouts.</small></li>
+<li>在两个工作空间交换和继续修订，识别分叉。将可恢复版本另存为副本，核对原件未变。
+<small lang="en">Exchange files between two workspaces, continue a revision, identify a fork and recover a separate copy. Verify the originals.</small></li>
+<li>保留一份有未决引用的草稿。重开后定位失效关系，核对不能试演。缺少必要能力时检查只读保护。
+<small lang="en">Locate an unresolved reference after reopening. Check that preview is blocked and unsupported files stay protected.</small></li>
+</ol>
+</details>
+<section>
+<article><h2>继续配置 · Editable</h2>
+<p>打开“导入工程”，从同目录的 project 文件夹选取。</p>
+<ul>
+<li><a href="project/DEMO-ARCH-001.cvproj" download>DEMO-ARCH-001</a>　单节三门。核对后门试验保持开关、外部组合键和初态。</li>
+<li><a href="project/DEMO-04.cvproj" download>DEMO-04</a>　参考新建的铰接四门。四种门型混装。S05 与 S13 共用组合键。</li>
+<li><a href="project/DEMO-01.cvproj" download>DEMO-01</a>　单节两门</li>
+<li><a href="project/DEMO-03.cvproj" download>DEMO-03</a>　铰接三门</li>
+</ul></article>
+<article><h2>保留问题 · Pending</h2>
+<p><a href="project/TEST-003.cvproj" download>TEST-003</a>　从四门改成单节两门。可继续编辑，保留失效的安装点和原预期。试演应被阻止。</p>
+<p>在“来源核实”查找 <strong>mount-tail-pad/door</strong>。选“定位”，切到“车辆与门”核查原位置。</p>
+<a href="checks/missing.png">查看定位结果 ↗</a>
+</article>
+</section>
+<details><summary>交换、分叉及旧版原件 · Exchange and compatibility</summary>
+<p><a href="project/FORK-A.cvproj" download>FORK-A</a> 和 <a href="project/FORK-B.cvproj" download>FORK-B</a> 是同一原单的两份独立修订。先后导入，查看<a href="checks/fork.png">分叉差异</a>。不要按同名或保存序号覆盖。</p>
+<p>格式 3 原件　<a href="project/ORBIT-417.cvproj" download>ORBIT-417</a> ·
+<a href="project/ORBIT-417-pending.cvproj" download>失效开关</a> ·
+<a href="project/ORBIT-417-unsupported.cvproj" download>缺少能力</a>。后两份分别保留 former-enable 和只读保护。</p>
+<p><a href="project/TEST-015.cvproj" download>TEST-015</a>　从完整 ORBIT 工程另存。仅改变订单初始使能及保存元数据。可在第二个工作空间打开，核对规则、流程、独立用例和双语。</p>
+</details>
+<footer><small>仅供工程验证。演示与自动化检查不代替负责人独立体验。</small><a href="checks/verification.json">检查记录 · Evidence</a></footer>
+</main>
+</html>
