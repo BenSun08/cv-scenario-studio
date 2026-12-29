@@ -9,6 +9,7 @@ function inputs() {
   return {
     html: readFileSync('apps/studio/dist/index.html', 'utf8'),
     csp: readFileSync('apps/studio/dist/preview-csp.txt'),
+    customer: readFileSync('apps/player/dist/customer/template.html'),
     template: readFileSync('apps/player/dist/template.html'),
   };
 }
@@ -26,8 +27,9 @@ export function verifyEmbedded(binary, positions, expected = inputs()) {
   const normalized = serialize(parse(editor.toString('utf8'))).replace(' nonce="__TAURI_STYLE_NONCE__"', '');
   assert.ok(normalized === serialize(parse(expected.html)), 'stale embedded editor');
   assert.ok(editor.includes(expected.template.toString('base64')), 'stale embedded player');
+  assert.ok(editor.includes(expected.customer.toString('base64')), 'stale embedded customer player');
   assert.ok(policy.equals(expected.csp), 'stale preview policy');
-  return { editor: sha(editor), playerTemplate: sha(expected.template), previewPolicy: sha(policy) };
+  return { editor: sha(editor), playerTemplate: sha(expected.template), customerTemplate: sha(expected.customer), previewPolicy: sha(policy) };
 }
 
 // Cached builds may have several generations. Locate actual content in

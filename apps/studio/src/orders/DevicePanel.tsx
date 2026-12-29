@@ -4,6 +4,7 @@ import {
   type DeviceRole, type Identifier, type StudioProject,
 } from '@cv/project';
 import { DeviceFace } from '@cv/visuals';
+import { TemplateSheet } from './TemplateSheet';
 import { ProfileSheet } from './ProfileSheet';
 import { AddDeviceSheet, DoorChecks, type EntryPoint } from './AddDeviceSheet';
 import { ImpactSheet, type Proposal } from './ImpactSheet';
@@ -17,7 +18,7 @@ import './devices.css';
 const modes = ['设备清单', '门区', '场景'] as const;
 type Props = {
   p: StudioProject; apply: Edit; selected: string; select: (id: string) => void; locate: (id: string) => void;
-  at?: EntryPoint | undefined; add: (point?: EntryPoint) => void; locked: boolean; sources: () => void;
+  at?: EntryPoint | undefined; add: (point?: EntryPoint) => void; trace: () => void; locked: boolean; sources: () => void;
 };
 type Offer = (proposal: Proposal) => void;
 
@@ -42,17 +43,19 @@ function Scope({ p, id, close, offer }: { p: StudioProject; id: string; close: (
   </Sheet>;
 }
 
-function DeviceDetail({ p, row, apply, locate, sources, offer, locked }: Pick<Props, 'p'|'apply'|'locate'|'sources'|'locked'> & {
+function DeviceDetail({ p, row, apply, locate, sources, trace, offer, locked }: Pick<Props, 'p'|'apply'|'locate'|'sources'|'trace'|'locked'> & {
   row: Identifier; offer: Offer;
 }) {
   const [scope, setScope] = useState(false);
+  const [template, openTemplate] = useState(false);
   const [profile, openProfile] = useState(false);
   const [error, setError] = useState('');
   const id = row.id;
   const links = useMemo(() => impactOf(p,[id]), [p,id]);
   const fixed = row.role === 'door' || row.role === 'power';
   const button = p.devices.buttons.find(b => b.id === id);
-  const face = publicFace(p.studio.profiles?.find(r => r.owner === id)?.face ?? null,p.assets.icons);
+  const details = p.studio.profiles?.find(r => r.owner === id);
+  const face = publicFace(details?.face ?? null,p.assets.icons);
   function remove() {
     try {
       const next = removeDevice(p,id);
@@ -68,6 +71,7 @@ function DeviceDetail({ p, row, apply, locate, sources, offer, locked }: Pick<Pr
       </div>}
       {fixed ? <strong>{row.label}</strong> : <Installation p={p} selected={id} apply={apply} />}
       <dl><dt>稳定身份</dt><dd><code>{id}</code></dd>
+        {details?.template && <><dt>模板来源</dt><dd>{details.template.code} · {details.template.version}</dd></>}
         <dt>功能</dt><dd>{row.function}</dd>
         {!!row.doors.length && <><dt>关联门</dt><dd>{row.doors.map(key => {
           const i = p.vehicle.doors.findIndex(d => d.id === key);
@@ -77,8 +81,10 @@ function DeviceDetail({ p, row, apply, locate, sources, offer, locked }: Pick<Pr
       <div className="row">
         {(row.role === 'button' || row.role === 'door' || row.role === 'obstruction') &&
           <button className="primary" onClick={() => locate(row.role === 'obstruction' ? row.doors[0]! : id)}>车身定位</button>}
+        {['driver','indicator','buzzer'].includes(row.role) && <button className="primary" onClick={trace}>反查反馈</button>}
         {row.role === 'switch' && <button onClick={() => setScope(true)}>设置作用门组</button>}
         {!fixed && <button onClick={() => openProfile(true)}>外观与工程属性</button>}
+        {!fixed && <button onClick={() => openTemplate(true)}>单设备模板</button>}
         {!fixed && <button className="remove" disabled={locked} onClick={remove}>移除设备</button>}
       </div>
       {error && <div className="order-issue" role="alert">{error}</div>}
@@ -87,6 +93,7 @@ function DeviceDetail({ p, row, apply, locate, sources, offer, locked }: Pick<Pr
         {links.map(link => <p key={link.id}><strong>{link.label}</strong><br /><small>{link.path}</small></p>)}
       </details>
     </div>
+    {template && <TemplateSheet p={p} id={id} close={() => openTemplate(false)} offer={offer} />}
     {profile && <ProfileSheet p={p} id={id} close={() => openProfile(false)} offer={offer} />}
     {scope && <Scope p={p} id={id} close={() => setScope(false)} offer={offer} />}
   </section>;
@@ -105,7 +112,7 @@ function installedButtons(rows: Identifier[], side: 'inside' | 'outside') {
   return (count ? count + ' 件，另 ' : '') + notes.join('，');
 }
 
-export function DevicePanel({ p, selected, select, apply, locate, at, add, locked, sources }: Props) {
+export function DevicePanel({ p, selected, select, apply, locate, at, add, locked, sources, trace }: Props) {
   const [mode, setMode] = useState<typeof modes[number]>('设备清单');
   const [role, filterRole] = useState<DeviceRole | ''>('');
   const [query, search] = useState('');
@@ -185,7 +192,7 @@ export function DevicePanel({ p, selected, select, apply, locate, at, add, locke
           </button>)}
         </div>
       </section>
-      {row ? <DeviceDetail key={row.id} p={p} row={row} apply={apply} locate={locate} sources={sources} offer={offer} locked={locked} /> :
+      {row ? <DeviceDetail key={row.id} p={p} row={row} apply={apply} locate={locate} sources={sources} trace={trace} offer={offer} locked={locked} /> :
         <aside className="panel pane-body"><h2>选择设备</h2><p className="muted">查看实装与反向引用，或在车身上选择挂点。</p></aside>}
     </div>}
     {at && !proposal && <AddDeviceSheet p={p} at={at} close={() => add()} select={showDevice} offer={v => { add(); offer(v); }} />}

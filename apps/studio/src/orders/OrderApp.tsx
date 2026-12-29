@@ -8,15 +8,16 @@ import { OrderLibrary, type Imports } from './OrderLibrary';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { Differences, Sheet, SheetGuard } from './OrderControls';
 import { InitialPanel, type Edit } from './InitialPanel';
-import { VehiclePanel } from './VehiclePanel';
 import type { EntryPoint } from './AddDeviceSheet';
 import { DevicePanel } from './DevicePanel';
+import { TrialPanel } from './TrialPanel';
+import { VehiclePanel } from './VehiclePanel';
 import { SourcePanel, gapKey } from './SourcePanel';
 import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '试演与反查', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -38,11 +39,12 @@ function EditOrder({ draft, workspace, close }: {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState<string>();
-  const [adding, begin] = useState<EntryPoint>();
-  const [dialog, guard] = useState(false);
   const [choices, setChoices] = useState(new Map<string,string>());
   const [selected, select] = useState(draft.project.order.id);
   const [tab, switchTab] = useState<Tab>('订单与初态');
+  const [adding, begin] = useState<EntryPoint>();
+  const [lastTrial, rememberTrial] = useState<number>();
+  const [dialog, guard] = useState(false);
   const [inspected, setInspected] = useState(false);
   const [geometryInput, setGeometryInput] = useState(false);
   const [recovered, setRecovered] = useState(-1);
@@ -151,7 +153,11 @@ function EditOrder({ draft, workspace, close }: {
       <VehiclePanel add={door => { begin({ door }); switchTab('设备与场景'); }} p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
         sources={() => switchTab('来源核实')} />
     </div>}
-    {tab === '设备与场景' && <DevicePanel p={p} apply={apply} selected={selected} select={select} at={adding}
+    {tab === '试演与反查' && <TrialPanel p={p} version={version} selected={selected} select={select} pending={pending}
+      previous={lastTrial} remember={rememberTrial} locate={(id,device) => {
+        select(id); switchTab(device ? '设备与场景' : '来源核实');
+      }} />}
+    {tab === '设备与场景' && <DevicePanel trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
       add={begin} locked={geometryInput} sources={() => switchTab('来源核实')} locate={id => {
         select(id); setInspected(true); switchTab('车辆与门');
       }} />}

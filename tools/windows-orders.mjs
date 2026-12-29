@@ -57,5 +57,5 @@ export async function trialOrders(root, workspace, trial) {
   await trial(root, to, 'orders-receive');
   assert.deepEqual(readFileSync(transferred), bytes);
   assert.deepEqual(readdirSync(join(to, 'orders')), []);
-  console.log('TEST-015 two workspaces, enable only, all other members identical, originals untouched');
+  console.log('TEST-015 two workspaces, enable only, player and D3, all other members identical, originals untouched');
 }

@@ -52,3 +52,11 @@
 .device-fields input[type=color] { width: 100%; padding: 3px 5px; }
 .device-fields input[type=file] { min-width: 0; width: 100%; }
 @media (max-width: 670px) { .profile-editor { grid-template-columns: 1fr; } }
+.template-values { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.template-values :is(th,td) { overflow-wrap: anywhere; text-align: left; border-bottom: 1px solid var(--line); padding: 10px; }
+.template-values tr > th:first-child { width: 18%; }
+.template-values thead { background: #eff5fa; color: #30506b; }
+.template-values .device-face { width: 50px; height: 50px; }
+.template-values .device-face[data-shape=wide] { height: 38px; }
+.template-values td[data-change=true] { background: #ebf5ff; color: #034da2; font-weight: 620; }
+.template-requirements { display: grid; gap: 4px; background: #f6f9fc; border-radius: 6px; padding: 12px; overflow-wrap: anywhere; }

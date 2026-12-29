@@ -1,7 +1,10 @@
 import { customerSchema, id, validateBody } from '@cv/core';
 import { z } from 'zod';
 import { exchangeSchema, sampleCapabilities, type ResourceReference } from './exchange-contract';
-import { iconSchema, profileCapability, profileSchema, verifyIcons } from './profile-contract';
+import {
+  iconSchema, profileCapability, profileSchema, verifyIcons, matchesResource, templateAsset, templateCapability,
+  type Profile, type TemplateRole,
+} from './profile-contract';
 import { inventory, references } from './exchange-map';
 import { readMembers, writeMembers } from './engineering-zip';
 
@@ -66,19 +69,32 @@ function unique(ids: string[], path: string) {
 function resourceGaps(p: StudioProject, available: ResourceReference[]) {
   const required = unique(p.manifest.required, 'manifest.required');
   for (const c of sampleCapabilities) check(required.has(c), 'manifest.required · ' + c);
-  const issues = [...required].filter(c => c !== profileCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
+  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
   const assets = p.assets.references;
   unique(assets.map(a => a.id), 'assets/references');
   for (const a of assets) {
     check(a.bytes <= 16 * 1024 ** 2, 'assets · ' + a.id);
-    if (!available.some(r => r.id === a.id && r.type === a.type && r.version === a.version &&
-      r.bytes === a.bytes && r.sha256 === a.sha256))
+    if (!available.some(r => matchesResource(r,a)))
       issues.push('请使用含标准资源 ' + a.id + ' · ' + a.version + ' · ' + a.sha256 + ' 的兼容程序包');
   }
   if (p.vehicle.doors.some(d => d.direction) && !assets.some(r => r.id === 'extension-panels-4'))
     issues.push('清单缺少明确门运动方向的资源 · extension-panels-4');
   for (const a of available) if (!a.id.startsWith('extension-') && !assets.some(r => r.id === a.id)) issues.push('清单缺少 ' + a.id + ' · ' + a.version);
   return issues;
+}
+
+function checkTemplate(p: StudioProject, profile: Profile, role: TemplateRole) {
+  const t = profile.template;
+  if (!t) return;
+  const at = '单设备模板 · ' + profile.owner;
+  check(t.role === role && t.code === 'T1-' + role && (role === 'button') === !!t.values.face, at);
+  check(!t.values.face?.asset, at);
+  const dependencies = unique(t.required, at);
+  check(dependencies.has(profileCapability) && dependencies.has(templateCapability) &&
+    t.required.every(id => p.manifest.required.includes(id)), at + ' · 能力');
+  check(unique(t.resources.map(r => r.id),at).has(templateAsset(role)), at + ' · 资源');
+  for (const asset of t.resources)
+    check(p.assets.references.some(r => matchesResource(r,asset)), at + ' · ' + asset.id);
 }
 
 // Invalid structure cannot be saved. Unresolved objects explicitly retained
@@ -113,6 +129,12 @@ export function checkEngineering(p: StudioProject) {
   for (const row of profiles) {
     const node = objects.get(row.owner);
     check(node && ['Button','Switch','Channel','Obstruction','Buzzer'].includes(node.kind), '设备属性 · ' + row.owner);
+    if (row.template) {
+      const role = node.kind === 'Channel' ? ('icon' in node.node && node.node.icon === 'driver' ? 'driver' : 'indicator')
+        : node.kind === 'Button' ? 'button' : node.kind === 'Switch' ? 'switch' :
+          node.kind === 'Obstruction' ? 'obstruction' : 'buzzer';
+      checkTemplate(p,row,role);
+    }
     if (node.kind === 'Button') check('material' in node.node && node.node.material === row.material, '设备物料 · ' + row.owner);
     if (row.face) check(node.kind === 'Button' && (!row.face.asset ||
       p.assets.icons?.some(i => i.id === row.face?.asset)), '设备图案 · ' + row.owner);

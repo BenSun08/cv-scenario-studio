@@ -163,6 +163,17 @@ if ($Mode -in @('orders-enable', 'orders-receive')) {
         $null = Find-Element ('交换副本已写入 exchange/' + $files[0].Name)
     } elseif ($switch.Current.ToggleState -ne 'On') {
         throw 'Receiving workspace lost the switch setting'
+    } else {
+        Invoke-Button '试演与反查'
+        Invoke-Button '开始试演'
+        $null = Find-Element '试演中'
+        $null = Find-Element '当前无生效来源'
+        Invoke-Button '关闭试演'
+        $null = Find-Element '试演已关闭'
+        Invoke-Button '订单与初态'
+        $again = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($again.Current.ToggleState -ne 'On') { throw 'Player changed the engineering draft' }
+        Write-Host 'M4 trial: isolated player status, D3, close, draft and transferred bytes'
     }
     Close-TrialEditor (Get-Process -Id $AppId)
     exit 0

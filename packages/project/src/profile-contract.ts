@@ -1,13 +1,36 @@
 import { faceStyle, id, pixelBlock, type CustomerFace, type PixelBlock } from '@cv/core';
 import { z } from 'zod';
+import { exchangeSchema, type ResourceReference } from './exchange-contract';
 import { digest } from './container';
 
 export const iconSchema = pixelBlock.safeExtend({
   id, sha256: z.string().regex(/^[a-f0-9]{64}$/), version: z.literal('raw-rgba-1'),
 });
-export const profileSchema = z.strictObject({
-  id, owner: id, model: z.string().max(256), material: z.string().trim().min(1).max(1024), note: z.string().max(1024),
+export const templateCapability = 'device-template-v1';
+export const templateRoles = ['button','switch','driver','indicator','obstruction','buzzer'] as const;
+export type TemplateRole = typeof templateRoles[number];
+export function templateAsset(role: TemplateRole) {
+  return role === 'button' ? 'extension-device-faces-1' : role === 'buzzer' ? 'tone-1' : 'phrases';
+}
+export const matchesResource = (a: ResourceReference, b: ResourceReference) =>
+  a.id === b.id && a.type === b.type && a.version === b.version && a.bytes === b.bytes && a.sha256 === b.sha256;
+
+const deviceValues = z.strictObject({
+  model: z.string().max(256), material: z.string().trim().min(1).max(1024),
   face: faceStyle.extend({ asset: id.nullable() }).refine(v => (v.pattern === 'custom') === !!v.asset).nullable(),
+});
+// Only the exact values, provenance and dependencies cross workspaces.
+// Opening an existing order never resolves its template against the current catalog.
+export const templateSchema = z.strictObject({
+  catalog: z.literal('cv-workshop-t1'), code: id, role: z.enum(templateRoles),
+  version: z.string().max(32).regex(/^\d+\.\d+\.\d+$/),
+  required: z.array(id).min(2).max(64),
+  resources: exchangeSchema.shape.assets.shape.references.min(1).max(16),
+  values: deviceValues,
+});
+export type TemplatePin = z.infer<typeof templateSchema>;
+export const profileSchema = deviceValues.extend({
+  id, owner: id, note: z.string().max(1024), template: templateSchema.optional(),
 });
 export type IconData = z.infer<typeof iconSchema>;
 export type Profile = z.infer<typeof profileSchema>;

@@ -79,6 +79,8 @@ Use **车辆与门** to [inspect the body and door attachments](docs/architectur
 
 Choose **设备与场景** to [inspect installed hardware, choose a scene representative and edit its appearance](docs/architecture/m4-workspace.md#设备与场景). On an articulated four-door bus, reuse the rear stroller button at door 3. Check that the installed count becomes two and S12 still has one representative. Locate the same button from the door area and inspect its mounting position.
 
+Compare a version under **单设备模板** and review its values and dependencies before applying it. In **试演与反查**, start the [isolated player](docs/architecture/m4-workspace.md#单设备模板与试演). Trigger S01 and S02, then open door 1 and inspect the remaining request for the shared indicator. Switching views closes the player. Changes to a draft invalidate the earlier trial.
+
 For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
 
 ### M3 offline player
