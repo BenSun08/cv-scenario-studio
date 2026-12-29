@@ -85,7 +85,7 @@ Compare a version under **单设备模板** and review its values and dependenci
 
 For the complete internal walkthrough, run `npm run handoff:m4` after the build. Open `START.html` in the new folder printed by the command. Its independent exercise uses the desktop editor and two workspaces. The browser walkthrough uses local files. Try `DEMO-04.cvproj` for mixed door types, then locate the missing mount in `TEST-003.cvproj`. Compare `FORK-A.cvproj` and `FORK-B.cvproj` before saving either one. The [journey test](tests/browser/m4-journey.spec.ts) uses the same authoring controls. The pack includes 11 synthetic projects, three screenshots, `checks/verification.json` and `SHA256SUMS`.
 
-For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
+For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 handoff](docs/planning/todo.md#2026-12-30--m4-18-集成验证与交接) and [measured profiles and sustained trials](docs/qa/m4-measurement.md#m4-实测记录). The product owner delegated the desktop exercise to Computer Use. Personal testing and formal acceptance remain pending.
 
 ### M3 offline player
 
