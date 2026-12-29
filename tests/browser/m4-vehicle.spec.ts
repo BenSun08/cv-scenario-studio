@@ -32,6 +32,29 @@ test('W1 keeps uncommitted dimensions, validates before mutation and restores th
   expect((await readOrder(page)).project.vehicle.body.sections[0]!.lengthMm).toBe(12500);
 });
 
+test('W1 close-up follows the same mount through relocation and undo', async ({ page }) => {
+  await create(page, '铰接四门');
+  await click(page, '车辆与门');
+  await click(page, '俯视');
+  await click(page, '安装点 后厢婴儿车下车');
+  await click(page, '门区特写');
+  const lens = label(page, '镜头定位');
+  const pin = page.locator('.fleet [data-id="rear-pram"]');
+  await expect(lens).toHaveValue('D3');
+  await label(page, '所属门区').selectOption('D4');
+  await label(page, '横向位置 %').fill('37');
+  await label(page, '离地高度 mm').fill('1520');
+  await click(page, '应用位置');
+  await click(page, '确认变更');
+  await expect(lens).toHaveValue('D4');
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await click(page, '撤销');
+  await expect(lens).toHaveValue('D3');
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await click(page, '返回整车');
+  await expect(lens).toHaveValue('');
+});
+
 test('W1 shared camera selection and relocation after losing leaf two', async ({ page }) => {
   const input = makeSample();
   await open(page, await packageSample(input));
@@ -62,6 +85,22 @@ test('W1 shared camera selection and relocation after losing leaf two', async ({
   expect(project.sources.pending).toEqual([]);
   expect(project.vehicle.doors[1]).toMatchObject({ kind: 'slide-1', direction: 'front' });
   expect(project.vehicle.mounts.find(m => m.id === 'mount-centre-rail')).toEqual(input.vehicle.mounts.find(m => m.id === 'mount-centre-rail'));
+});
+
+test('W1 reviews the automatically changed group before moving an external key inside', async ({ page }) => {
+  await create(page);
+  await click(page, '车辆与门');
+  await click(page, '安装点 2 号门车外自助开门');
+  await label(page, '安装区').selectOption('wall');
+  await label(page, '离地高度 mm').fill('1570');
+  await click(page, '应用位置');
+  const changes = page.getByRole('dialog');
+  await label(page, '筛选影响清单').fill('open-out2');
+  await expect(changes.locator('.impact-list')).toContainText('请求组');
+  await click(page, '确认变更');
+  const { project } = await readOrder(page);
+  expect(project.sources.records.find(r => r.owner === 'open-out2' && !r.field)?.state).toBe('pending');
+  expect(project.rules.groups.find(g => g.id === 'open-out2')?.operate?.source).toBe('inside');
 });
 
 test('a source edit lists indirect impacts before applying and can be undone together', async ({ page }) => {

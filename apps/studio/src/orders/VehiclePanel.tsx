@@ -20,7 +20,7 @@ export type VehicleProps = {
 export function VehiclePanel({ p, apply, selected, select, pending, sources }: VehicleProps) {
   const { vehicle: { doors, layout, body, mounts }, devices: { buttons } } = p;
   const model = useMemo(() => inspectGeometry(p), [p]);
-  const [focus, setFocus] = useState<string | null>(null);
+  const [closeUp, setCloseUp] = useState(false);
   const [amount, setAmount] = useState(0);
   const [error, setError] = useState('');
   const [replace, showLayout] = useState(false);
@@ -31,16 +31,16 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
   const door = doors[current];
   const button = buttons.find(b => b.id === selected || b.mountId === selected);
   const mount = mounts.find(m => m.id === button?.mountId || m.id === selected);
-  const validFocus = doors.some(d => d.id === focus) ? focus : null;
   const active = door?.id ?? mount?.door;
+  // The same device may move or be selected in another view. Derive its
+  // current door from the draft rather than remembering the previous door.
+  const validFocus = closeUp && active && doors.some(d => d.id === active) ? active : null;
   const gaps = new Set(p.sources.pending.map(g => g.owner));
 
   function locate(id: string) {
     select(id);
     setError('');
-    const point = buttons.find(b => b.id === id)?.mountId;
-    const target = mounts.find(m => m.id === point || m.id === id)?.door;
-    if (validFocus && validFocus !== (target ?? id)) setFocus(null);
+    if (id === 'vehicle') setCloseUp(false);
   }
   function stage(id: string, value: VehicleBody | Mechanism | Mount | undefined) {
     const next = new Map(inputs);
@@ -99,7 +99,7 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
         </div>
         <PassengerVehicle inspection={{ model, amount }} language="zh" markers={model.buttons.map(b => b.id)}
           focus={validFocus} locked={false} expand={null} selected={button?.id ?? null} highlight={active ?? null}
-          onLocate={locate} onDoor={locate} onFocus={id => { if (id) locate(id); setFocus(id); }} />
+          onLocate={locate} onDoor={locate} onFocus={id => { if (id) locate(id); setCloseUp(!!id); }} />
         <div className="motion-track">
           <label>门扇行程<input type="range" min={0} max={100} value={amount * 100}
             onChange={e => setAmount(e.target.valueAsNumber / 100)} /></label><strong>{Math.round(amount * 100)}%</strong>
@@ -107,7 +107,7 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
       </section>
       <div className="row view-foot">
         <span>仅检查几何 · 门扇行程不改变订单初态</span>
-        {active && doors.some(d => d.id === active) && <button onClick={() => setFocus(validFocus ? null : active)}>
+        {active && doors.some(d => d.id === active) && <button onClick={() => setCloseUp(!closeUp)}>
           {validFocus ? '返回整车' : '门区特写'}</button>}
       </div>
       {inputs.size > 0 && <div className="row input-notice">
@@ -146,7 +146,7 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
     </aside>
     {replace && <LayoutSheet p={p} close={() => showLayout(false)} stage={(target, mapping) =>
       propose(modelNames[layout] + ' → ' + modelNames[target], ['vehicle', ...doors.flatMap(d => [d.id, ...d.leaves.map(l => l.id)])],
-        () => changeLayout(p, target, mapping), () => { setFocus(null); locate('vehicle'); })} />}
+        () => changeLayout(p, target, mapping), () => locate('vehicle'))} />}
     {proposal && <ImpactSheet proposal={proposal} accept={accept} close={() => offer(undefined)} />}
   </div>;
 }

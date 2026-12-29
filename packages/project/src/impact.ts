@@ -19,6 +19,10 @@ export function impactOf(p: StudioProject, roots: string[]): Impact[] {
   for (const edge of linksOf(p)) {
     const path = edge.item.path + edge.field;
     append(edge.target, edge.owner, path);
+    // The button and its request are siblings on a binding. Moving the
+    // button can change the request's operating door or input source.
+    if (edge.item.kind === 'InputBinding' && edge.field === '/group' && byId.has(edge.target))
+      append(edge.owner, edge.target, path);
     if (edge.item.kind === 'Step' && edge.field.startsWith('/checks/') ||
       edge.item.kind === 'VerificationCase' && edge.field === '/sequence/id' ||
       edge.item.kind === 'Flow' && edge.field.startsWith('/steps/')) append(edge.owner, edge.target, path);

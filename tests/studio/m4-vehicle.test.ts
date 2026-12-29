@@ -117,12 +117,33 @@ it('double swing to single sliding keeps leaf one and the fixed points, preserve
   expect((await reopen(fixed)).vehicle).toEqual(fixed.vehicle);
 });
 
+it.each(['D2','D3'])('reviews the changed request and its text before relocating the external key to %s inside', async door => {
+  const p = three();
+  const affected = impactOf(p, ['mount-out2']);
+  expect(affected).toContainEqual(expect.objectContaining({ id: 'open-out2', kind: 'RequestGroup', via: 'input-out2' }));
+  const q = await reopen(moveMount(p, 'mount-out2', { door, mount: 'wall', leaf: null, height: 1570, u: .67 }));
+  expect(byId(q.rules.groups, 'open-out2').operate).toEqual({ door, source: 'inside' });
+  const text = q.translations.entries.find(row => row.owner === 'open-out2')!.id;
+  const pending = q.sources.records.filter(r => !r.field && r.state === 'pending').map(r => r.owner);
+  expect(pending).toEqual(expect.arrayContaining(['open-out2', text]));
+  expect(pending).not.toContain('open-in2');
+  expect(byId(p.rules.groups, 'open-out2').operate).toEqual({ door: 'D2', source: 'outside' });
+});
+
+it('can still inspect a binding while its request group is unresolved', () => {
+  const p = three();
+  byId(p.rules.inputs, 'input-out2').group = 'unknown-request';
+  const uses = impactOf(p, ['mount-out2']).map(row => row.id);
+  expect(uses).toContain('input-out2');
+  expect(uses).not.toContain('unknown-request');
+});
+
 it('reopens indirect reviews through the device, scene, rule and independent case when a mount source changes', async () => {
   const p = await orbit();
   const row = p.sources.records.find(r => r.owner === 'mount-tail-pad' && !r.field)!;
   const q = await reopen(changeSource(p, row.id, { origin: 'specification', locator: '后门安装图', version: 'C' }));
   const pending = q.sources.records.filter(r => r.state === 'pending').map(r => r.owner);
-  for (const owner of ['mount-tail-pad','tail-pad','S10','tail-permission','case-tail-hit','case-tail-miss','text-tail-pad'])
+  for (const owner of ['mount-tail-pad','tail-pad','tail-pad-call','S10','tail-permission','case-tail-hit','case-tail-miss','text-tail-pad'])
     expect(pending).toContain(owner);
   expect(pending).not.toContain('mount-centre-pad');
   expect(q.verification).toEqual(p.verification);
