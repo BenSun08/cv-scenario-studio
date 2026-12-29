@@ -103,6 +103,30 @@ test('W1 reviews the automatically changed group before moving an external key i
   expect(project.rules.groups.find(g => g.id === 'open-out2')?.operate?.source).toBe('inside');
 });
 
+test('W1 offers a suspended scene only after repairing the original position and lets the author cancel or restore it', async ({ page }) => {
+  await create(page);
+  await click(page, '车辆与门');
+  await click(page, '安装点 2 号门车外自助开门');
+  for (const area of ['wall', 'body']) {
+    await label(page, '安装区').selectOption(area);
+    await click(page, '应用位置');
+    await click(page, '确认变更');
+    if (area === 'wall') await expect(button(page, '恢复场景 S06')).toHaveCount(0);
+  }
+  await expect(button(page, '恢复场景 S06')).toBeVisible();
+  await click(page, '恢复场景 S06');
+  await page.getByRole('dialog').getByRole('button', {name:'取消',exact:true}).click();
+  await click(page, '恢复场景 S06');
+  await click(page, '确认变更');
+  await expect(button(page, '恢复场景 S06')).toHaveCount(0);
+  await click(page, '撤销');
+  await expect(button(page, '恢复场景 S06')).toBeVisible();
+  await click(page, '重做');
+  const { project } = await readOrder(page);
+  expect(project.scenarios.scenes).toContainEqual(expect.objectContaining({id:'S06',buttons:['out2']}));
+  expect(project.sources.records.find(r => r.owner === 'S06' && !r.field)?.state).toBe('pending');
+});
+
 test('a source edit lists indirect impacts before applying and can be undone together', async ({ page }) => {
   await open(page, await packageSample(makeSample()));
   await click(page, '来源核实');

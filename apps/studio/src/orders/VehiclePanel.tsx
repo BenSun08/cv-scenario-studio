@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  changeDoor, changeLayout, configureBody, doorPositions, impactOf, modelNames, moveMount, rebaseSaved,
+  changeDoor, changeLayout, configureBody, doorPositions, impactOf, modelNames, moveMount, rebaseSaved, restorableScenes, restoreScene,
   type Mount, type StudioProject, type VehicleBody,
 } from '@cv/project';
 import { PassengerVehicle } from '@cv/visuals';
@@ -140,6 +140,10 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
             apply={v => propose('重新定位 · ' + (button?.name.zh ?? mount.id), [mount.id],
               () => moveMount(p, mount.id, v), () => stage(mount.id, undefined))} />
           <code>{mount.id}</code>
+          {button && restorableScenes(p).filter(s => s.buttons.includes(button.id)).map(s =>
+            <button key={s.id} disabled={inputs.size > 0} onClick={() =>
+              propose('恢复场景 ' + s.id + ' · ' + s.name.zh, [s.id], () => restoreScene(p, s.id), () => locate(button.id))}>
+              恢复场景 {s.id}</button>)}
         </> : <BodyFields layout={layout} changed={inputs.has('vehicle')} stage={v => stage('vehicle', v)}
           value={inputs.get('vehicle') as VehicleBody | undefined ?? body} apply={editBody} />}
       </div>

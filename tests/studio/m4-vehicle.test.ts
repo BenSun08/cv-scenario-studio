@@ -4,7 +4,7 @@ import { byId, validateBody } from '@cv/core';
 import {
   bodyPreset, changeDoor, changeLayout, changeSource, configureBody, confirmSources, createOrder, encodeEngineering,
   impactOf, initialChange, inspectBatch, replacements, mapDoors, modelName, moveMount, openEngineering, previewOrder, reconnect,
-  referenceOrder, saveRevision, type StudioProject,
+  referenceOrder, saveRevision, setInstallation, restoreScene, type StudioProject,
 } from '@cv/project';
 import { makeSample } from '../../tools/m3-sample';
 import { studioResources } from '../../tools/resource-catalog';
@@ -115,6 +115,32 @@ it('double swing to single sliding keeps leaf one and the fixed points, preserve
   expect(hardwarePoint(body, vehicle, panel, 1).x - hardwarePoint(body, vehicle, panel, 0).x).toBeCloseTo(-1.22);
   expect(hardwarePoint(body, vehicle, frame, 1)).toEqual(hardwarePoint(body, vehicle, frame, 0));
   expect((await reopen(fixed)).vehicle).toEqual(fixed.vehicle);
+});
+
+it('restores the original representatives only on request after a repair, then requires review of their flows', async () => {
+  const p = await orbit();
+  const mount = byId(p.vehicle.mounts, 'mount-centre-pad');
+  const s = byId(p.scenarios.scenes, 'S06');
+  const inside = await reopen(moveMount(p, mount.id, { ...mount, mount: 'wall', leaf: null }));
+  expect(inside.studio.inactiveScenes).toContainEqual(s);
+  expect(() => restoreScene(inside, 'S06')).toThrow(/代表/);
+  const moved = await reopen(moveMount(inside, mount.id, mount));
+  expect(moved.studio.inactiveScenes).toContainEqual(s);
+  const reviewed = attest(moved);
+  expect(() => previewOrder(reviewed)).toThrow(/场景已停用 S06/);
+  expect(() => restoreScene(setInstallation(reviewed, 'centre-pad', 'unknown'), 'S06')).toThrow(/代表/);
+  const broken = changeDoor(reviewed, 'centre', 'slide-1', 'auto');
+  expect(() => restoreScene(broken, 'S06')).toThrow(/代表/);
+  const fixed = await reopen(restoreScene(reviewed, 'S06'));
+  expect(fixed.scenarios.scenes).toContainEqual(s);
+  expect(fixed.studio.inactiveScenes).not.toContainEqual(s);
+  expect(reviewed.studio.inactiveScenes).toContainEqual(s);
+  expect(fixed.scenarios.flows).toEqual(p.scenarios.flows);
+  expect(fixed.sources.records.filter(r => r.state === 'pending').map(r => r.owner))
+    .toEqual(expect.arrayContaining(['S06', 'release', 'care']));
+  expect(() => previewOrder(fixed)).toThrow(/待核实/);
+  expect(previewOrder(attest(fixed)).scenes).toContainEqual(s);
+  expect(() => restoreScene(fixed, 'S06')).toThrow();
 });
 
 it.each(['D2','D3'])('reviews the changed request and its text before relocating the external key to %s inside', async door => {
