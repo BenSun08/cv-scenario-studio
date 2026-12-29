@@ -55,8 +55,8 @@ export function DoorFields({ value, stage, apply, changed, door }: Fields<Mechan
       <button className="primary" disabled={!changed} onClick={() => apply(value)}>应用门型</button>
       {changed && <button onClick={() => stage(undefined)}>还原输入</button>}
     </div>
-    <div className="object-keys"><h3>当前门扇</h3>
-      {door.leaves.map((leaf, i) => <p key={leaf.id}>{i + 1} · <code>{leaf.id}</code></p>)}</div>
+    <details className="object-keys"><summary>查看门扇标识</summary>
+      {door.leaves.map((leaf, i) => <p key={leaf.id}>{i + 1} · <code>{leaf.id}</code></p>)}</details>
   </>;
 }
 
@@ -66,7 +66,7 @@ export function MountFields({ p, value, stage, apply, changed }: Fields<Mount> &
   const preset = door && availablePoint(p, value.door, value.mount, value);
   return <>
     <label>所属门区<select aria-label="所属门区" value={value.door} onChange={e => stage({ ...value, door: e.target.value, leaf: null })}>
-      {!door && <option value={value.door}>失效 · {value.door}</option>}
+      {!door && <option value={value.door}>原门区失效，请重选</option>}
       {p.vehicle.doors.map((d, i) => <option key={d.id} value={d.id}>{gate(i)} · {section(d.section)}</option>)}
     </select></label>
     <label>安装区<select aria-label="安装区" value={value.mount} onChange={e =>
@@ -76,8 +76,8 @@ export function MountFields({ p, value, stage, apply, changed }: Fields<Mount> &
     {value.mount === 'leaf' && <label>依附门扇<select aria-label="依附门扇" value={value.leaf ?? ''} onChange={e =>
       stage({ ...value, leaf: e.target.value || null })}>
       <option value="">请选择对应门扇</option>
-      {!valid && <option value={value.leaf!}>失效 · {value.leaf}</option>}
-      {door?.leaves.map((l, i) => <option key={l.id} value={l.id}>{i + 1} 号门扇 · {l.id}</option>)}
+      {!valid && <option value={value.leaf!}>原门扇失效，请重选</option>}
+      {door?.leaves.map((l, i) => <option key={l.id} value={l.id}>{i + 1} 号门扇</option>)}
     </select></label>}
     <div className="dimensions">
       <Dimensions name="横向位置 %" value={Number((value.u * 100).toFixed(3))} min={0} max={100} set={n => stage({ ...value, u: n / 100 })} />

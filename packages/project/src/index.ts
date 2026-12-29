@@ -8,7 +8,7 @@ export { ProjectSizeError } from './engineering-zip';
 export * from './orders';
 export * from './inherit';
 export * from './library';
-export { directUses, confirmSources, inspectBatch, type OriginRecord } from './order-records';
+export { directUses, confirmSources, inspectBatch, referencePaths, type OriginRecord } from './order-records';
 export * from './impact';
 export * from './vehicle';
 export * from './device-catalog';

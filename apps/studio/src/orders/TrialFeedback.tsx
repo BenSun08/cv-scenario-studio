@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { ObservationReply } from '@cv/core';
 import { feedbackPaths, type StudioProject } from '@cv/project';
+import { objectName } from './labels';
 
 const state = { lamp:'灯光需求',sounding:'发声中',gap:'音间隔',queued:'排队中',retained:'断电保留' };
 const onClosing = { finish:'开始关门后继续计时', release:'开始关门时清除', 'next-opening':'开始关门后等下一次开门' };
@@ -18,7 +19,7 @@ type Props = {
 function clearing(p:StudioProject, g:Feedback['group']) {
   const names = g.clear.map(key=> {
     const at = p.vehicle.doors.findIndex(d=>d.id === key);
-    return at === -1 ? '已失效 ' + key : (at + 1) + ' 号门';
+    return at === -1 ? '门区待关联' : (at + 1) + ' 号门';
   });
   return names.length ? names.join('、') + (g.at === 'opening' ? ' · 开始开门清除' : ' · 完全打开清除') :
     g.operate ? '执行开门后结束' : '手动清除或规则解除';
@@ -28,8 +29,8 @@ export function TrialFeedback({ p, id, live, locate }:Props) {
   const paths = useMemo(()=>feedbackPaths(p,id),[p,id]);
   const data = live?.data;
   const sound = id === p.devices.buzzer.id;
-  const label = (key:string) => p.rules.groups.find(g=>g.id === key)?.name.zh ?? key;
-  const button = (key:string) => p.devices.buttons.find(b=>b.id === key)?.name.zh ?? key;
+  const label = (key:string) => p.rules.groups.find(g=>g.id === key)?.name.zh ?? objectName(p,key);
+  const button = (key:string) => p.devices.buttons.find(b=>b.id === key)?.name.zh ?? objectName(p,key);
   return <>
     <section className="active-feedback">
       <div className="row"><h3 className="grow">试演 · 生效来源</h3>
@@ -45,7 +46,7 @@ export function TrialFeedback({ p, id, live, locate }:Props) {
               <span>{row.buttons.length ? '触发　' + row.buttons.map(button).join('、') : '无直接按键输入'}</span>
               {row.participants.some(id=>!row.buttons.includes(id)) &&
                 <small>同组已按　{row.participants.map(button).join('、')}</small>}
-              {!!row.rules.length && <small>生效规则　{row.rules.join('、')}</small>}
+              {!!row.rules.length && <small>生效规则　{row.rules.map(key => objectName(p,key)).join('、')}</small>}
               <small>{state[row.state]} · {row.remaining === null ? '无独立倒计时' :
                 (sound ? '本段剩余 ' : '灯光剩余 ') + row.remaining + ' ms'}</small>
               {row.requestRemaining !== null && link && <small>门已开时的请求剩余 {row.requestRemaining} ms · {onClosing[link.group.onClosing]}</small>}
@@ -61,17 +62,16 @@ export function TrialFeedback({ p, id, live, locate }:Props) {
       <h3>草稿 · 已配置 {paths.length} 组</h3>
       {!paths.length && <p className="muted">当前设备没有绑定请求。</p>}
       {paths.map(({group:g, buttons, rules, lights, triggers}) => <article key={g.id}>
-        <button className="link" aria-label={'定位请求 ' + g.id} onClick={()=>locate(g.id,false)}>{g.name.zh} ↗</button>
-        <small>请求　{g.id}</small>
-        {buttons.map(b=><button className="path-button" key={b.id} aria-label={'定位设备 ' + b.id}
-          onClick={()=>locate(b.id,true)}>{b.name.zh} · {b.id} ↗</button>)}
-        {triggers.map(b=><button className="path-button" key={b.id} aria-label={'定位规则触发设备 ' + b.id}
-          onClick={()=>locate(b.id,true)}>经规则　{b.name.zh} · {b.id} ↗</button>)}
+        <button className="link" aria-label={'定位请求 ' + g.name.zh} onClick={()=>locate(g.id,false)}>{g.name.zh} ↗</button>
+        {buttons.map(b=><button className="path-button" key={b.id} data-device-id={b.id} aria-label={'定位设备 ' + b.name.zh}
+          onClick={()=>locate(b.id,true)}>{b.name.zh} ↗</button>)}
+        {triggers.map(b=><button className="path-button" key={b.id} data-device-id={b.id} aria-label={'定位规则触发设备 ' + b.name.zh}
+          onClick={()=>locate(b.id,true)}>经规则　{b.name.zh} ↗</button>)}
         {sound && g.sound && <small>{g.sound.count === 'continuous' ? '持续' : g.sound.count + ' 次，每次 ' + g.sound.ms + ' ms'}</small>}
         {lights.map(l=><small key={l.id}>{l.ms ? '点亮 ' + l.ms + ' ms' + (l.residual ? ' · 可独立延续' : '') : '跟随请求'}
           {g.whenOpenMs && !l.ms ? ' · 门已开时 ' + g.whenOpenMs + ' ms' : ''}</small>)}
         <small>{clearing(p,g)}</small>
-        {rules.map(r=><button className="link" key={r.id} onClick={()=>locate(r.id,false)}>关联规则 · {r.id} ↗</button>)}
+        {rules.map(r=><button className="link" key={r.id} onClick={()=>locate(r.id,false)}>关联{objectName(p,r.id)} ↗</button>)}
       </article>)}
     </section>
   </>;

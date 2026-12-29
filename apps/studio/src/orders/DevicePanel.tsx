@@ -12,6 +12,7 @@ import { Sheet } from './OrderControls';
 import { gate, section } from './geometry';
 import { Installation } from './SourcePanel';
 import { ScenePanel } from './ScenePanel';
+import { deviceName, objectName } from './labels';
 import type { Edit } from './InitialPanel';
 import './devices.css';
 
@@ -29,7 +30,7 @@ function Scope({ p, id, close, offer }: { p: StudioProject; id: string; close: (
   function propose() {
     try {
       const next = setControlScope(p,id,values);
-      offer({ next, title: '变更作用门组 · ' + id, rows: impactOf(p, [id, ...current, ...values]) });
+      offer({ next, title: '变更作用门组 · ' + objectName(p,id), rows: impactOf(p, [id, ...current, ...values]) });
       close();
     } catch (e) { setError(String(e).slice(0,160)); }
   }
@@ -70,12 +71,12 @@ function DeviceDetail({ p, row, apply, locate, sources, trace, offer, locked }: 
         <small>{button.name.zh}</small>
       </div>}
       {fixed ? <strong>{row.label}</strong> : <Installation p={p} selected={id} apply={apply} />}
-      <dl><dt>稳定身份</dt><dd><code>{id}</code></dd>
+      <dl>
         {details?.template && <><dt>模板来源</dt><dd>{details.template.code} · {details.template.version}</dd></>}
         <dt>功能</dt><dd>{row.function}</dd>
         {!!row.doors.length && <><dt>关联门</dt><dd>{row.doors.map(key => {
           const i = p.vehicle.doors.findIndex(d => d.id === key);
-          return i < 0 ? '失效 · ' + key : gate(i);
+          return i < 0 ? '门区待关联' : gate(i);
         }).join('、')}</dd></>}
       </dl>
       <div className="row">
@@ -119,7 +120,7 @@ export function DevicePanel({ p, selected, select, apply, locate, at, add, locke
   const [area, filterArea] = useState('');
   const [side, filterSide] = useState<EntryPoint['side']>();
   const [proposal, offer] = useState<Proposal>();
-  const all = useMemo(() => deviceCatalog(p), [p]);
+  const all = useMemo(() => deviceCatalog(p).map(d => ({ ...d, label:deviceName(p,d) })), [p]);
   const zones = mode === '门区';
   const doors = p.vehicle.doors;
   const keys = doors.filter(d => !area || d.id === area || d.section === area).map(d => d.id);
@@ -183,9 +184,9 @@ export function DevicePanel({ p, selected, select, apply, locate, at, add, locke
         <div className="device-row device-header"><span>设备 · {shown.length}</span><span>功能</span><span>门区</span><span>实装</span></div>
         <div className="device-list">
           {!shown.length && <p className="pane-body">当前筛选范围没有设备。</p>}
-          {shown.map(d => <button key={d.id} className="device-row" aria-label={'设备 ' + d.id}
+          {shown.map(d => <button key={d.id} className="device-row" data-device-id={d.id} aria-label={'设备 ' + d.label}
             aria-pressed={selected === d.id} onClick={() => select(d.id)}>
-            <span>{d.label}<small>{deviceRoles[d.role]} · {d.id}</small></span>
+            <span>{d.label}<small>{deviceRoles[d.role]}</small></span>
             <span>{d.function}</span>
             <span>{d.doors.map(key => doors.findIndex(x => x.id === key) + 1 || '失效').join('、') || '驾驶区'}</span>
             <span>{d.status === 'absent' ? '未装' : d.status === 'unknown' ? '待核实' : d.quantity ?? '未知'}</span>
@@ -196,6 +197,6 @@ export function DevicePanel({ p, selected, select, apply, locate, at, add, locke
         <aside className="panel pane-body"><h2>选择设备</h2><p className="muted">查看实装与反向引用，或在车身上选择挂点。</p></aside>}
     </div>}
     {at && !proposal && <AddDeviceSheet p={p} at={at} close={() => add()} select={showDevice} offer={v => { add(); offer(v); }} />}
-    {proposal && <ImpactSheet proposal={proposal} accept={accept} close={() => offer(undefined)} />}
+    {proposal && <ImpactSheet p={p} proposal={proposal} accept={accept} close={() => offer(undefined)} />}
   </>;
 }

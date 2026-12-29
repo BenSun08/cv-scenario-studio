@@ -94,7 +94,7 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources, add
         const m = nodes.get(b.mountId)!;
         const invalid = gaps.has(m.id);
         return <button key={b.id} aria-pressed={selected === b.id || selected === m.id} data-invalid={invalid}
-          aria-label={invalid ? '定位失效安装点 ' + m.id : '安装点 ' + b.name.zh} onClick={() => locate(b.id)}>
+          data-mount-id={m.id} aria-label={(invalid ? '定位失效安装点 ' : '安装点 ') + b.name.zh} onClick={() => locate(b.id)}>
           {b.name.zh}{flags(m.id)}<small>{areas[m.mount]} · {invalid ? '请重新定位' : gate(doors.findIndex(d => d.id === m.door))}</small>
         </button>;
       })}</div>
@@ -147,9 +147,8 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources, add
           {gaps.has(mount.id) && <p className="order-issue">原门区或门扇已失效。请选择有效的门区与安装点。</p>}
           <MountFields p={p} value={inputs.get(mount.id) as Mount | undefined ?? mount}
             stage={v => stage(mount.id, v)} changed={inputs.has(mount.id)}
-            apply={v => propose('重新定位 · ' + (button?.name.zh ?? mount.id), [mount.id],
+            apply={v => propose('重新定位 · ' + (button?.name.zh ?? '安装点'), [mount.id],
               () => moveMount(p, mount.id, v), () => stage(mount.id, undefined))} />
-          <code>{mount.id}</code>
           {button && restorableScenes(p).filter(s => s.buttons.includes(button.id)).map(s =>
             <button key={s.id} disabled={inputs.size > 0} onClick={() =>
               propose('恢复场景 ' + s.id + ' · ' + s.name.zh, [s.id], () => restoreScene(p, s.id), () => locate(button.id))}>
@@ -161,6 +160,6 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources, add
     {replace && <LayoutSheet p={p} close={() => showLayout(false)} stage={(target, mapping) =>
       propose(modelNames[layout] + ' → ' + modelNames[target], ['vehicle', ...doors.flatMap(d => [d.id, ...d.leaves.map(l => l.id)])],
         () => changeLayout(p, target, mapping), () => locate('vehicle'))} />}
-    {proposal && <ImpactSheet proposal={proposal} accept={accept} close={() => offer(undefined)} />}
+    {proposal && <ImpactSheet p={p} proposal={proposal} accept={accept} close={() => offer(undefined)} />}
   </div>;
 }

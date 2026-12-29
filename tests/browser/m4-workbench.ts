@@ -36,3 +36,10 @@ export async function create(page: Page, layout = '单节三门', number = 'DEMO
   await label(page, layout).check();
   await click(page, '建立工程');
 }
+
+export const device = (page:Page, id:string) => page.locator('button.device-row[data-device-id="' + id + '"]');
+export async function selectedId(page:Page) {
+  const id = await page.getByTestId('selected-id').getAttribute('data-id');
+  if (!id) throw Error('Missing selected object identity');
+  return id;
+}

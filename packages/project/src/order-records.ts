@@ -32,6 +32,12 @@ export function linksOf(p: StudioProject) {
     .map(r => ({ owner: item.id, field: r.at.slice(item.path.length), target: r.target, item })));
 }
 
+// Only declared links can be presented as named objects. A note, part
+// number or translation can contain exactly the same bytes as a device ID.
+export function referencePaths(p: StudioProject) {
+  return new Set(linksOf(p).map(({ item, field }) => item.path + field));
+}
+
 export function overrides(records: OriginRecord[]) {
   return records.filter(r => r.overridden).map(r => r.id);
 }

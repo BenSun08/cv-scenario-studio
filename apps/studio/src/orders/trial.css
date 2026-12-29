@@ -6,6 +6,8 @@
 .trial-start p { color: #4b6479; }
 .trial-watch .pane-body { max-height: max(635px,calc(100vh - 338px)); overflow: auto; gap: 12px; }
 .trial-watch :is(article,small,button,strong) { overflow-wrap: anywhere; white-space: normal; }
+.trial-watch details { font-size: 12px; color: var(--muted); }
+.trial-watch code { display: block; overflow-wrap: anywhere; margin-top: 6px; }
 .trial-watch h3 { font-size: 14px; margin: 0; }
 .trial-watch article { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
 .trial-watch article :is(small,span), .trial-watch p, .trial-watch article button { font-size: 13px; }

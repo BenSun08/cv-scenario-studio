@@ -1,3 +1,4 @@
+import { selectedId } from './m4-workbench';
 import { expect, test, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
@@ -99,10 +100,11 @@ test('M4 reference copy inherits selected flows, confirms sources as one transac
   await page.getByLabel('继承 · 草稿专用').uncheck();
   await button(page, '建立工程').click();
   await button(page, '来源核实').click();
+  await page.getByLabel('显示工程标识与路径').check();
   await button(page, '定位 former-enable').click();
-  const focused = await page.getByTestId('selected-id').innerText();
+  const focused = await selectedId(page);
   await button(page, '差异').click();
-  await expect(page.getByTestId('selected-id')).toHaveText(focused);
+  await expect(page.getByTestId('selected-id')).toHaveAttribute('data-id',focused);
   await button(page, '来源核实').click();
   await button(page, '批量核实').click();
   await expect(page.getByText('先处理失效引用或核实实装').first()).toBeVisible();
@@ -126,7 +128,7 @@ test('M4 shows installation separately from the switch value and a missing count
   await button(page, '建立工程').click();
   await button(page, '来源核实').click();
   await page.getByLabel('检索来源').fill('enable');
-  await page.locator('.source-item').filter({ hasText: /^enabledevices/ }).first().click();
+  await page.locator('.source-item[data-owner="enable"]').first().click();
   await expect(page.getByText('已装 · 关闭', { exact: true })).toBeVisible();
   await button(page, '核对实装').click();
   await page.getByLabel('设备有无').selectOption('unknown');
@@ -141,7 +143,12 @@ test('M4 shows installation separately from the switch value and a missing count
   await button(page, '核对实装').click();
   await page.getByLabel('设备有无').selectOption('absent');
   await button(page, '应用实装').click();
-  await expect(page.getByText('未配备', { exact: true })).toBeVisible();
+  await expect(page.locator('.installation').getByText('未配备', { exact: true })).toBeVisible();
+  await button(page, '订单与初态').click();
+  const control = page.locator('.check-line').filter({has:page.getByLabel('初态 · 乘客自助开门使能')});
+  await expect(control).toContainText('未配备');
+  await expect(control.locator('input')).toBeDisabled();
+  await button(page, '来源核实').click();
   await button(page, '撤销').click();
   await button(page, '核对实装').click();
   await page.getByLabel('实装数量').fill('');
@@ -159,13 +166,14 @@ test('M4 uncommitted reconnection survives view changes. New and edit dialogs gu
   await upload(page, await packageSample(makeSample('pending')));
   await button(page, '打开工程').click();
   await button(page, '来源核实').click();
+  await page.getByLabel('显示工程标识与路径').check();
   await button(page, '定位 former-enable').click();
   await button(page, '修改来源').first().click();
   await page.getByLabel('来源位置').fill('local pending');
   const editProtected = await guarded();
   await button(page, '取消').click();
   expect.soft([newProtected,editProtected]).toEqual([true,true]);
-  const choose = page.getByLabel('替换 former-enable');
+  const choose = page.locator('select[data-target="former-enable"]');
   await choose.selectOption('release-key');
   await button(page, '差异').click();
   expect.soft(await guarded()).toBe(true);
@@ -320,7 +328,10 @@ test('M4 inaccessible comparison copy does not block opening a readable order or
   await expect(button(page,'参考新建')).toBeEnabled();
   await expect(button(page,'查看差异')).toHaveCount(0);
   await button(page,'打开工程').click();
-  await expect(page.getByText(/former-enable/).first()).toBeVisible();
+  await expect(page.getByText(/1 项未决引用/)).toBeVisible();
+  await button(page,'来源核实').click();
+  await page.getByLabel('显示工程标识与路径').check();
+  await expect(page.locator('.issue-list')).toContainText('former-enable');
 });
 
 test('M4 preserves the unresolved initial switch and its uncommitted replacement when the first switch turns off',async({page})=>{
@@ -329,8 +340,9 @@ test('M4 preserves the unresolved initial switch and its uncommitted replacement
   await upload(page,Buffer.from(bytes));
   await button(page,'打开工程').click();
   await button(page,'来源核实').click();
+  await page.getByLabel('显示工程标识与路径').check();
   await button(page,'定位 former-switch').click();
-  const choose = page.getByLabel('替换 former-switch');
+  const choose = page.locator('select[data-target="former-switch"]');
   await choose.selectOption('stroller');
   await button(page,'订单与初态').click();
   await page.getByLabel('初态 · 乘客自助开门使能').uncheck();
@@ -350,8 +362,9 @@ test('a staged target that becomes incompatible can still be cleared and the unr
   await upload(page,Buffer.from(bytes));
   await button(page,'打开工程').click();
   await button(page,'来源核实').click();
+  await page.getByLabel('显示工程标识与路径').check();
   await button(page,'定位 former-switch').click();
-  const choose = page.getByLabel('替换 former-switch');
+  const choose = page.locator('select[data-target="former-switch"]');
   await choose.selectOption('stroller');
   await button(page,'订单与初态').click();
   await page.getByLabel('初态 · 婴儿车模式').check();
