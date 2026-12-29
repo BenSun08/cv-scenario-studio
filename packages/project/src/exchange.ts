@@ -114,7 +114,7 @@ function compile(p: EngineeringGraph) {
       requireValue(device.door === d.id, device.id);
       role(device.type, 'obstruction');
     } else requireValue(a.sensorId === null, a.id);
-    return { id: d.id, section: d.section, kind: d.kind, openingMs: a.openingMs, closingMs: a.closingMs,
+    return { id: d.id, section: d.section, kind: d.kind, ...(d.direction ? { direction: d.direction } : {}), openingMs: a.openingMs, closingMs: a.closingMs,
       holds: a.holds, sensor: a.sensor, manual: a.manual, inside: a.inside, outside: a.outside, takeover: a.takeover };
   });
   const buttons = devices.buttons.map(b => {

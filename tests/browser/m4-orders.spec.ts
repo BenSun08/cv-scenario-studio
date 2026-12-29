@@ -217,3 +217,25 @@ test('M4 preserves the unresolved initial switch and its uncommitted replacement
   expect(saved.project.order.initial.on).toEqual(['stroller']);
   expect(saved.project.sources.pending).toEqual([]);
 });
+
+test('a staged target that becomes incompatible can still be cleared and the unresolved copy saved',async({page})=>{
+  await page.goto(url);
+  const bytes = await encodeEngineering(pendingInitial('on'),sampleResources());
+  await upload(page,Buffer.from(bytes));
+  await button(page,'打开工程').click();
+  await button(page,'来源核实').click();
+  await button(page,'定位 former-switch').click();
+  const choose = page.getByLabel('替换 former-switch');
+  await choose.selectOption('stroller');
+  await button(page,'订单与初态').click();
+  await page.getByLabel('初态 · 婴儿车模式').check();
+  await button(page,'来源核实').click();
+  await expect(choose).toBeVisible({timeout:2000});
+  await expect(button(page,'重新关联')).toBeDisabled();
+  await choose.selectOption('');
+  await expect(button(page,'保存工程')).toBeEnabled();
+  const saved = await openEngineering(await save(page),sampleResources());
+  if (saved.status!=='pending') throw Error('expected unresolved copy');
+  expect(saved.project.order.initial.on).toEqual(['enable','former-switch','stroller']);
+  expect(saved.project.sources.pending[0]?.target).toBe('former-switch');
+});

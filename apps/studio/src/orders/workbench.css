@@ -42,7 +42,7 @@
 .work-tabs .chip { border-color: transparent; }
 .working-order > .order-issue { margin: 0 0 16px; }
 .order-overview, .source-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px,29vw,480px); gap: 20px; }
-.bus-stage { padding: 20px 4%; background: linear-gradient(#f3f8fc, #fbfdff 78%, #edf4fa); }
+.bus-summary { padding: 20px 4%; background: linear-gradient(#f3f8fc, #fbfdff 78%, #edf4fa); }
 .initial-grid { display: grid; padding: 16px 18px; grid-template-columns: 1.35fr 1fr 1fr; gap: 22px; }
 .initial-grid > div + div { padding-left: 18px; border-left: 1px solid var(--line); }
 .initial-grid h3 { margin: 0 0 10px; font-size: 13px; }

@@ -7,4 +7,6 @@ export * from './engineering';
 export * from './orders';
 export * from './inherit';
 export * from './library';
-export { directUses, changeSource, confirmSources, inspectBatch, type OriginRecord } from './order-records';
+export { directUses, confirmSources, inspectBatch, type OriginRecord } from './order-records';
+export * from './impact';
+export * from './vehicle';

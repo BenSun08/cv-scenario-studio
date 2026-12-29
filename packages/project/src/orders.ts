@@ -78,7 +78,7 @@ export function createOrder(spec: NewOrder, resources: ResourceReference[]): Stu
       groups: o.groups.map(g => ({ ...g, sound: g.sound && { ...g.sound, id: 'sound-' + g.id, device: 'cab-buzzer' } })),
       logic: [], retention: [],
     },
-    assets: { references: structuredClone(resources) },
+    assets: { references: structuredClone(resources.filter(r => !r.id.startsWith('extension-'))) },
     scenarios: { id: 'selection', scenes: o.scenes, free: true, flows: [], selected: [] },
     verification: { version: 'casebook-1', cases: [] },
     sources: { records: [], pending: [], overrides: [] },

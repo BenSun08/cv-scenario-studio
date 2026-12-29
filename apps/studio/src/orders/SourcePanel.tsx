@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  changeSource, confirmSources, deviceRecord, directUses, inspectBatch, installation, reconnect, replacements,
+  changeSource, confirmSources, deviceRecord, directUses, impactOf, inspectBatch, installation, reconnect, replacements,
   setInstallation, type Gap, type OriginRecord, type StudioProject,
 } from '@cv/project';
+import { ImpactList } from './ImpactSheet';
 import { Sheet } from './OrderControls';
 import type { Edit } from './InitialPanel';
 
@@ -65,6 +66,7 @@ function ResolveLink({ p, gap, apply, choices, choose }: Pick<Props, 'p' | 'appl
   const key = gapKey(gap);
   const target = choices.get(key) ?? '';
   const options = replacements(p, gap);
+  if (!options.length && !target) return <p>暂无兼容且未冲突的目标。请在车身或设备中处理，或保留此项待核对。</p>;
   return <div className="row">
     <select aria-label={'替换 ' + gap.target} value={target} onChange={e => choose(key, e.target.value)}>
       {target && !options.some(item => item.id === target) && <option value={target} disabled>已失效，请重新选择</option>}
@@ -107,6 +109,7 @@ function EditSource({ p, row, apply, close }: Pick<Props,'p' | 'apply'> & { row:
   const [origin, setOrigin] = useState(row.origin);
   const [version, setVersion] = useState(row.version);
   const [locator, setLocator] = useState(row.locator);
+  const affected = useMemo(() => impactOf(p, [row.owner]), [p, row.owner]);
   return <Sheet title="修改来源" onClose={close}>
     <p>{row.owner}{row.field}</p>
     <label>来源种类<select value={origin} onChange={e => setOrigin(e.target.value as OriginRecord['origin'])}>
@@ -114,7 +117,8 @@ function EditSource({ p, row, apply, close }: Pick<Props,'p' | 'apply'> & { row:
     </select></label>
     <label>来源版本<input value={version} maxLength={1024} onChange={e => setVersion(e.target.value)} /></label>
     <label>来源位置<input value={locator} maxLength={1024} onChange={e => setLocator(e.target.value)} /></label>
-    <p className="order-issue">来源改变后，同一对象和直接依赖它的结论需重新核实。</p>
+    <p className="order-issue">修改后须重新核实本对象及 {affected.length} 项关联对象。原流程与用例预期保持不变。</p>
+    {!!affected.length && <ImpactList rows={affected} />}
     <div className="row sheet-actions"><button onClick={close}>取消</button>
       <button className="primary" disabled={!version.trim() || !locator.trim()} onClick={() => {
         apply(() => changeSource(p, row.id, { origin, version, locator })); close();
@@ -129,6 +133,11 @@ export function SourcePanel({ p, apply, selected, select, choices, choose }: Pro
   const [batch, setBatch] = useState(false);
   const [edit, setEdit] = useState<OriginRecord>();
   const [query, setQuery] = useState('');
+  const [gapQuery, setGapQuery] = useState('');
+  const anchor = p.devices.buttons.find(b => b.id === selected)?.mountId;
+  const related = (g: Gap) => g.owner === selected || g.owner === anchor;
+  const gaps = p.sources.pending.filter(g => (g.owner + g.field + ' ' + g.target + ' ' + g.expected)
+    .toLowerCase().includes(gapQuery.trim().toLowerCase())).sort((a, b) => Number(related(b)) - Number(related(a)));
   const [only, setOnly] = useState(false);
   const [limit, setLimit] = useState(80);
   const pending = inspectBatch(p);
@@ -158,11 +167,17 @@ export function SourcePanel({ p, apply, selected, select, choices, choose }: Pro
     </section>
     <aside className="column">
       {!!p.sources.pending.length && <div className="panel pane-body">
-        <h2>未决引用</h2>
-        {p.sources.pending.map(t => <div key={t.owner + t.field} className="order-issue">
-          <p>{t.owner}{t.field} → {t.target}{choices.has(gapKey(t)) && <strong> · 未应用</strong>}</p><p>{t.reason}</p>
-          <button onClick={() => select(t.owner)}>定位 {t.target}</button>
-          {t.owner === selected && <ResolveLink p={p} gap={t} apply={apply} choices={choices} choose={choose} />}</div>)}
+        <div className="row">
+          <h2>未决引用</h2><small>{gaps.length} / {p.sources.pending.length} · 当前对象及安装点优先</small>
+        </div>
+        <input type="search" aria-label="查找未决引用" placeholder="按对象、字段或失效目标查找"
+          value={gapQuery} onChange={e => setGapQuery(e.target.value)} />
+        <div className="issue-list" key={gapQuery + '#' + selected}>
+          {gaps.map(t => <div key={t.owner + t.field} className="order-issue">
+            <p>{t.owner}{t.field} → {t.target}{choices.has(gapKey(t)) && <strong> · 未应用</strong>}</p><p>{t.reason}</p>
+            <button onClick={() => select(t.owner)}>定位 {t.target}</button>
+            {t.owner === selected && <ResolveLink p={p} gap={t} apply={apply} choices={choices} choose={choose} />}</div>)}
+        </div>
       </div>}
       <div className="panel">
         <div className="section-title"><h2>当前对象</h2></div>

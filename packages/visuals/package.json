@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./passenger.css": "./src/passenger.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

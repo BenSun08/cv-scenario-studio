@@ -18,6 +18,7 @@ const policy = z.strictObject({
 });
 const door = z.strictObject({
   id, section: z.enum(['front', 'rear']), kind: z.enum(['swing-1', 'swing-2', 'slide-1', 'slide-2']),
+  direction: z.enum(['front','rear']).optional(),
   openingMs: ms, closingMs: ms, holds: ids, sensor: z.strictObject({ before: z.boolean(), during: z.boolean() }).nullable(),
   manual: policy, inside: policy, outside: policy,
   takeover: list(z.strictObject({ from: source, to: source })),
@@ -138,8 +139,8 @@ export type VehicleRule = z.infer<typeof rule>;
 
 // The 1,220 mm opening has a 670 mm half-frame. A single sliding
 // panel travels its full width toward the rear unless the section ends.
-export function doorClearance(kind: ServiceDoor['kind'], toRearMm: number) {
-  const side = toRearMm < 1860 ? -1 : 1;
+export function doorClearance(kind: ServiceDoor['kind'], toRearMm: number, direction?: ServiceDoor['direction']) {
+  const side = direction ? direction === 'front' ? -1 : 1 : toRearMm < 1860 ? -1 : 1;
   const extent = (direction: number) => kind === 'slide-2' ? 1220 :
     kind === 'slide-1' && direction === side ? 1830 : 670;
   return { front: extent(-1), rear: extent(1), side };

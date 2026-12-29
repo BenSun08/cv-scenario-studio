@@ -10,6 +10,7 @@ async function layouts(page: Page, three: boolean) {
   await page.getByRole('button', { name: '布局试验' }).click();
   const lab = page.getByRole('dialog');
   const view = lab.locator('.cv-vehicle');
+  await expect(view).toHaveCSS('display', 'flex');
   await expect(view).toHaveAttribute('data-view', three ? '3d' : 'side');
   if (!three) await expect(lab.getByText('3D 不可用 · 平面模式')).toBeVisible();
   const position = async () => {
