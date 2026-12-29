@@ -138,6 +138,32 @@ test('D3 follows the driver indicator from hardware. Only a real demand has an e
   await expect(page.locator('iframe')).toHaveCount(0);
 });
 
+test('D3 keeps the same live request when enlarged controls hide the vehicle', async ({page}) => {
+  await create(page);
+  await click(page,'试演与反查');
+  await click(page,'开始试演');
+  await waitForTrial(page);
+  const guest = player(page);
+  await pressScene(page,'S02');
+  const source = monitor(page).locator('article strong').first();
+  await expect(source).toHaveText(/轮椅下车请求 · #\d+/);
+  const request = await source.innerText();
+  const select = label(page,'反馈设备');
+  await expect(select).toHaveValue('driver');
+  for (const [panel,output] of [['乘客按钮','chair'],['仪表','driver'],['操作与响应','chair']] as const) {
+    await guest.getByRole('button',{ name:'放大' + panel, exact:true }).click();
+    await expect(guest.locator('.fleet')).toBeHidden();
+    // Changing output requires a new reply. A cached reading must not pass.
+    await select.selectOption(output);
+    await waitForTrial(page);
+    await expect(source).toHaveText(request);
+    await guest.getByRole('button',{ name:'还原布局' }).click();
+    await expect(guest.locator('.fleet')).toBeVisible();
+  }
+  await click(page,'关闭试演');
+  await expect(page.getByTestId('trial-state')).toHaveText('试演已关闭');
+});
+
 test('D3 explains why the door-open request can end before the lamp timer', async ({ page }) => {
   const resources = studioResources();
   const p = createOrder({ number:'TIMERS-19', language:'zh', layout:'solo-3' }, resources);

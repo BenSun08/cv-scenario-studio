@@ -14,6 +14,7 @@ export function useMonitor(app: Playback) {
     if (!payload) return;
     let fingerprint = '';
     let active = true;
+    let ready = false;
     void crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)).then(bytes => {
       if (active) fingerprint = Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
     }).catch(()=>{ /* no response without a verified payload */ });
@@ -25,8 +26,13 @@ export function useMonitor(app: Playback) {
       if (!check.success || check.data.fingerprint !== fingerprint || check.data.order !== engine.order.id) return;
       const { output } = check.data;
       if (output !== null && !engine.order.channels.some(c=>c.id === output)) return;
-      const vehicle = document.querySelector('.fleet');
-      if (!vehicle || vehicle.getBoundingClientRect().height < 60 || !document.querySelector('main button:enabled')) return;
+      // Verify the first usable frame once per player. Enlarging a panel
+      // hides the vehicle without suspending the running simulation.
+      if (!ready) {
+        const vehicle = document.querySelector('.fleet');
+        if (!vehicle || vehicle.getBoundingClientRect().height < 60 || !document.querySelector('main button:enabled')) return;
+        ready = true;
+      }
       const reply: ObservationReply = { ...check.data, type:'cv-observation-v1',
         status:fault ? 'fault' : run.status, data:observation(engine,output) };
       window.parent.postMessage(reply,'*');
