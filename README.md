@@ -77,6 +77,8 @@ For a [two-workspace trial](docs/architecture/m4-workspace.md#交换与复用), 
 
 Use **车辆与门** to [inspect the body and door attachments](docs/architecture/m4-workspace.md#车辆与换型). Try the side and top views, focus a door and move the travel slider. A layout change lists all affected objects before applying it. Unresolved attachments can be saved and located again after reopening.
 
+Choose **设备与场景** to [inspect installed hardware, choose a scene representative and edit its appearance](docs/architecture/m4-workspace.md#设备与场景). On an articulated four-door bus, reuse the rear stroller button at door 3. Check that the installed count becomes two and S12 still has one representative. Locate the same button from the door area and inspect its mounting position.
+
 For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
 
 ### M3 offline player

@@ -109,6 +109,7 @@ test('W1 offers a suspended scene only after repairing the original position and
   await click(page, '安装点 2 号门车外自助开门');
   for (const area of ['wall', 'body']) {
     await label(page, '安装区').selectOption(area);
+    await label(page, '离地高度 mm').fill('1570');
     await click(page, '应用位置');
     await click(page, '确认变更');
     if (area === 'wall') await expect(button(page, '恢复场景 S06')).toHaveCount(0);
@@ -178,6 +179,18 @@ test('TEST-003 compares the full impact, preserves unresolved references through
   await label(page, '查找未决引用').fill('mount-tail-pad/door');
   await click(page, '定位 tail');
   await expect(page.getByTestId('selected-id')).toHaveText('mount-tail-pad');
+  const replacements = page.locator('.issue-list');
+  const target = label(page, '替换 tail');
+  await target.selectOption({ index: 2 });
+  await expect(target.locator('option:checked')).toHaveText(/^2 号门 · door-/);
+  for (const width of [1366, 1024, 390]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect(target).toBeVisible();
+    expect(await replacements.evaluate(list => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(replacements.locator('output')).toHaveText(await target.locator('option:checked').innerText());
+    await expect(button(page, '重新关联')).toBeEnabled();
+  }
+  await target.selectOption('');
   await click(page, '车辆与门');
   await expect(label(page, '所属门区')).toHaveValue('tail');
 });

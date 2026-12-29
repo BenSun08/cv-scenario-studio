@@ -23,7 +23,28 @@ const door = z.strictObject({
   manual: policy, inside: policy, outside: policy,
   takeover: list(z.strictObject({ from: source, to: source })),
 });
+// Pixels are decoded into ImageData only. No file format, path, markup or
+// external URL crosses the customer boundary.
+export const pixelBlock = z.strictObject({
+  width: z.int().min(1).max(256), height: z.int().min(1).max(256),
+  rgba: z.string().max(349528).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+}).refine(({ width, height, rgba }) => {
+  const bytes = width * height * 4;
+  const padding = (3 - bytes % 3) % 3;
+  if (rgba.length !== Math.ceil(bytes / 3) * 4 || rgba.indexOf('=') !== (padding ? rgba.length - padding : -1)) return false;
+  const end = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(rgba[rgba.length - padding - 1]!);
+  return !padding || end % (padding === 2 ? 16 : 4) === 0;
+}, 'invalid RGBA block');
+export const faceStyle = z.strictObject({
+  shape: z.enum(['round','square','wide']), color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  finish: z.enum(['matte','steel','raised']), pattern: z.enum(['symbol','stripe','ring','custom']),
+});
+export const customerFace = faceStyle.extend({ image: pixelBlock.optional() })
+  .refine(f => (f.pattern === 'custom') === !!f.image, 'invalid custom graphic');
+export type CustomerFace = z.infer<typeof customerFace>;
+export type PixelBlock = z.infer<typeof pixelBlock>;
 const button = z.strictObject({
+  face: customerFace.optional(),
   id, group: id, door: id, name: words, service: z.enum(['board', 'alight', 'door']),
   mount: z.enum(['body', 'wall', 'leaf', 'pole']), leaf: z.int().min(1).max(2).nullable(),
   u: z.number().min(0).max(1), height: z.int().min(600).max(2000), quantity: z.int().positive().nullable(),

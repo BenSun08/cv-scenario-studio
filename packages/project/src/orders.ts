@@ -55,8 +55,11 @@ export function createOrder(spec: NewOrder, resources: ResourceReference[]): Stu
     vehicle: { id: 'vehicle', layout: spec.layout, body: bodyPreset(spec.layout),
       doors: o.doors.map(({ id, section, kind }) => ({ id, section, kind,
         leaves: Array.from({ length: Number(kind.at(-1)) }, (_, i) => ({ id: id + '-leaf-' + (i + 1) })) })),
-      mounts: o.buttons.map(({ id, door, mount, leaf, u, height }) => ({
-        id: 'mount-' + id, door, mount, leaf: leaf === null ? null : door + '-leaf-' + leaf, u, height,
+      // Separate the wall call and door release on new orders. Imported
+      // projects retain the original coordinates, including shared points.
+      mounts: o.buttons.map(({ id, door, mount, leaf, u, height, service }) => ({
+        id: 'mount-' + id, door, mount, leaf: leaf === null ? null : door + '-leaf-' + leaf, u,
+        height: mount === 'wall' && service === 'alight' ? 1020 : height,
       })),
     },
     devices: {

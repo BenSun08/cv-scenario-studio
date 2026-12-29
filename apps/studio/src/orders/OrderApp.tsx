@@ -9,12 +9,14 @@ import { WorkspaceSettings } from './WorkspaceSettings';
 import { Differences, Sheet, SheetGuard } from './OrderControls';
 import { InitialPanel, type Edit } from './InitialPanel';
 import { VehiclePanel } from './VehiclePanel';
+import type { EntryPoint } from './AddDeviceSheet';
+import { DevicePanel } from './DevicePanel';
 import { SourcePanel, gapKey } from './SourcePanel';
 import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -36,6 +38,7 @@ function EditOrder({ draft, workspace, close }: {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState<string>();
+  const [adding, begin] = useState<EntryPoint>();
   const [dialog, guard] = useState(false);
   const [choices, setChoices] = useState(new Map<string,string>());
   const [selected, select] = useState(draft.project.order.id);
@@ -145,9 +148,13 @@ function EditOrder({ draft, workspace, close }: {
       <InitialPanel project={p} apply={apply} version={version} note={note ?? p.order.note} stage={setNote} />
     </div>
     {inspected && <div hidden={tab !== '车辆与门'}>
-      <VehiclePanel p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
+      <VehiclePanel add={door => { begin({ door }); switchTab('设备与场景'); }} p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
         sources={() => switchTab('来源核实')} />
     </div>}
+    {tab === '设备与场景' && <DevicePanel p={p} apply={apply} selected={selected} select={select} at={adding}
+      add={begin} locked={geometryInput} sources={() => switchTab('来源核实')} locate={id => {
+        select(id); setInspected(true); switchTab('车辆与门');
+      }} />}
     {!!choices.size && tab !== '来源核实' && <p className="order-issue">来源核实中有未应用的替换，请先确认或清空选择。</p>}
     {tab === '来源核实' && <SourcePanel p={p} apply={apply} selected={selected} select={select} choices={choices}
       choose={(key, value) => setChoices(old => {

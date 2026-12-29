@@ -1,5 +1,6 @@
 import { byId, parseCustomer, type Customer, type Words } from '@cv/core';
 import { exchangeSchema, sampleCapabilities, type ExchangeSample, type ResourceReference } from './exchange-contract';
+import { publicFace } from './profile-contract';
 import { inventory, references, type EngineeringGraph, type Mapping } from './exchange-map';
 
 export type { ExchangeSample, ResourceReference } from './exchange-contract';
@@ -124,7 +125,8 @@ function compile(p: EngineeringGraph) {
     const door = byId(vehicle.doors, mount.door);
     const leaf = mount.leaf === null ? null : door.leaves.findIndex(x => x.id === mount.leaf) + 1;
     requireValue(leaf !== 0, mount.id + ' · different parent');
-    return { id: b.id, name: b.name, group: input.group, service: b.service, quantity: b.quantity,
+    const face = publicFace(p.studio?.profiles?.find(r => r.owner === b.id)?.face ?? null, p.assets.icons);
+    return { id: b.id, name: b.name, ...(face ? { face } : {}), group: input.group, service: b.service, quantity: b.quantity,
       symbol: b.symbol, backlight: b.backlight, door: mount.door, mount: mount.mount, u: mount.u, height: mount.height, leaf };
   });
   const groups = rules.groups.map(g => {

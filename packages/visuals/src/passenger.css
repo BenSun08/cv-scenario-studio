@@ -64,3 +64,19 @@ button.device-pin[aria-pressed=true] { color: #12324a; background: #92e5ff; bord
 }
 .device-pin[data-light=red]::after { background: #ff525a }
 .device-pin[data-light=green]::after { background: #1ada89 }
+.device-face {
+  width: 100%; height: 100%; overflow: hidden; position: relative; isolation: isolate; display: flex;
+  align-items: center; justify-content: center; color: white; font-size: inherit; font-weight: bold;
+  text-shadow: 0 1px 3px #0009; box-shadow: 0 1px 2px #001c3488, inset 0 0 0 1px #ffffff50;
+}
+.device-face[data-shape=round] { border-radius: 50%; }
+.device-face[data-shape=square] { border-radius: 14%; }
+.device-face[data-shape=wide] { border-radius: 20% / 30%; height: 74%; }
+.device-face[data-finish=raised] { box-shadow: inset 1px 3px 4px #ffffff66, inset -2px -3px 5px #00123390, 1px 3px 6px #0006; }
+.device-face[data-finish=steel] { background-image: linear-gradient(120deg,#fff4,#fff0 30%,#0002 48%,#fff4 76%,#0001); }
+.device-face[data-pattern=ring]::after { content: ''; position: absolute; inset: 9%; border: 1px solid currentColor; opacity: .65; border-radius: inherit; }
+.device-face[data-pattern=stripe]::after { content: ''; position: absolute; bottom: 13%; width: 50%; height: 4%; background: #ffe78e; }
+.device-face .symbol { width: 44%; height: 70%; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.device-face .symbol:only-child { width: 64%; }
+.device-pin .device-face { font-size: 8px; text-shadow: none; }
+.device-face canvas { display: block; width: 82%; height: 82%; object-fit: contain; }

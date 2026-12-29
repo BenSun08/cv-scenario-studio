@@ -1,9 +1,9 @@
+import { deviceSymbols } from '@cv/visuals';
+
 const symbols = {
   brand: 'M12 2 2 7v10l10 5 10-5V7L12 2Zm0 20V12m10-5-10 5L2 7m5 2.5 10-5',
   bell: 'M4 17h16l-2-3v-4a6 6 0 0 0-12 0v4l-2 3Zm6 3q2 3 4 0M12 2v2',
-  chair: 'M10 4a1.6 1.6 0 1 0 0-.01M9 8l2 6h6l3 6 2-1M10 10h6M7 10a6 6 0 1 0 8 7',
-  stroller: 'M2 4h3l4 12h9l4-8H6m8 0V3a7 7 0 0 1 7 5M10 20a1.25 1.25 0 1 0 0-.01M18 20a1.25 1.25 0 1 0 0-.01',
-  cane: 'M13 4a1.5 1.5 0 1 0 0-.01M7 12l3-4 4 1 2 4h3M12 9l-2 6-5 6m5-6 3 1 2 5m3-7 1 7',
+  ...deviceSymbols,
   door: 'M3 21V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v17H3Zm9-18v18M8 8v5m8-5v5',
   pin: 'M12 22s8-8 8-13a8 8 0 1 0-16 0c0 5 8 13 8 13Zm0-10a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
   sound: 'M3 9h4l5-5v16l-5-5H3Zm13-1q4 4 0 8m3-11q7 7 0 14',

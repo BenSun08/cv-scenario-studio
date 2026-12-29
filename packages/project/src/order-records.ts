@@ -92,6 +92,31 @@ export function refreshFields(p: StudioProject, node: { id: string }) {
   return { ...p, studio, sources: { ...p.sources, records, pending, overrides: overrides(records) } };
 }
 
+// Use only on a private transaction, before reconcile refreshes paths.
+// A field such as /outside/requires/1/on belongs to that switch even
+// when an earlier requirement is removed. Keep the original audit row.
+export function reindexLinks(p: StudioProject, owner: string, list: string, before: string[], after: string[]) {
+  if (before.every((id, i) => after[i] === id)) return;
+  const next = new Map(after.map((id, i) => [id, i]));
+  if (next.size !== after.length || new Set(before).size !== before.length)
+    throw Error('关联对象重复，请先核对 · ' + owner + list);
+  function update(row: { owner: string; field: string }) {
+    if (row.owner !== owner || !row.field.startsWith(list + '/')) return true;
+    const [index, ...rest] = row.field.slice(list.length + 1).split('/');
+    const target = before[Number(index)];
+    const position = target === undefined ? undefined : next.get(target);
+    if (position === undefined) return false;
+    row.field = [list,position,...rest].join('/');
+    return true;
+  }
+  p.sources.records = p.sources.records.filter(row => {
+    if (update(row)) return true;
+    (p.studio.previousFields ??= []).push(row);
+    return false;
+  });
+  p.sources.pending = p.sources.pending.filter(update);
+}
+
 export function manualValue(p: StudioProject, owner: string, field: string, before: FieldValue, value: FieldValue) {
   if (before === value) return;
   const item = inventory(p).find(item => item.id === owner);

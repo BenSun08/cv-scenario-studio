@@ -1,4 +1,4 @@
-import { bodyPreset, type DoorDirection, type Mount, type StudioProject, type VehicleBody } from '@cv/project';
+import { availablePoint, bodyPreset, type DoorDirection, type Mount, type StudioProject, type VehicleBody } from '@cv/project';
 import { areas, gate, mechanisms, section } from './geometry';
 
 type Door = StudioProject['vehicle']['doors'][number];
@@ -63,6 +63,7 @@ export function DoorFields({ value, stage, apply, changed, door }: Fields<Mechan
 export function MountFields({ p, value, stage, apply, changed }: Fields<Mount> & { p: StudioProject }) {
   const door = p.vehicle.doors.find(d => d.id === value.door);
   const valid = !value.leaf || door?.leaves.some(l => l.id === value.leaf);
+  const preset = door && availablePoint(p, value.door, value.mount, value);
   return <>
     <label>所属门区<select aria-label="所属门区" value={value.door} onChange={e => stage({ ...value, door: e.target.value, leaf: null })}>
       {!door && <option value={value.door}>失效 · {value.door}</option>}
@@ -85,7 +86,10 @@ export function MountFields({ p, value, stage, apply, changed }: Fields<Mount> &
     <div className="row">
       <button className="primary" disabled={!changed || !door || !valid || value.mount === 'leaf' && !value.leaf}
         onClick={() => apply(value)}>应用位置</button>
+      <button disabled={!preset} onClick={() => preset && stage({ ...value, ...preset })}>恢复挂点预设</button>
+      {door && !preset && <small>此安装区没有空闲预设位置。可手动微调或改选安装区。</small>}
       {changed && <button onClick={() => stage(undefined)}>还原输入</button>}
     </div>
+    <p className="muted">沿选中标记拖动。俯视仅调横向位置。更换安装区时先应用位置。</p>
   </>;
 }

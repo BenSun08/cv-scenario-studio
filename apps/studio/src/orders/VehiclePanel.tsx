@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
-  changeDoor, changeLayout, configureBody, doorPositions, impactOf, modelNames, moveMount, rebaseSaved, restorableScenes, restoreScene,
+  changeDoor, changeLayout, configureBody, doorPositions, impactOf, modelNames, moveMount, rebaseSaved, restorableScenes, restoreScene, publicFace,
   type Mount, type StudioProject, type VehicleBody,
 } from '@cv/project';
-import { PassengerVehicle } from '@cv/visuals';
+import { EditorPins, PassengerVehicle } from '@cv/visuals';
 import type { Edit } from './InitialPanel';
 import { resources } from './storage';
 import { areas, gate, geometryError, inspectGeometry, lengthM, mechanisms, section } from './geometry';
@@ -14,12 +14,16 @@ import './vehicle.css';
 
 export type VehicleProps = {
   p: StudioProject; apply: Edit; selected: string; select: (id: string) => void;
-  pending: (dirty: boolean) => void; sources: () => void;
+  add: (door: string) => void; pending: (dirty: boolean) => void; sources: () => void;
 };
 
-export function VehiclePanel({ p, apply, selected, select, pending, sources }: VehicleProps) {
+export function VehiclePanel({ p, apply, selected, select, pending, sources, add }: VehicleProps) {
   const { vehicle: { doors, layout, body, mounts }, devices: { buttons } } = p;
   const model = useMemo(() => inspectGeometry(p), [p]);
+  const faces = useMemo(() => {
+    const profiles = new Map(p.studio.profiles?.map(r => [r.owner,r.face]));
+    return new Map(buttons.map(b => [b.id, { symbol: b.symbol, face: publicFace(profiles.get(b.id) ?? null,p.assets.icons) }]));
+  },[p,buttons]);
   const [closeUp, setCloseUp] = useState(false);
   const [amount, setAmount] = useState(0);
   const [error, setError] = useState('');
@@ -31,6 +35,10 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
   const door = doors[current];
   const button = buttons.find(b => b.id === selected || b.mountId === selected);
   const mount = mounts.find(m => m.id === button?.mountId || m.id === selected);
+  const editPoint = mount && inputs.get(mount.id) as Mount | undefined;
+  const staged = editPoint && mount && mount.door === editPoint.door && mount.mount === editPoint.mount &&
+    mount.leaf === editPoint.leaf && editPoint.u >= 0 && editPoint.u <= 1 && editPoint.height >= 600 && editPoint.height <= 2000
+    ? { u: editPoint.u, height: editPoint.height } : null;
   const active = door?.id ?? mount?.door;
   // The same device may move or be selected in another view. Derive its
   // current door from the draft rather than remembering the previous door.
@@ -97,7 +105,8 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
           <h2>{modelNames[layout]}　<span>{lengthM(p)} m</span></h2>
           <button onClick={() => showLayout(true)} disabled={inputs.size > 0}>更换车型</button>
         </div>
-        <PassengerVehicle inspection={{ model, amount }} language="zh" markers={model.buttons.map(b => b.id)}
+        <PassengerVehicle inspection={{ model, amount, add, staged, faces, Pins: EditorPins,
+          move: pos => { if (mount && (!editPoint || staged)) stage(mount.id, { ...mount, ...pos }); } }} language="zh" markers={model.buttons.map(b => b.id)}
           focus={validFocus} locked={false} expand={null} selected={button?.id ?? null} highlight={active ?? null}
           onLocate={locate} onDoor={locate} onFocus={id => { if (id) locate(id); setCloseUp(!!id); }} />
         <div className="motion-track">
@@ -130,6 +139,7 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources }: V
             apply={v => propose(gate(current) + ' · ' + mechanisms[v.kind], [door.id, ...door.leaves.map(l => l.id)],
               () => changeDoor(p, door.id, v.kind, v.direction, resources), () => stage(door.id, undefined))} />
           <div className="object-keys"><h3>本门设备</h3>
+            <button onClick={() => add(door.id)}>＋ 在此门区添加</button>
             {buttons.filter(b => nodes.get(b.mountId)?.door === door.id).map(b => <button key={b.id}
               onClick={() => locate(b.id)}>{b.name.zh}{flags(b.mountId)}</button>)}
           </div>
