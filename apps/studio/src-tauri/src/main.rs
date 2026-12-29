@@ -31,6 +31,12 @@ fn editor_url(url: &tauri::Url) -> bool {
         && matches!(url.path(), "/" | "/index.html")
 }
 
+fn navigation_url(url: &tauri::Url) -> bool {
+    // WKWebView also asks about the sandboxed player's initial load.
+    // Workspace commands still check editor_url, never this navigation rule.
+    editor_url(url) || (cfg!(target_os = "macos") && url.as_str() == "about:srcdoc")
+}
+
 struct Workspace {
     root: PathBuf,
     key: String,
@@ -245,7 +251,7 @@ fn launch() -> tauri::Result<()> {
                 .inner_size(1366., 842.)
                 .min_inner_size(860., 620.)
                 .initialization_script(init)
-                .on_navigation(editor_url)
+                .on_navigation(navigation_url)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .on_download(|_, _| false)
                 .build()?;
@@ -324,6 +330,36 @@ mod tests {
             &"http://tauri.localhost.example/index.html".parse().unwrap()
         ));
         assert!(!editor_url(&"file:///private/example".parse().unwrap()));
+    }
+
+    #[test]
+    fn embedded_player_navigation_never_grants_editor_authority() {
+        for address in [
+            "tauri://localhost/",
+            "http://tauri.localhost/index.html",
+            "https://tauri.localhost/",
+        ] {
+            let url = address.parse().unwrap();
+            assert!(navigation_url(&url));
+            assert!(editor_url(&url));
+        }
+        let guest = "about:srcdoc".parse().unwrap();
+        assert!(!editor_url(&guest));
+        assert_eq!(navigation_url(&guest), cfg!(target_os = "macos"));
+        for address in [
+            "about:blank",
+            "about:srcdoc#other",
+            "about:srcdoc?target=other",
+            "about:srcdoc/child",
+            "tauri://localhost/preview.html",
+            "https://tauri.localhost.example/",
+            "file:///private/example",
+            "data:text/plain,example",
+        ] {
+            let url = address.parse().unwrap();
+            assert!(!navigation_url(&url), "{address}");
+            assert!(!editor_url(&url), "{address}");
+        }
     }
 
     #[test]
