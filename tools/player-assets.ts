@@ -1,4 +1,4 @@
-import { sampleResources } from './resource-catalog.ts';
+import { studioResources } from './resource-catalog.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -70,7 +70,7 @@ export function studioAssets() {
     throw new Error('Build the standalone player before building Studio');
   return {
     define: {
-      __CV_STANDARD_RESOURCES__: JSON.stringify(sampleResources(root)),
+      __CV_STANDARD_RESOURCES__: JSON.stringify(studioResources(root)),
       __CV_GUEST_DIAGNOSTIC__: JSON.stringify(Buffer.from(diagnostic).toString('base64')),
       __CV_TEMPLATE__: JSON.stringify(template.toString('base64')),
       __CV_NOTICES__: JSON.stringify(notices(true)),

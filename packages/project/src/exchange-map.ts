@@ -1,7 +1,11 @@
-import { type DemoFlow } from '@cv/core';
+import { type DemoFlow, type ServiceDoor } from '@cv/core';
 import type { ExchangeSample } from './exchange-contract';
 
-export type EngineeringGraph = Omit<ExchangeSample, 'manifest'> & {
+export type EngineeringGraph = Omit<ExchangeSample, 'manifest' | 'vehicle'> & {
+  vehicle: Omit<ExchangeSample['vehicle'], 'doors'> & {
+    doors: (ExchangeSample['vehicle']['doors'][number] & Pick<ServiceDoor,'direction'>)[];
+  };
+  studio?: { inactiveScenes?: ExchangeSample['scenarios']['scenes'] | undefined };
   manifest: Pick<ExchangeSample['manifest'], 'id' | 'player' | 'resources' | 'engine' | 'customer'>;
 };
 type ObjectRecord = { id: string };
@@ -68,6 +72,8 @@ export function inventory(p: EngineeringGraph) {
     add(o, 'PowerPolicy', 'M5-13', 'rules.json#/retention/' + i, ['/retention/' + i]));
   add(scenarios, 'Selection', 'M6-01', 'scenarios.json#', ['/flows', '/scenes']);
   scenarios.scenes.forEach((o, i) => add(o, 'Scene', 'M5-03', 'scenarios.json#/scenes/' + i, ['/scenes/' + i]));
+  p.studio?.inactiveScenes?.forEach((o, i) =>
+    add(o, 'Scene', 'M4-15', 'studio.json#/inactiveScenes/' + i, [], 'inactive scene'));
   function flow(o: DemoFlow, at: string, selected: number, reason: string) {
     const dest = (suffix: string) => selected < 0 ? [] : ['/flows/' + selected + suffix];
     add(o, 'Flow', 'M6-01', at, dest(''), reason);

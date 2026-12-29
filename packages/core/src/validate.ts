@@ -129,7 +129,14 @@ export function checkFlow(o: Customer, f: DemoFlow) {
   }
 }
 
-function validateBody(o: Customer) {
+export function validateBody(o: Pick<Customer, 'body' | 'layout'> & {
+  doors: Pick<Customer['doors'][number], 'kind' | 'direction' | 'section'>[];
+}) {
+  if (o.doors.length !== Number(o.layout.at(-1))) fail('doors', o.layout);
+  for (const [i, d] of o.doors.entries()) {
+    if (d.section !== (o.layout.startsWith('artic') && i >= 2 ? 'rear' : 'front')) fail('doors.' + i, 'section');
+    if (d.direction && (!o.body || d.kind.endsWith('2'))) fail('doors.' + i, 'invalid direction');
+  }
   if (!o.body) return;
   const { sections, jointMm } = o.body;
   const articulated = o.layout.startsWith('artic');
@@ -143,7 +150,7 @@ function validateBody(o: Customer) {
     for (const [i, x] of stationsMm.entries()) {
       if (x < 720 || lengthMm - x < 720 || i > 0 && x - stationsMm[i - 1]! < 1500)
         fail(path + '.stationsMm.' + i, 'overlap or boundary');
-      const span = doorClearance(doors[i]!.kind, lengthMm - x);
+      const span = doorClearance(doors[i]!.kind, lengthMm - x, doors[i]!.direction);
       if (x - span.front < occupied || x + span.rear > lengthMm)
         fail(path + '.stationsMm.' + i, 'no sliding clearance');
       occupied = x + span.rear;
@@ -160,13 +167,11 @@ function validateDevices(o: Customer) {
     unique(items.map(x => x.id), path);
     for (const item of items) byId(o.switches, item.id, path);
   };
-  if (o.doors.length !== Number(o.layout.at(-1))) fail('doors', o.layout);
   // All bindings for the single physical STOP light share a channel.
   const duplicate = o.channels.filter(c => c.icon === 'driver')[1];
   if (duplicate) fail('channels.' + duplicate.id, 'duplicate driver output');
-  for (const [n, d] of o.doors.entries()) {
+  for (const d of o.doors) {
     const path = 'doors.' + d.id;
-    if (d.section !== (o.layout.startsWith('artic') && n >= 2 ? 'rear' : 'front')) fail(path, 'section');
     if (d.manual.memory) fail(path, 'manual.memory');
     unique(d.holds, path + '.holds');
     for (const key of d.holds) byId(o.switches, key, path + '.holds');
@@ -270,8 +275,8 @@ export function parseCustomer(input: unknown): Customer {
       seen.add(item.id);
     }
   }
-  validateDevices(o);
   validateBody(o);
+  validateDevices(o);
   validateInitial(o, o.initial, 'initial');
   validateLogic(o);
   for (const f of o.flows) checkFlow(o, f);

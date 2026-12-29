@@ -75,6 +75,8 @@ Use **新建订单** to choose one of four synthetic vehicles, enter an order nu
 
 For a [two-workspace trial](docs/architecture/m4-workspace.md#交换与复用), change only the initial enable input on ORBIT-417. Save and use **写出交换副本**, transfer the file to the other workspace’s `exchange/` directory and choose **重建索引**. Compare file identities, then open it. **参考新建** creates a separate project. **继续修订** keeps the project identity and advances its revision.
 
+Use **车辆与门** to [inspect the body and door attachments](docs/architecture/m4-workspace.md#车辆与换型). Try the side and top views, focus a door and move the travel slider. A layout change lists all affected objects before applying it. Unresolved attachments can be saved and located again after reopening.
+
 For a browser-only trial copy `apps/studio/dist/index.html` to `Studio-M4.html` and open the copy in Chrome or Edge. Saving starts a download. Reopen the downloaded file to check it. Desktop workspaces, backups and automatic recovery require the desktop application. See the [M4 tracker](docs/planning/todo.md#m4) for the scope and outstanding checks.
 
 ### M3 offline player

@@ -54,7 +54,7 @@ export function InitialPanel({ project: p, apply, note, stage, version }: Props)
       <section className="panel">
         <div className="section-title"><h2><Icon name="bus" />{modelName(p)}</h2>
           <small>{p.order.language === 'en' ? 'English' : '简体中文'} · {p.vehicle.doors.length} 门 · {p.devices.buttons.length} 按钮</small></div>
-        <div className="bus-stage"><BusProfile body={p.vehicle.body} /></div>
+        <div className="bus-summary"><BusProfile body={p.vehicle.body} /></div>
       </section>
       <section className="panel">
         <div className="section-title"><h2><Icon name="signal" />订单初态</h2><small>修改后按保存工程写入</small></div>

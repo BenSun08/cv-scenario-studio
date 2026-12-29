@@ -41,7 +41,7 @@ const devices = z.strictObject({
 });
 const rules = z.strictObject({
   inputs: z.array(z.strictObject({ id, button: id, group: id })),
-  policies: z.array(door.omit({ section: true, kind: true }).extend({ door: id, sensorId: id.nullable() })),
+  policies: z.array(door.omit({ section: true, kind: true, direction: true }).extend({ door: id, sensorId: id.nullable() })),
   groups: z.array(group.extend({ sound: group.shape.sound.unwrap().extend({ id, device: id }).nullable() })),
   logic: shape.rules, retention: z.array(z.strictObject({ id, value: shape.retention.element })),
 });

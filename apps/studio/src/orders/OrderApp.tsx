@@ -8,12 +8,13 @@ import { OrderLibrary, type Imports } from './OrderLibrary';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { Differences, Sheet, SheetGuard } from './OrderControls';
 import { InitialPanel, type Edit } from './InitialPanel';
+import { VehiclePanel } from './VehiclePanel';
 import { SourcePanel, gapKey } from './SourcePanel';
 import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -39,10 +40,12 @@ function EditOrder({ draft, workspace, close }: {
   const [choices, setChoices] = useState(new Map<string,string>());
   const [selected, select] = useState(draft.project.order.id);
   const [tab, switchTab] = useState<Tab>('订单与初态');
+  const [inspected, setInspected] = useState(false);
+  const [geometryInput, setGeometryInput] = useState(false);
   const [recovered, setRecovered] = useState(-1);
   const [external, setExternal] = useState<ReturnType<typeof compareOrders>>();
   const p = draft.project;
-  const pending = choices.size > 0 || note !== undefined && note !== p.order.note;
+  const pending = geometryInput || choices.size > 0 || note !== undefined && note !== p.order.note;
   const dirty = draft.dirty || pending || dialog;
   const session = workspace?.id ?? '';
   const version = draft.version;
@@ -129,7 +132,7 @@ function EditOrder({ draft, workspace, close }: {
       {draft.original && desktop && <button onClick={() => void compareOriginal()}>与磁盘原件比较</button>}</div>}
     <div className="work-tabs">
       <nav aria-label="工作台">
-        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => switchTab(t)}>{t}</button>)}
+        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { if (t === '车辆与门') setInspected(true); switchTab(t); }}>{t}</button>)}
       </nav>
       <div className="row">
         <span>选中 · <code data-testid="selected-id">{selected}</code></span>
@@ -141,6 +144,10 @@ function EditOrder({ draft, workspace, close }: {
     <div hidden={tab !== '订单与初态'}>
       <InitialPanel project={p} apply={apply} version={version} note={note ?? p.order.note} stage={setNote} />
     </div>
+    {inspected && <div hidden={tab !== '车辆与门'}>
+      <VehiclePanel p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
+        sources={() => switchTab('来源核实')} />
+    </div>}
     {!!choices.size && tab !== '来源核实' && <p className="order-issue">来源核实中有未应用的替换，请先确认或清空选择。</p>}
     {tab === '来源核实' && <SourcePanel p={p} apply={apply} selected={selected} select={select} choices={choices}
       choose={(key, value) => setChoices(old => {

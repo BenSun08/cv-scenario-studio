@@ -2,13 +2,13 @@ import {
   DirectionalLight, HemisphereLight, InstancedMesh, MeshLambertMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
-import type { Customer, Order } from '@cv/core';
+import type { Order } from '@cv/core';
 import { cabin, mountedButton, panel, shell } from './shell';
 import { leaves, shape } from './vehicle';
 import type { Camera } from './camera';
-import { buildBody, hardwarePoint, leafPose } from './body';
+import { type VehicleGeometry, buildBody, hardwarePoint, leafPose } from './body';
 
-export function createRenderer(canvas: HTMLCanvasElement, order: Order | Customer) {
+export function createRenderer(canvas: HTMLCanvasElement, order: Order | VehicleGeometry) {
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
   if (!context) throw new Error('WebGL2 unavailable');
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });

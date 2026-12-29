@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Order } from '@cv/core';
+import type { Order, ServiceDoor } from '@cv/core';
 import { leaves, shape, type VehicleShape } from './vehicle';
 import type { Bus } from './body';
 import type { Camera } from './camera';
@@ -58,7 +58,7 @@ function Top({ section: s }: { section: Section }) {
 }
 
 export function Flat({ order, box, positions, body }: {
-  order: { layout: Order['layout']; doors: { kind: Order['doors'][number]['kind'] }[] };
+  order: { layout: Order['layout']; doors: Pick<ServiceDoor,'kind' | 'direction'>[] };
   box: Camera; positions: number[]; body?: Bus;
 }) {
   const uid = useId();
@@ -81,7 +81,8 @@ export function Flat({ order, box, positions, body }: {
         <rect x="-.64" y={box.top ? 1.07 : -.48} width="1.28" height=".07" fill="#f5ae30" />
         {!box.top && <path d="M -.5 -.53 V -2.56 H .5 V -.53 M -.51 -.7 H .51" fill="none" stroke="#f6b952" strokeWidth=".036" />}
         {leaves(order.doors[i]!.kind, positions[i]!,
-          body && order.doors[i]!.kind === 'slide-1' ? body.openings[i]!.side : 1).map(({ x: dx, z, width, angle }, j) => {
+          order.doors[i]!.direction ? order.doors[i]!.direction === 'front' ? -1 : 1 :
+            body && order.doors[i]!.kind === 'slide-1' ? body.openings[i]!.side : 1).map(({ x: dx, z, width, angle }, j) => {
           if (box.top) return <g key={j} transform={'translate(' + dx + ' ' + z + ') rotate(' + (-angle * 180 / Math.PI) + ')'}>
             <rect x={-width / 2} y="-.074" width={width} height=".148" fill="#123552" rx=".024" />
             <rect x={-width / 2 + .04} y="-.031" width={width - .08} height=".062" fill="#68d4fe" />

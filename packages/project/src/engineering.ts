@@ -1,4 +1,4 @@
-import { id } from '@cv/core';
+import { customerSchema, id, validateBody } from '@cv/core';
 import { z } from 'zod';
 import { exchangeSchema, sampleCapabilities, type ResourceReference } from './exchange-contract';
 import { inventory, references } from './exchange-map';
@@ -14,10 +14,15 @@ const manifest = exchangeSchema.shape.manifest.extend({
   format: z.literal(4), minimumReader: z.literal(4), workingSave: z.int().nonnegative(),
   parent: exchangeSchema.shape.manifest.shape.parent.nullable(),
 });
+const vehicle = exchangeSchema.shape.vehicle;
+const door = vehicle.shape.doors.element.extend({ direction: customerSchema.shape.doors.element.shape.direction });
 export const studioSchema = exchangeSchema.extend({
   manifest,
+  vehicle: vehicle.extend({ doors: z.array(door).min(2).max(4) }),
   studio: z.strictObject({
     history: z.array(id), savedAt: z.iso.datetime().nullable(),
+    inactiveScenes: exchangeSchema.shape.scenarios.shape.scenes.optional(),
+    formerDoors: z.array(z.strictObject({ door, positionMm: z.int().positive(), layout: vehicle.shape.layout })).optional(),
     previousFields: exchangeSchema.shape.sources.shape.records.optional(),
     number: z.string().trim().min(1).max(100).optional(),
     reference: exchangeSchema.shape.manifest.shape.parent.optional(),
@@ -58,7 +63,9 @@ function resourceGaps(p: StudioProject, available: ResourceReference[]) {
       r.bytes === a.bytes && r.sha256 === a.sha256))
       issues.push('请使用含标准资源 ' + a.id + ' · ' + a.version + ' · ' + a.sha256 + ' 的兼容程序包');
   }
-  for (const a of available) if (!assets.some(r => r.id === a.id)) issues.push('清单缺少 ' + a.id + ' · ' + a.version);
+  if (p.vehicle.doors.some(d => d.direction) && !assets.some(r => r.id === 'extension-panels-4'))
+    issues.push('清单缺少明确门运动方向的资源 · extension-panels-4');
+  for (const a of available) if (!a.id.startsWith('extension-') && !assets.some(r => r.id === a.id)) issues.push('清单缺少 ' + a.id + ' · ' + a.version);
   return issues;
 }
 
@@ -69,6 +76,16 @@ export function checkEngineering(p: StudioProject) {
   check(m.orderId === p.order.id && m.snapshot !== m.parent?.snapshot, 'manifest.orderId / snapshot');
   const history = unique(p.studio.history, 'studio.history');
   check(!history.has(m.snapshot), 'studio.history · snapshot');
+  validateBody(p.vehicle);
+  const leaves = new Map<string, string>();
+  for (const door of p.vehicle.doors) {
+    check(door.leaves.length === Number(door.kind.at(-1)), '门扇数量 · ' + door.id);
+    for (const leaf of door.leaves) leaves.set(leaf.id, door.id);
+  }
+  for (const m of p.vehicle.mounts) {
+    check((m.mount === 'leaf') === (m.leaf !== null), '安装区域 · ' + m.id);
+    if (m.leaf && leaves.has(m.leaf)) check(leaves.get(m.leaf) === m.door, '门扇父级 · ' + m.id);
+  }
   const items = inventory(p);
   const objects = new Map(items.map(item => [item.id, item]));
   const nodes = new Set(items.map(i => i.node as object));
@@ -99,6 +116,7 @@ export function checkEngineering(p: StudioProject) {
   check(gaps.size === pending.length, 'sources.pending');
   const issues = installed.filter(r => r.status !== 'present').map(r =>
     r.owner + (r.status === 'unknown' ? ' · 实装待核实' : ' · 未装，请核对依赖'));
+  const inactive = new Set<string>(p.studio.inactiveScenes?.map(s => s.id) ?? []);
   for (const r of records) {
     const owner = objects.get(r.owner);
     check(owner && r.current === owner.path + r.field, 'sources.current · ' + r.id);
@@ -118,6 +136,7 @@ export function checkEngineering(p: StudioProject) {
     check(fields.has(item.id + '#'), 'sources · ' + item.id);
     for (const edge of references(items, item, nodes)) {
       if (edge.at === 'manifest.json#/parent/project') continue; // external ancestor
+      if (inactive.has(edge.target) && item.kind === 'Flow') issues.push(edge.at + ' · 场景已停用 ' + edge.target);
       if (objects.has(edge.target)) continue;
       const key = item.id + '#' + edge.at.slice(item.path.length);
       const source = reviewed.get(key);

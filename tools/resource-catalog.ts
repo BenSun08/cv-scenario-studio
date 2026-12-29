@@ -14,9 +14,20 @@ export function sampleResources(root = process.cwd()): ResourceReference[] {
   };
   return [
     entry('tone-1', 'audio', 'src/assets/buzzer.wav'),
-    ...['body', 'vehicle', 'shell', 'render'].map(name => entry('geometry-' + name, 'geometry', 'packages/visuals/src/' + name + '.ts')),
-    entry('flat-views', 'geometry', 'packages/visuals/src/Flat.tsx'),
+    entry('geometry-body', 'geometry', 'tools/fleet-3.1/body.ts.txt'),
+    ...['vehicle', 'shell'].map(name => entry('geometry-' + name, 'geometry', 'packages/visuals/src/' + name + '.ts')),
+    entry('geometry-render', 'geometry', 'tools/fleet-3.1/render.ts.txt'),
+    entry('flat-views', 'geometry', 'tools/fleet-3.1/Flat.tsx.txt'),
     entry('phrases', 'phrases', 'apps/player/src/customer/messages.ts'),
     entry('notices', 'notices', 'LICENSE'),
   ];
+}
+
+// Fleet 3.1 source references remain byte-for-byte pinned. An order using
+// explicit panel travel additionally requires this exact rendering extension.
+export function studioResources(root = process.cwd()): ResourceReference[] {
+  const bytes = Buffer.concat(['body.ts','Flat.tsx','render.ts'].map(name =>
+    Buffer.from(readFileSync(resolve(root, 'packages/visuals/src', name), 'utf8').replace(/\r\n/g, '\n'))));
+  return [...sampleResources(root), { id: 'extension-panels-4', type: 'geometry', version,
+    bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }];
 }

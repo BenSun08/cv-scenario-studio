@@ -155,19 +155,6 @@ export function confirmSources(p: StudioProject, ids: string[], basis: string) {
   return { ...p, sources: { ...p.sources, records } };
 }
 
-export function changeSource(p: StudioProject, id: string, value: Pick<OriginRecord, 'origin' | 'locator' | 'version'>) {
-  const row = p.sources.records.find(r => r.id === id);
-  if (!row || [value.locator, value.version].some(x => !x.trim() || x.length > 1024)) throw Error('请填写来源位置与版本');
-  const update = { origin: value.origin, version: value.version.trim(), locator: value.locator.trim() };
-  if (row.origin === update.origin && row.version === update.version && row.locator === update.locator) return p;
-  const linked = new Set([row.owner]);
-  for (const edge of linksOf(p)) if (edge.target === row.owner) linked.add(edge.owner);
-  const records = p.sources.records.map(r => !linked.has(r.owner) ? r : {
-    ...r, ...(r.id === id ? update : {}), state: 'pending' as const, note: '来源变更，原核实结论已失效',
-  });
-  return { ...p, sources: { ...p.sources, records } };
-}
-
 export function directUses(p: StudioProject, id: string) {
   return linksOf(p).filter(e => e.target === id).map(({ owner, field, item }) => ({
     owner, field, kind: item.kind, path: item.path + field,
