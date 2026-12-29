@@ -7,7 +7,7 @@ import {
   referenceOrder, saveRevision, setInstallation, restoreScene, type StudioProject,
 } from '@cv/project';
 import { makeSample } from '../../tools/m3-sample';
-import { studioResources } from '../../tools/resource-catalog';
+import { sampleResources, studioResources } from '../../tools/resource-catalog';
 import { packageSample } from '../../tools/m3-sample-archive';
 import { OrderDraft } from '../../apps/studio/src/orders/draft';
 
@@ -231,7 +231,8 @@ it('does not infer middle-to-rear continuity by number, and rejects duplicate ma
 
 it('does not claim support for the newer direction assets on a legacy-only workspace', async () => {
   const source = await orbit();
-  const legacy = resources.filter(a => a.id !== 'extension-panels-4');
+  const legacy = sampleResources();
+  expect(legacy.some(r => r.id.startsWith('extension-'))).toBe(false);
   const q = changeDoor(source, 'tail', 'swing-1', 'front', resources);
   const bytes = await encodeEngineering(q, resources);
   expect((await openEngineering(bytes, legacy))).toMatchObject({ status: 'protected',

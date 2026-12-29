@@ -4,7 +4,7 @@ import type { StudioProject } from './engineering';
 import { iconSchema, profileCapability, profileSchema, type Profile, type IconData } from './profile-contract';
 import { reconcile } from './impact';
 
-export type DeviceProfile = Omit<Profile,'id' | 'owner'>;
+export type DeviceProfile = Omit<Profile,'id' | 'owner' | 'template'>;
 export function deviceProfile(p: StudioProject, owner: string): DeviceProfile {
   const row = p.studio.profiles?.find(x => x.owner === owner);
   if (row) return { model: row.model, material: row.material, note: row.note, face: row.face };
@@ -19,6 +19,8 @@ export function configureProfile(p: StudioProject, owner: string, value: DeviceP
   const profiles = q.studio.profiles ?? [];
   const previous = profiles.find(r => r.owner === owner);
   const profile = profileSchema.parse({ ...value, owner, id: previous?.id ?? newKey('detail') });
+  if (previous?.template) profile.template = previous.template;
+  else delete profile.template;
   const b = q.devices.buttons.find(b => b.id === owner);
   if (!b && profile.face) throw Error('只有按钮设备支持按键外观');
   if (icon) {

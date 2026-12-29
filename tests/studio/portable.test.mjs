@@ -53,19 +53,22 @@ test('recover the embedded editor and reject stale UI, player, policy and trunca
   const { brotliCompressSync: compress } = await import('node:zlib');
   const { verifyEmbedded } = await import('../../tools/embedded.mjs');
   const template = Buffer.from('<p>synthetic player</p>');
-  const html = '<!doctype html><style>body{margin:0}</style><script>"' + template.toString('base64') + '"</script>';
+  const customer = Buffer.from('<p>formal player</p>');
+  const html = '<!doctype html><style>body{margin:0}</style><script>"' + template.toString('base64') +
+    '";"' + customer.toString('base64') + '"</script>';
   const csp = Buffer.from('sha256-synthetic');
   const native = Buffer.from(html.replace('<style>', '<style nonce="__TAURI_STYLE_NONCE__">'));
   const editor = compress(native);
   const policy = compress(csp);
   const binary = Buffer.concat([Buffer.from('prefix'), editor, policy]);
   const positions = { html: [6, editor.length], txt: [6 + editor.length, policy.length] };
-  const input = { html, template, csp };
+  const input = { html, template, customer, csp };
   assert.deepEqual(verifyEmbedded(binary, positions, input), {
-    editor: sha(native), playerTemplate: sha(template), previewPolicy: sha(csp),
+    editor: sha(native), playerTemplate: sha(template), customerTemplate: sha(customer), previewPolicy: sha(csp),
   });
   assert.throws(() => verifyEmbedded(binary, positions, { ...input, html: html.replace('margin:0', 'margin:1px') }), /embedded editor/);
   assert.throws(() => verifyEmbedded(binary, positions, { ...input, template: Buffer.from('other') }), /embedded player/);
+  assert.throws(() => verifyEmbedded(binary, positions, { ...input, customer: Buffer.from('other') }), /embedded customer/);
   assert.throws(() => verifyEmbedded(binary, positions, { ...input, csp: Buffer.from('other') }), /preview policy/);
   assert.throws(() => verifyEmbedded(binary.subarray(0, -1), positions, input), /out of bounds/);
 });

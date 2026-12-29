@@ -14,4 +14,6 @@ export * from './device-catalog';
 export * from './devices';
 export * from './scenes';
 export * from './profiles';
+export * from './device-template';
+export * from './feedback-paths';
 export { makeIcon, publicFace, type IconData } from './profile-contract';

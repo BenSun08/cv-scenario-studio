@@ -6,6 +6,7 @@ import { Active, Conditions, Dashboard, Doors, Passenger, Scenes, type Category 
 import { Demonstrations, type Show } from './customer/Demonstrations';
 import { category, doorOp, guidance, labels, type Area, type Language } from './customer/messages';
 import { Icon } from './customer/Icons';
+import { useMonitor } from './customer/useMonitor';
 import { usePlayback } from './customer/usePlayback';
 import './customer/screen.css';
 import './customer/vehicle.css';
@@ -17,6 +18,7 @@ declare const __CV_SOUND__: string;
 
 function Player({ order }: { order: Customer }) {
   const app = usePlayback(order);
+  useMonitor(app);
   const { run, engine } = app;
   const [language, setLanguage] = useState<Language>(order.language);
   const copy = labels(order, language);

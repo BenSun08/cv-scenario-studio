@@ -256,7 +256,13 @@ export function OrderLibrary({ current, edit, imports }: {
           {compare && <div className="comparison"><strong>{relations[compare.relation]}</strong>
             <button onClick={() => setDialog('compare')}>查看差异</button></div>}
           {doc?.issues.slice(0, 3).map((issue, n) => <p className="order-issue" key={n}>{issue}</p>)}
-          {doc && doc.issues.length > 3 && <small>共 {doc.issues.length} 个问题，打开工程后逐项定位</small>}
+          {doc?.status === 'protected' ? <>
+            <p>保留原件，向提供方索取含所列精确版本与能力的兼容程序包。在独立目录试开副本，补齐后重建索引。</p>
+            {doc.issues.length > 3 && <details>
+              <summary>其余 {doc.issues.length - 3} 项缺失依赖</summary>
+              {doc.issues.slice(3).map((issue,i)=><p key={i}>{issue}</p>)}
+            </details>}
+          </> : doc && doc.issues.length > 3 && <small>共 {doc.issues.length} 个问题，打开工程后逐项定位</small>}
           {project && <>
             <button className="primary" disabled={busy} onClick={() => open()}>
               {recover ? '恢复为新副本' : '打开工程'}<Icon name="arrow" /></button>

@@ -14,11 +14,15 @@ for (const app of ['studio', 'player']) {
   assert.doesNotMatch(readFileSync('apps/' + app + '/dist/index.html', 'utf8'), /\r\n/, app + ' output must use LF');
 }
 const template = readFileSync('apps/player/dist/template.html', 'utf8');
+const customer = readFileSync('apps/player/dist/customer/template.html', 'utf8');
+assert.ok(readFileSync('apps/studio/dist/index.html','utf8').includes(Buffer.from(customer).toString('base64')));
 const guest = readFileSync('tools/guest-check.js', 'utf8').replace(/\r\n/g, '\n');
 const allowlist = [
   hash(template.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]),
   hash(template.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]),
   hash(guest),
+  hash(customer.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]),
+  hash(customer.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1]),
 ];
 assert.deepEqual(readFileSync('apps/studio/dist/preview-csp.txt', 'utf8').split('\n'), allowlist);
 const grants = read('gen/schemas/capabilities.json');

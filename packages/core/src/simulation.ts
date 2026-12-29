@@ -50,6 +50,7 @@ export class Simulation {
   get events(): readonly VehicleEvent[] { return this.w.state.events; }
   get requests() { return this.w.state.requests as readonly Readonly<World['state']['requests'][number]>[]; }
   get demands() { return this.w.state.demands as readonly Readonly<World['state']['demands'][number]>[]; }
+  get tones() { return this.w.state.sounds as readonly Readonly<World['state']['sounds'][number]>[]; }
   get channels(): readonly string[] { return this.w.state.channels; }
   get ringing() { return this.power && !!this.w.state.sounds[0]?.sounding; }
   get sound() { return this.ringing ? this.w.state.sounds[0] as Readonly<World['state']['sounds'][number]> : null; }

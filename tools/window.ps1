@@ -40,6 +40,21 @@ function Invoke-Button([string]$Name) {
     $button.Invoke()
 }
 
+# The workbench buttons expose aria-pressed through WebView2's Toggle pattern.
+# Start, close and save remain ordinary Invoke controls.
+function Select-Workbench([string]$Name) {
+    $tab = Find-Element $Name ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($tab.Current.ToggleState -ne 'Off') { throw "Unexpected active workbench $Name" }
+    $tab.Toggle()
+    $limit = [datetime]::UtcNow.AddSeconds(20)
+    do {
+        $active = Find-Element $Name ([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($active.Current.ToggleState -eq 'On') { return }
+        Start-Sleep -Milliseconds 100
+    } until ([datetime]::UtcNow -gt $limit)
+    throw "Workbench was not selected: $Name"
+}
+
 # A closed editor alone does not prove its browser processes have exited.
 # Follow only this editor's descendants. Never stop unrelated WebViews.
 function Close-TrialEditor([Diagnostics.Process]$Child) {
@@ -163,6 +178,17 @@ if ($Mode -in @('orders-enable', 'orders-receive')) {
         $null = Find-Element ('交换副本已写入 exchange/' + $files[0].Name)
     } elseif ($switch.Current.ToggleState -ne 'On') {
         throw 'Receiving workspace lost the switch setting'
+    } else {
+        Select-Workbench '试演与反查'
+        Invoke-Button '开始试演'
+        $null = Find-Element '试演中'
+        $null = Find-Element '当前无生效来源'
+        Invoke-Button '关闭试演'
+        $null = Find-Element '试演已关闭'
+        Select-Workbench '订单与初态'
+        $again = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($again.Current.ToggleState -ne 'On') { throw 'Player changed the engineering draft' }
+        Write-Host 'M4 trial: isolated player status, D3, close, draft and transferred bytes'
     }
     Close-TrialEditor (Get-Process -Id $AppId)
     exit 0

@@ -28,6 +28,10 @@ export function sampleResources(root = process.cwd()): ResourceReference[] {
 export function studioResources(root = process.cwd()): ResourceReference[] {
   const bytes = Buffer.concat(['body.ts','Flat.tsx','render.ts'].map(name =>
     Buffer.from(readFileSync(resolve(root, 'packages/visuals/src', name), 'utf8').replace(/\r\n/g, '\n'))));
+  const faces = Buffer.concat(['DeviceFace.tsx','passenger.css'].map(name =>
+    Buffer.from(readFileSync(resolve(root, 'packages/visuals/src', name), 'utf8').replace(/\r\n/g, '\n'))));
   return [...sampleResources(root), { id: 'extension-panels-4', type: 'geometry', version,
-    bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }];
+    bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') },
+    { id: 'extension-device-faces-1', type: 'geometry', version, bytes: faces.length,
+      sha256: createHash('sha256').update(faces).digest('hex') }];
 }

@@ -192,11 +192,11 @@ fn write_export(
 }
 
 fn launch() -> tauri::Result<()> {
-    // srcdoc inherits the editor policy. Add only the three SHA-256 values
-    // compiled from the trusted template and fixed diagnostic.
+    // srcdoc inherits the editor policy. Pin the scripts and styles of both
+    // player templates plus the fixed diagnostic script.
     let mut context = tauri::generate_context!();
     let hashes: Vec<&str> = include_str!("../../dist/preview-csp.txt").lines().collect();
-    assert_eq!(hashes.len(), 3);
+    assert_eq!(hashes.len(), 5);
     for hash in &hashes {
         assert!(
             hash.starts_with("sha256-")
@@ -210,9 +210,15 @@ fn launch() -> tauri::Result<()> {
     else {
         panic!("Required content security policy missing");
     };
-    for (name, hash) in ["script-src", "style-src", "script-src"]
-        .into_iter()
-        .zip(hashes)
+    for (name, hash) in [
+        "script-src",
+        "style-src",
+        "script-src",
+        "script-src",
+        "style-src",
+    ]
+    .into_iter()
+    .zip(hashes)
     {
         let directive = format!("{name} 'self'");
         assert!(policy.contains(&directive));

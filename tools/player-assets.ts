@@ -63,6 +63,12 @@ export function buildTemplate() {
 export function studioAssets() {
   const diagnostic = text('tools/guest-check.js');
   const probeHash = 'sha256-' + createHash('sha256').update(diagnostic).digest('base64');
+  const customer = file('apps/player/dist/customer/template.html');
+  const source = customer.toString('utf8');
+  const formal = hashes(source);
+  if (source.split('name="cv-order" content="CV_CUSTOMER_DATA"').length !== 2 ||
+    !source.includes(formal.script) || !source.includes(formal.style))
+    throw new Error('Build the formal offline player before Studio');
   const template = file('apps/player/dist/template.html');
   const html = template.toString('utf8');
   const { script, style } = hashes(html);
@@ -72,6 +78,7 @@ export function studioAssets() {
     define: {
       __CV_STANDARD_RESOURCES__: JSON.stringify(studioResources(root)),
       __CV_GUEST_DIAGNOSTIC__: JSON.stringify(Buffer.from(diagnostic).toString('base64')),
+      __CV_CUSTOMER_TEMPLATE__: JSON.stringify(customer.toString('base64')),
       __CV_TEMPLATE__: JSON.stringify(template.toString('base64')),
       __CV_NOTICES__: JSON.stringify(notices(true)),
     },
@@ -81,7 +88,7 @@ export function studioAssets() {
       writeFileSync('dist/index.html', studio);
       // srcdoc inherits the desktop policy. Allow the exact player bytes in
       // the editor policy, including the stylesheet. No script wildcard.
-      writeFileSync('dist/preview-csp.txt', [script, style, probeHash].join('\n'));
+      writeFileSync('dist/preview-csp.txt', [script, style, probeHash, formal.script, formal.style].join('\n'));
     },
   };
 }

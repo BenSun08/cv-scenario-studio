@@ -1,0 +1,27 @@
+.trial-toolbar { margin-bottom: 12px; }
+.trial-layout { display: grid; grid-template-columns: minmax(0,1fr) clamp(274px,23%,362px); gap: 12px; align-items: start; }
+.trial-sheet iframe { display: block; width: 100%; height: max(635px, calc(100vh - 338px)); border: 0; }
+.trial-start { margin: 74px auto 96px; max-width: 430px; line-height: 1.75; padding: 18px; text-align: center; }
+.trial-start > svg { color: var(--accent); margin: 0 auto 18px; }
+.trial-start p { color: #4b6479; }
+.trial-watch .pane-body { max-height: max(635px,calc(100vh - 338px)); overflow: auto; gap: 12px; }
+.trial-watch :is(article,small,button,strong) { overflow-wrap: anywhere; white-space: normal; }
+.trial-watch h3 { font-size: 14px; margin: 0; }
+.trial-watch article { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
+.trial-watch article :is(small,span), .trial-watch p, .trial-watch article button { font-size: 13px; }
+.trial-watch article button { text-align: left; justify-content: start; height: auto; }
+.trial-watch article button.link { color: #035fa4; border: 0; height: auto; min-height: 24px; padding: 2px 0; }
+.trial-watch small { display: block; }
+.trial-watch .active-feedback { background: #eff8fc; border-radius: 6px; border: 1px solid #bde0ef; padding: 12px; }
+.trial-watch .active-feedback .row { gap: 6px; }
+.trial-watch [data-testid=configured-paths] h3,.trial-watch .active-feedback .row { margin-bottom: 12px; }
+.trial-watch button.output-link { grid-column: 1/-1; text-align: left; color: #035fa4; background: transparent;
+  border: 0; padding: 3px 0; margin-top: -8px; font-size: 13px; height: auto; justify-content: start; }
+.trial-watch button.output-link:hover { text-decoration: underline; }
+.trial-watch .path-button { padding: 5px 8px; }
+@media (max-width: 1020px) {
+  .trial-layout { grid-template-columns: minmax(0,1fr); }
+  .trial-watch .pane-body { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .trial-watch label { grid-column: 1/-1; }
+}
+@media (max-width: 680px) { .trial-watch .pane-body { grid-template-columns: minmax(0,1fr); } }
