@@ -285,6 +285,22 @@ test('M4 distinguishes two unrelated orders imported under the same filename', a
   await expect(page.getByRole('dialog')).toContainText('EAST-200');
 });
 
+test('M4 keeps invalid mount diagnostics out of the import instructions', async ({ page }) => {
+  const input = makeSample();
+  input.vehicle.mounts.find(m => m.id === 'mount-centre-pad')!.door = 'tail';
+  await page.goto(url);
+  await upload(page, await packageSample(input));
+  const warning = page.getByRole('alert');
+  await expect(warning).toContainText('原件已保留');
+  expect(await warning.innerText()).not.toMatch(/Error:|mount-centre-pad|\.json#/);
+  await expect(button(page, '打开工程')).toHaveCount(0);
+  await warning.getByText('查看诊断详情').click();
+  expect(await warning.innerText()).toContain('门扇父级 · mount-centre-pad');
+  await upload(page, await packageSample(makeSample()), 'another.cvproj');
+  await expect(button(page, '打开工程')).toBeEnabled();
+  await expect(warning).toHaveCount(0);
+});
+
 test('M4 rechecks the selected file when changing its comparison peer', async ({ page }) => {
   const resources = sampleResources();
   const order = createOrder({ number: 'SITE-000', layout: 'solo-2', language: 'zh' }, resources);
@@ -304,7 +320,11 @@ test('M4 rechecks the selected file when changing its comparison peer', async ({
     };
   });
   await picker.selectOption({ index: 1 });
-  await expect(page.getByRole('alert')).toContainText('selection unavailable');
+  const warning = page.getByRole('alert');
+  await expect(warning).toContainText('所选文件不可用');
+  expect(await warning.innerText()).not.toContain('selection unavailable');
+  await warning.getByText('查看诊断详情').click();
+  await expect(warning).toContainText('selection unavailable');
   await expect(button(page, '查看差异')).toHaveCount(0);
   await expect(button(page, '打开工程')).toHaveCount(0);
 });
@@ -322,7 +342,11 @@ test('M4 inaccessible comparison copy does not block opening a readable order or
     };
   });
   await upload(page,await packageSample(makeSample('pending')),'readable.cvproj');
-  await expect(page.getByRole('alert')).toContainText('peer unavailable');
+  const warning = page.getByRole('alert');
+  await expect(warning).toContainText('对照副本不可用');
+  expect(await warning.innerText()).not.toContain('peer unavailable');
+  await warning.getByText('查看诊断详情').click();
+  await expect(warning).toContainText('peer unavailable');
   await expect(button(page,'打开工程')).toBeEnabled({timeout:1500});
   await expect(button(page,'继续修订')).toBeEnabled();
   await expect(button(page,'参考新建')).toBeEnabled();

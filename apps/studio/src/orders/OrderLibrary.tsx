@@ -20,6 +20,14 @@ type Row = {
 };
 type Comparison = ReturnType<typeof compareOrders> & { other: string };
 type Inspection = { row: Row; peer: Row | undefined; file: Loaded; compare?: Comparison; comparisonError?: string };
+type Failure = { message: string; reason: string };
+function FileIssue({ message, reason }: Failure) {
+  return <div role="alert" className="order-issue">
+    <p>{message}</p>
+    <details key={reason}><summary>查看诊断详情</summary>{reason.slice(0, 200)}</details>
+  </div>;
+}
+
 const shortDigest = (row: Row) => row.digest?.slice(0, 12);
 const heading = (file: Loaded) => file.decoded.status === 'protected' ? file.decoded.summary : file.decoded.project.manifest;
 function when(entry: Entry) { return new Date(entry.modified).toLocaleString('zh-CN', { hour12: false }); }
@@ -65,7 +73,7 @@ export function OrderLibrary({ current, edit, imports }: {
   const [dialog, setDialog] = useState<'blank' | 'reference' | 'compare'>();
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Failure>();
   const [notice, setNotice] = useState('');
   const picker = useRef<HTMLInputElement>(null);
   // A newly imported file needs decoding once. A later comparison must reread both inputs.
@@ -75,7 +83,7 @@ export function OrderLibrary({ current, edit, imports }: {
     const areas: Area[] = recover ? recovery : ['orders', 'exchange', 'archive'];
     async function rebuild() {
       setBusy(true);
-      setError(''); setNotice(''); setSelection(undefined); setFilter({});
+      setError(undefined); setNotice(''); setSelection(undefined); setFilter({});
       setRows([]);
       fresh.current = undefined;
       const list: Row[] = [];
@@ -83,7 +91,10 @@ export function OrderLibrary({ current, edit, imports }: {
         if (current) for (const area of areas) {
           let files: Entry[];
           try { files = await entries(current.id, area); }
-          catch (e) { if (!cancelled) setError(labels[area] + ' · ' + String(e)); continue; }
+          catch (e) {
+            if (!cancelled) setError({ message: '无法读取“' + labels[area] + '”，请检查工作区后重建索引。', reason: String(e) });
+            continue;
+          }
           for (const entry of files) {
             if (cancelled) return;
             try {
@@ -111,7 +122,7 @@ export function OrderLibrary({ current, edit, imports }: {
   }, [current, imports, recover, refresh]);
 
   async function pick(file: File) {
-    setError(''); setNotice(''); setFilter({});
+    setError(undefined); setNotice(''); setFilter({});
     setBusy(true);
     try {
       const loaded = await loadFile(file);
@@ -126,7 +137,9 @@ export function OrderLibrary({ current, edit, imports }: {
       fresh.current = loaded;
       setRows(previous => [row, ...previous]);
       setSelection(row);
-    } catch (e) { setError('无法打开，原件已保留。' + String(e).slice(0, 200)); }
+    } catch (e) {
+      setError({ message: '无法打开，原件已保留。请选择完整且不超过 128 MiB 的 .cvproj 工程，或使用备份。', reason: String(e) });
+    }
     finally { setBusy(false); }
   }
   const filtered = Object.values(filter).some(Boolean);
@@ -163,7 +176,7 @@ export function OrderLibrary({ current, edit, imports }: {
             ...compareOrders(before.decoded.project, doc.project, before.entry.name === selected.entry.name), other: before.entry.name,
           } });
         } catch (e) {
-          if (!cancelled) setInspection({ ...result, comparisonError: '对照副本不可用，请重建索引。' + String(e).slice(0,200) });
+          if (!cancelled) setInspection({ ...result, comparisonError: String(e) });
         }
       };
       void inspect().catch(e => { if (!cancelled) setReadError(String(e)); });
@@ -180,7 +193,7 @@ export function OrderLibrary({ current, edit, imports }: {
       { name: selected.entry.name, digest: selected.digest } : null;
     try {
       edit(new OrderDraft(revise ? continueRevision(project) : project, original, recover || revise));
-    } catch (e) { setError(String(e)); }
+    } catch (e) { setError({ message: '打开工程失败，请重新核对文件后再试。', reason: String(e) }); }
   }
   const close = () => setDialog(undefined);
   return <main className="shelf">
@@ -201,7 +214,7 @@ export function OrderLibrary({ current, edit, imports }: {
         const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = '';
       }} />
     </div>
-    {error && <div role="alert" className="error">{error}</div>}
+    {error && <FileIssue {...error} />}
     {notice && <p role="status" className="order-message">{notice}</p>}
     <p className="shelf-guide">{recover ? '检查来源和保存时间。恢复只会创建新副本，不会覆盖人工保存的版本。' :
       current ? current.root : '从本机打开 .cvproj 文件。浏览器只下载副本，桌面版支持工作区和自动恢复。'}</p>
@@ -233,7 +246,7 @@ export function OrderLibrary({ current, edit, imports }: {
           <small>{labels[row.entry.area]} · {when(row.entry)}</small>
           <h2>{row.summary?.number ?? row.orderId ?? '文件已保护'}</h2>
           <p>{row.entry.name} · {row.entry.bytes.toLocaleString()} B</p>
-          {row.error && <p role="alert" className="error">{row.error}</p>}
+          {row.error && <FileIssue message="文件不可读。请检查工作区或使用备份。" reason={row.error} />}
           {(row.summary || selected) && <dl>
             <dt>工程身份</dt><dd>{row.summary?.project ?? heading(selected!).id}</dd>
             <dt>工作快照</dt><dd>{row.summary?.snapshot ?? heading(selected!).snapshot}</dd>
@@ -251,9 +264,9 @@ export function OrderLibrary({ current, edit, imports }: {
               </option>)}
             </select>
           </label>}
-          {readError && <p className="order-issue" role="alert">{readError}</p>}
+          {readError && <FileIssue message="所选文件不可用。请重新导入或重建索引。" reason={readError} />}
           {other && !selected && !readError && <p role="status">正在核对副本…</p>}
-          {selected && inspection?.comparisonError && <p className="order-issue" role="alert">{inspection.comparisonError}</p>}
+          {selected && inspection?.comparisonError && <FileIssue message="对照副本不可用。请重新导入或重建索引。" reason={inspection.comparisonError} />}
           {compare && <div className="comparison"><strong>{relations[compare.relation]}</strong>
             <button onClick={() => setDialog('compare')}>查看差异</button></div>}
           {doc?.status === 'pending' && <div className="order-issue" key={doc.project.manifest.snapshot}>
