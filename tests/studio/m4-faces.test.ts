@@ -18,6 +18,25 @@ const verify = (p: StudioProject) => {
   const ids = inspectBatch(p).filter(r => !r.reason).map(r => r.id);
   return ids.length ? confirmSources(p, ids, '合成外观图 A') : p;
 };
+it('retires a confirmed device detail after an internal edit without invalidating unrelated playback', async () => {
+  const p = bus();
+  const owner = p.devices.channels[0]!.id;
+  const q = configureProfile(p, owner, { ...profile, face: null });
+  const id = q.studio.profiles!.find(row => row.owner === owner)!.id;
+  const record = q.sources.records.find(row => row.owner === id && !row.field)!;
+  const manual = verify(configureProfile(q, owner, { ...deviceProfile(q, owner), model: 'Model 2' }));
+  const same = configureProfile(manual, owner, deviceProfile(manual, owner));
+  expect(inspectBatch(same)).toEqual([]);
+  for (const update of [{ model: 'Model 3' }, { material: 'Alternate part' }, { note: 'Corrected note' }]) {
+    const next = configureProfile(manual, owner, { ...deviceProfile(manual, owner), ...update });
+    const reopened = await round(next);
+    expect(inspectBatch(reopened).map(r => r.id)).toEqual([record.id]);
+    expect(reopened.sources.records.find(r => r.id === record.id)!.note).not.toBe('合成外观图 A');
+    expect(previewOrder(verify(reopened))).toEqual(previewOrder(manual));
+  }
+  expect(inspectBatch(manual)).toEqual([]);
+});
+
 const round = async (p: StudioProject) => {
   const doc = await openEngineering(await encodeEngineering(p,resources),resources);
   if (doc.status === 'protected') throw Error(doc.issues.join());

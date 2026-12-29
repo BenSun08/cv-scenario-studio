@@ -35,5 +35,10 @@ export function configureProfile(p: StudioProject, owner: string, value: DeviceP
   }
   q.studio.profiles = previous ? profiles.map(r => r === previous ? profile : r) : [...profiles,profile];
   const appearanceChanged = JSON.stringify(previous?.face ?? null) !== JSON.stringify(profile.face);
-  return reconcile(p, q, appearanceChanged ? [owner] : [], '外观或代表图案变更，请复核关联场景');
+  if (appearanceChanged) return reconcile(p, q, [owner], '外观或代表图案变更，请复核关联场景');
+  // A confirmed detail describes the previous hardware record. Private
+  // edits invalidate only that record, without changing scenario evidence.
+  const changed = previous && (previous.model !== profile.model || previous.material !== profile.material ||
+    previous.note !== profile.note);
+  return reconcile(p, q, changed ? [profile.id] : [], '内部设备属性变更，请重新核实');
 }
