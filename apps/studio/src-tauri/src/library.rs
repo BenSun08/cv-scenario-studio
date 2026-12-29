@@ -134,7 +134,15 @@ struct Entry {
     blocked: bool,
 }
 
+#[derive(Clone, Copy, Default)]
+pub struct Guard {
+    sequence: u64,
+    pub busy: bool,
+    pub dirty: bool,
+}
+
 pub struct Library {
+    pub guard: Guard,
     root: PathBuf,
     id: String,
     settings: Settings,
@@ -160,6 +168,7 @@ impl Library {
             id: Uuid::new_v4().to_string(),
             settings,
             pending: None,
+            guard: Guard::default(),
         };
         lib.prepare(&lib.settings)?;
         Ok(lib)

@@ -1,13 +1,31 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { changes, compareOrders, orderNumber, relations } from '@cv/project';
 import { Icon } from '../Icons';
 import { desktop } from '../native';
-import { editNote, OrderDraft, type Destination } from './draft';
-import { folder, writer, type Folder } from './storage';
-import { OrderLibrary } from './OrderLibrary';
+import { OrderDraft, type Destination } from './draft';
+import { entries, folder, loadEntry, readEntry, setGuard, writer, type Folder } from './storage';
+import { OrderLibrary, type Imports } from './OrderLibrary';
 import { WorkspaceSettings } from './WorkspaceSettings';
+import { Differences, Sheet, SheetGuard } from './OrderControls';
+import { InitialPanel, type Edit } from './InitialPanel';
+import { SourcePanel, gapKey } from './SourcePanel';
 import './orders.css';
+import './workbench.css';
 
 declare const __CV_NOTICES__: string;
+const tabs = ['订单与初态', '来源核实', '差异'] as const;
+type Tab = typeof tabs[number];
+
+function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    if (session) void setGuard(session, dirty, busy).catch(() => setError('未能更新窗口关闭保护，请先保存工程'));
+    if (session || !dirty && !busy) return;
+    function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = true; }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [session, dirty, busy, enabled, setError]);
+}
 
 function EditOrder({ draft, workspace, close }: {
   draft: OrderDraft; workspace: Folder | null; close: () => void;
@@ -16,18 +34,46 @@ function EditOrder({ draft, workspace, close }: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [note, setNote] = useState(draft.project.order.note);
+  const [note, setNote] = useState<string>();
+  const [dialog, guard] = useState(false);
+  const [choices, setChoices] = useState(new Map<string,string>());
+  const [selected, select] = useState(draft.project.order.id);
+  const [tab, switchTab] = useState<Tab>('订单与初态');
   const [recovered, setRecovered] = useState(-1);
+  const [external, setExternal] = useState<ReturnType<typeof compareOrders>>();
   const p = draft.project;
-  const pending = note !== p.order.note;
-  const dirty = draft.dirty || pending;
+  const pending = choices.size > 0 || note !== undefined && note !== p.order.note;
+  const dirty = draft.dirty || pending || dialog;
   const session = workspace?.id ?? '';
   const version = draft.version;
+  const reviews = p.sources.records.filter(r => r.state === 'pending').length;
+
+  const apply: Edit = change => {
+    try {
+      const next = change();
+      draft.edit(next);
+      if (choices.size) {
+        const keys = new Set(next.sources.pending.map(gapKey));
+        setChoices(new Map([...choices].filter(([k]) => keys.has(k))));
+      }
+      setError(''); setMessage(''); refresh();
+    } catch (e) { setError(String(e).slice(0, 360)); }
+  };
+
+  async function compareOriginal() {
+    try {
+      const file = (await entries(session, 'orders')).find(f => f.name === draft.original?.name);
+      if (!file) throw Error('原件已移动');
+      const doc = (await loadEntry(file, await readEntry(session, file))).decoded;
+      if (doc.status === 'protected') throw Error(doc.issues.join(' · '));
+      setExternal(compareOrders(doc.project, draft.project));
+    } catch (e) { setError('原件不可比较，请另存。' + String(e).slice(0, 240)); }
+  }
 
   async function save(mode: Destination | 'copy') {
     if (busy) return;
     setBusy(true);
-    setError('');
+    setError(''); setMessage('');
     try {
       const file = await draft.save(writer(session), mode);
       if (mode === 'recovery') {
@@ -47,56 +93,89 @@ function EditOrder({ draft, workspace, close }: {
     const timer = window.setTimeout(() => void save('recovery'), 1800);
     return () => clearTimeout(timer);
   }, [workspace, version, recovered, busy, error]);
-  useEffect(() => {
-    if (!dirty && !busy) return;
-    function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = true; }
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty, busy]);
+  useCloseGuard(session, dirty, busy, setError);
 
   function back() {
-    if (!dirty || window.confirm('尚有未保存修改或未应用输入。确定离开当前工程？')) close();
+    if (dirty && !window.confirm('尚有未保存修改或未应用输入。确定离开当前工程？')) return;
+    if (session) void setGuard(session, false, false).catch(() => setError('关闭保护状态未更新'));
+    close();
+  }
+  function history(action: 'undo' | 'redo') {
+    setError(''); setMessage(''); setNote(undefined);
+    draft[action]();
+    if (!draft.project.sources.records.some(r => r.owner === selected)) select(draft.project.order.id);
+    refresh();
   }
 
-  return <main className="working-order">
+  return <SheetGuard.Provider value={guard}><main className="working-order">
     <section className="project-bar">
       <div className="row">
         <button disabled={busy} onClick={back}>返回订单库</button>
-        <h1>{p.order.id}</h1><span>修订 {p.manifest.revision} · 保存 {p.manifest.workingSave}</span>
+        <h1>{orderNumber(p)}</h1><span>修订 {p.manifest.revision} · 保存 {p.manifest.workingSave}</span>
         <span className={'chip ' + (dirty ? 'warning' : '')}>{pending ? '有未应用输入' : draft.dirty ? '有未保存修改' :
-          draft.original ? '已保存副本' : '原件受保护'}</span>
+          draft.original ? (desktop ? '已保存副本' : '已生成副本') : '原件受保护'}</span>
       </div>
       <div className="row">
-        {desktop && <button onClick={() => void save('copy')} disabled={busy || pending}>另存为副本</button>}
+        <button aria-label="撤销" title="撤销" disabled={!draft.canUndo || pending} onClick={() => history('undo')}><Icon name="undo" /></button>
+        <button aria-label="重做" title="重做" disabled={!draft.canRedo || pending} onClick={() => history('redo')}><Icon name="redo" /></button>
+        {desktop && <>
+          <button onClick={() => void save('exchange')} disabled={busy || pending}>写出交换副本</button>
+          <button onClick={() => void save('copy')} disabled={busy || pending}>另存为副本</button>
+        </>}
         <button className="primary" disabled={busy || pending} onClick={() => void save('orders')}><Icon name="save" />保存工程</button>
       </div>
     </section>
-    {error && <div role="alert" className="error">{error}</div>}
-    <div className="order-settings panel">
-      <h2>{p.order.model.zh}</h2>
-      <p>{p.vehicle.doors.length} 门 · {p.devices.buttons.length} 个代表按钮 · {p.scenarios.flows.length} 条流程</p>
-      <label>工程备注<textarea rows={3} maxLength={1024} value={note} onChange={e => setNote(e.target.value)} /></label>
+    {error && <div role="alert" className="error">{error}
+      {draft.original && desktop && <button onClick={() => void compareOriginal()}>与磁盘原件比较</button>}</div>}
+    <div className="work-tabs">
+      <nav aria-label="工作台">
+        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => switchTab(t)}>{t}</button>)}
+      </nav>
       <div className="row">
-        <button onClick={() => setNote(p.order.note)} disabled={!pending}>恢复原文</button>
-        <button disabled={!note.trim() || !pending} onClick={() => {
-          setNote(note.trim());
-          draft.edit(editNote(p, note));
-          setMessage(''); refresh();
-        }}>应用备注</button>
+        <span>选中 · <code data-testid="selected-id">{selected}</code></span>
+        <button className={reviews ? 'chip warning' : 'chip'} onClick={() => switchTab('来源核实')}>待核实 {reviews}</button>
       </div>
-      {p.sources.pending.map(t => <p className="order-issue" key={t.owner + t.field}>{t.owner}{t.field} → {t.target}</p>)}
     </div>
+    {p.sources.pending.length > 0 && tab !== '来源核实' && <p className="order-issue">
+      {p.sources.pending.length} 项未决引用 · {p.sources.pending[0]!.target} · 可保存草稿，试演前请检查来源</p>}
+    <div hidden={tab !== '订单与初态'}>
+      <InitialPanel project={p} apply={apply} version={version} note={note ?? p.order.note} stage={setNote} />
+    </div>
+    {!!choices.size && tab !== '来源核实' && <p className="order-issue">来源核实中有未应用的替换，请先确认或清空选择。</p>}
+    {tab === '来源核实' && <SourcePanel p={p} apply={apply} selected={selected} select={select} choices={choices}
+      choose={(key, value) => setChoices(old => {
+        const next = new Map(old);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      })} />}
+    {tab === '差异' && <div className="panel pane-body">
+      <h2>与上次保存或打开的工程比较</h2>
+      <Differences entries={changes(draft.baseline, p)} />
+      {p.studio.reference && <details>
+        <summary>参考对象映射 · {p.studio.mapping?.length}</summary>
+        <p>{p.studio.reference.project} · 修订 {p.studio.reference.revision}</p>
+        {p.studio.mapping?.map(row => <p key={row.from}>{row.from} → {row.to}</p>)}
+      </details>}
+    </div>}
     <div className="order-message" role="status">{busy ? '正在校验写入…' : message}</div>
-  </main>;
+    {external && <Sheet title="比较" onClose={() => setExternal(undefined)}>
+      <h2>{relations[external.relation]} · 磁盘原件 → 当前草稿</h2>
+      <Differences entries={external.differences} />
+    </Sheet>}
+  </main></SheetGuard.Provider>;
 }
 
 export function OrderApp() {
   const [current, setCurrent] = useState<Folder | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
+  const [dialog, guard] = useState(false);
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
   const notices = useRef<HTMLDialogElement>(null);
-  function select(value: Folder) { setCurrent(value); setSettings(false); setError(''); }
+  const [imports] = useState<Imports>(() => new Map());
+  useCloseGuard(current?.id ?? '', dialog, false, setError, !draft);
+  function select(value: Folder) { imports.clear(); setCurrent(value); setSettings(false); setError(''); }
   useEffect(() => {
     if (desktop) void folder().then(f => { if (f) select(f); }).catch(e => { setSettings(true); setError(String(e)); });
   }, []);
@@ -117,6 +196,6 @@ export function OrderApp() {
     {error && <div className="error" role="alert">{error}</div>}
     {settings ? <WorkspaceSettings current={current} changed={select} close={() => setSettings(false)} /> :
       draft ? <EditOrder draft={draft} workspace={current} close={() => setDraft(null)} /> :
-      <OrderLibrary current={current} edit={setDraft} />}
+      <SheetGuard.Provider value={guard}><OrderLibrary imports={imports} current={current} edit={setDraft} /></SheetGuard.Provider>}
   </div>;
 }

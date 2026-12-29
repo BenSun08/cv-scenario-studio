@@ -30,4 +30,32 @@ export async function trialOrders(root, workspace, trial) {
   assert.deepEqual(studio.history, [input.manifest.snapshot]);
   assert.deepEqual({ ...parts, manifest: input.manifest }, { ...input, order: { ...input.order, note: 'M4-REHEARSAL' } });
   console.log('M4 verified M3 original, Studio readback and independent format 4 copy. First open control (ms)', ms);
+
+  const from = workspace + '甲';
+  const to = workspace + '乙';
+  mkdirSync(join(from, 'orders'), { recursive: true });
+  mkdirSync(join(to, 'exchange'), { recursive: true });
+  const path = join(from, 'orders', 'BASE.cvproj');
+  writeFileSync(path, file, { flag: 'wx' });
+  await trial(root, from, 'orders-enable');
+  assert.deepEqual(readFileSync(path), file);
+  const shared = readdirSync(join(from, 'exchange')).filter(name => name.startsWith('ORBIT-417-'));
+  assert.equal(shared.length, 1);
+  const bytes = readFileSync(join(from, 'exchange', shared[0]));
+  const checked = await openEngineering(bytes, sampleResources());
+  assert.equal(checked.status, 'ready');
+  const expected = structuredClone(input);
+  expected.order.initial.on.push('release-key');
+  const { manifest: next, studio: edits, ...payload } = checked.project;
+  assert.deepEqual({ ...payload, manifest: expected.manifest }, expected);
+  assert.deepEqual(next, { ...expected.manifest, format: 4, minimumReader: 4,
+    workingSave: 10, snapshot: next.snapshot });
+  assert.deepEqual(edits.history, [input.manifest.snapshot]);
+  assert.deepEqual(readFileSync(join(from, 'orders', shared[0])), bytes);
+  const transferred = join(to, 'exchange', '同事发来的工程.cvproj');
+  writeFileSync(transferred, bytes, { flag: 'wx' });
+  await trial(root, to, 'orders-receive');
+  assert.deepEqual(readFileSync(transferred), bytes);
+  assert.deepEqual(readdirSync(join(to, 'orders')), []);
+  console.log('TEST-015 two workspaces, enable only, all other members identical, originals untouched');
 }

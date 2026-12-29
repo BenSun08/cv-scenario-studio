@@ -76,7 +76,7 @@ test('corruption, path aliases, symlinks, compression and excess data do not rep
   const files = await JSZip.loadAsync(valid);
   const manifest = await files.file('manifest.json')!.async('string');
   const order = await files.file('project.json')!.async('string');
-  const variants = [valid.slice(0, -3), new Uint8Array(2_200_000)];
+  const variants: Uint8Array[] = [valid.slice(0, -3), new Uint8Array(2_200_000)];
   for (const path of ['../project.json', '/project.json', 'C:/project.json', 'x\\project.json', 'PROJECT.JSON']) {
     const zip = new JSZip().file('manifest.json', manifest).file(path, order, { createFolders: false });
     variants.push(await zip.generateAsync({ type: 'uint8array' }));

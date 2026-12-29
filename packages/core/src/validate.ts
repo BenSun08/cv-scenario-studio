@@ -2,8 +2,9 @@ import { customerSchema, doorClearance, type Customer, type SceneCode, type Oper
   type CustomerButton, type DemoFlow, type Initial } from './customer';
 import { byId } from './order';
 
-function supports(o: Customer, b: CustomerButton): SceneCode[] {
-  const d = byId(o.doors, b.door, 'buttons.' + b.id + '.door');
+export function supportedScenes(doors: Pick<Customer['doors'][number], 'id' | 'section'>[],
+  b: Pick<CustomerButton, 'id' | 'door' | 'mount' | 'service' | 'symbol'>): SceneCode[] {
+  const d = byId(doors, b.door, 'buttons.' + b.id + '.door');
   const rear = d.section === 'rear';
   if (b.service === 'alight') {
     if (b.symbol === 'stop') return [rear ? 'S11' : 'S01'];
@@ -18,7 +19,7 @@ function supports(o: Customer, b: CustomerButton): SceneCode[] {
     return [];
   }
   if (b.symbol !== 'stop') return [];
-  const place = o.doors.indexOf(d);
+  const place = doors.indexOf(d);
   const outside = ['leaf', 'body'].includes(b.mount);
   const code = (outside ? [null, 'S06', 'S07'] as const : [null, 'S08', 'S09', 'S10'] as const)[place];
   return code ? [code] : [];
@@ -26,7 +27,7 @@ function supports(o: Customer, b: CustomerButton): SceneCode[] {
 
 export function applicableScenes(o: Customer) {
   const result: Partial<Record<SceneCode, string[]>> = {};
-  for (const b of o.buttons) for (const code of supports(o, b)) (result[code] ??= []).push(b.id);
+  for (const b of o.buttons) for (const code of supportedScenes(o.doors, b)) (result[code] ??= []).push(b.id);
   return result;
 }
 

@@ -40,5 +40,5 @@ test('markers only locate, independent controls drive requests, audio, holds and
   await page.getByRole('switch', { name: '电源' }).click();
   await expect(page.getByRole('switch', { name: '电源' })).toHaveAttribute('aria-checked', 'false');
   await expect(physical).toBeDisabled();
-  expect(await page.locator('img').first().evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.locator('img').first().evaluate(img => img instanceof HTMLImageElement ? img.naturalWidth : 0)).toBeGreaterThan(0);
 });

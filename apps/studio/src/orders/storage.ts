@@ -16,6 +16,7 @@ export type Folder = { root: string; id: string; settings: { archive: string; ex
 export type Loaded = { decoded: EngineeringFile; digest: string; entry: Entry };
 type Action =
   | { kind: 'describe' | 'choose' }
+  | { kind: 'guard'; sequence: number; dirty: boolean; busy: boolean }
   | { kind: 'configure'; exports: string; archive: string }
   | { kind: 'list'; area: Area }
   | { kind: 'read'; area: Area; name: string }
@@ -24,6 +25,9 @@ type Action =
 
 const call = <T>(session: string, action: Action) =>
   invoke<T>('order_library', { key: window.__CV_EDITOR_KEY__, session, action });
+let sequence = Date.now() * 1000;
+export const setGuard = (session: string, dirty: boolean, busy: boolean) =>
+  call<void>(session, { kind: 'guard', sequence: ++sequence, dirty, busy });
 export const folder = (choose = false) => call<Folder | null>('', { kind: choose ? 'choose' : 'describe' });
 export const configure = (id: string, exports: string, archive: string) =>
   call<Folder>(id, { kind: 'configure', exports, archive });
