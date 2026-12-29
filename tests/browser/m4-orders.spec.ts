@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { pendingInitial } from '../studio/pending-input';
-import { encodeEngineering, openEngineering } from '@cv/project';
+import { createOrder, encodeEngineering, initialChange, openEngineering, saveRevision } from '@cv/project';
 import { makeSample, sampleResources } from '../../tools/m3-sample';
 import { packageSample } from '../../tools/m3-sample-archive';
 
@@ -173,6 +174,103 @@ test('M4 uncommitted reconnection survives view changes. New and edit dialogs gu
   await choose.selectOption('');
   await expect(button(page, '保存工程')).toBeEnabled();
   await expect.poll(guarded).toBe(false);
+});
+
+test('M4 prioritizes a fork even when its ancestor is the first match, and lets the author inspect either peer', async ({page}) => {
+  const bytes = await packageSample(makeSample());
+  const resources = sampleResources();
+  const base = await openEngineering(bytes, resources);
+  if (base.status !== 'ready') throw Error(base.issues.join());
+  const p = base.project;
+  const at = '2026-12-28T09:00:00.000Z';
+  const west = saveRevision(initialChange(p, { ...p.order.initial, power:false }), 'west', at);
+  const east = saveRevision(p, 'east', at);
+  await page.goto(url);
+  await upload(page, Buffer.from(await encodeEngineering(west,resources)),'WEST.cvproj');
+  await expect(button(page,'打开工程')).toBeEnabled();
+  await upload(page, bytes, 'ORIGINAL.cvproj');
+  await expect(page.locator('.comparison strong')).toHaveText('较早的祖先');
+  await upload(page, Buffer.from(await encodeEngineering(east,resources)),'EAST.cvproj');
+  await expect(page.locator('.comparison strong')).toHaveText('同工程分叉');
+  await button(page,'查看差异').click();
+  await expect(page.getByRole('dialog')).toContainText('WEST.cvproj → EAST.cvproj');
+  await expect(page.getByText('order.json#/initial/power',{exact:true})).toBeVisible();
+  await button(page,'关闭比较').click();
+  const picker = page.getByLabel('对照副本',{exact:true});
+  const original = picker.locator('option').filter({hasText:'ORIGINAL.cvproj'});
+  await picker.selectOption((await original.getAttribute('value'))!);
+  await expect(page.locator('.comparison strong')).toHaveText('后续保存');
+  await button(page,'查看差异').click();
+  await expect(page.getByRole('dialog')).toContainText('ORIGINAL.cvproj → EAST.cvproj');
+  await expect(page.getByText('order.json#/initial/power',{exact:true})).toHaveCount(0);
+  await button(page,'关闭比较').click();
+  const altered = initialChange(east, { ...east.order.initial, power:false });
+  await upload(page, Buffer.from(await encodeEngineering(altered,resources)), 'CHANGED.cvproj');
+  await expect(page.locator('.comparison strong')).toHaveText('快照身份相同但内容不同');
+  await expect(page.locator('.order-row')).toHaveCount(4);
+  await button(page,'打开工程').click();
+  await expect(page.getByLabel('初态 · 电源',{exact:true})).not.toBeChecked();
+});
+
+test('M4 differentiates conflicting files even when name, snapshot and save number all match', async ({page}) => {
+  const resources=sampleResources();
+  const base=await openEngineering(await packageSample(makeSample()),resources);
+  if(base.status!=='ready') throw Error(base.issues.join());
+  const p=base.project;
+  const copies=[p,initialChange(p,{...p.order.initial,power:false}),initialChange(p,{...p.order.initial,on:['release-key']})];
+  const digests:string[]=[];
+  await page.goto(url);
+  for (const order of copies) {
+    const bytes=Buffer.from(await encodeEngineering(order,resources));
+    digests.push(createHash('sha256').update(bytes).digest('hex').slice(0,12));
+    await upload(page,bytes,'SAME.cvproj');
+    await expect(page.locator('.order-row')).toHaveCount(digests.length);
+  }
+  await expect(page.locator('.comparison strong')).toHaveText('快照身份相同但内容不同');
+  const options=page.getByLabel('对照副本',{exact:true}).locator('option');
+  const names=await options.allTextContents();
+  expect(new Set(names).size).toBe(2);
+  for(const hash of digests) await expect(page.locator('.order-row').filter({hasText:hash})).toHaveCount(1);
+  await button(page,'查看差异').click();
+  for(const hash of digests.slice(1)) await expect(page.getByRole('dialog')).toContainText(hash);
+});
+
+test('M4 distinguishes two unrelated orders imported under the same filename', async ({ page }) => {
+  const resources = sampleResources();
+  await page.goto(url);
+  for (const number of ['WEST-100', 'EAST-200']) {
+    const project = createOrder({ number, layout: 'solo-2', language: 'zh' }, resources);
+    await upload(page, Buffer.from(await encodeEngineering(project, resources)), 'TRANSFER.cvproj');
+    await expect(page.locator('.order-row').filter({ hasText: number })).toHaveCount(1);
+  }
+  await expect(page.locator('.comparison strong')).toHaveText('同名异单');
+  await button(page, '查看差异').click();
+  await expect(page.getByRole('dialog')).toContainText('WEST-100');
+  await expect(page.getByRole('dialog')).toContainText('EAST-200');
+});
+
+test('M4 rechecks the selected file when changing its comparison peer', async ({ page }) => {
+  const resources = sampleResources();
+  const order = createOrder({ number: 'SITE-000', layout: 'solo-2', language: 'zh' }, resources);
+  await page.goto(url);
+  for (const name of ['LEFT', 'RIGHT', 'SELECTED']) {
+    const p = saveRevision(order, name, '2026-12-28T09:00:00.000Z');
+    await upload(page, Buffer.from(await encodeEngineering(p, resources)), name + '.cvproj');
+    await expect(button(page, '打开工程')).toBeEnabled();
+  }
+  const picker = page.getByLabel('对照副本', { exact: true });
+  await expect(page.locator('.comparison strong')).toHaveText('同工程分叉');
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      if (this.name === 'SELECTED.cvproj') return Promise.reject(new DOMException('selection unavailable', 'NotReadableError'));
+      return read.call(this);
+    };
+  });
+  await picker.selectOption({ index: 1 });
+  await expect(page.getByRole('alert')).toContainText('selection unavailable');
+  await expect(button(page, '查看差异')).toHaveCount(0);
+  await expect(button(page, '打开工程')).toHaveCount(0);
 });
 
 test('M4 inaccessible comparison copy does not block opening a readable order or creating a reference', async ({ page }) => {

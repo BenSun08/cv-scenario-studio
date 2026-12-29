@@ -73,7 +73,7 @@ Use **导入工程** with one of the [M3 engineering samples](#m3-engineering-sa
 
 Use **新建订单** to choose one of four synthetic vehicles, enter an order number and set the language. Change power, switches, open doors or obstruction inputs under **订单与初态**. **试演初态** runs an independent M3 simulation. Review unapplied text before saving. **来源核实** lists the reference values, installation status and review basis. Undo restores a whole batch.
 
-For a [two-workspace trial](docs/architecture/m4-workspace.md#交换与复用), change only the initial enable input on ORBIT-417. Save and use **写出交换副本**, transfer the file to the other workspace’s `exchange/` directory and choose **重建索引**. Compare file identities, then open it. **参考新建** creates a separate project. **继续修订** keeps the project identity and advances its revision.
+For a [two-workspace trial](docs/architecture/m4-workspace.md#交换与复用), change only the initial enable input on ORBIT-417. Save and use **写出交换副本**, transfer the file to the other workspace’s `exchange/` directory and choose **重建索引**. Compare file identities, then open it. **参考新建** creates a separate project. **继续修订** keeps the project identity and advances its revision. When several versions match, use **对照副本** to choose a file to compare. Check the displayed digest when filenames or snapshot IDs match.
 
 Use **车辆与门** to [inspect the body and door attachments](docs/architecture/m4-workspace.md#车辆与换型). Try the side and top views, focus a door and move the travel slider. A layout change lists all affected objects before applying it. Unresolved attachments can be saved and located again after reopening.
 

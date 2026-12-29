@@ -73,23 +73,45 @@ export const relations = {
   same: '同一副本', conflict: '快照身份相同但内容不同', ancestor: '较早的祖先', descendant: '后续保存',
   fork: '同工程分叉', namesake: '同名异单', reference: '参考来源', unknown: '来源未确认',
 };
-function relationship(a: StudioProject, b: StudioProject, identical: boolean): keyof typeof relations {
-  const x = a.manifest, y = b.manifest;
-  if (x.id !== y.id) {
-    if (b.studio.reference?.project === x.id || a.studio.reference?.project === y.id) return 'reference';
-    return orderNumber(a) === orderNumber(b) ? 'namesake' : 'unknown';
-  }
-  if (x.snapshot === y.snapshot) return identical ? 'same' : 'conflict';
-  const aParents = new Set(a.studio.history);
-  const bParents = new Set(b.studio.history);
-  if (x.parent?.project === x.id) aParents.add(x.parent.snapshot);
-  if (y.parent?.project === y.id) bParents.add(y.parent.snapshot);
-  if (aParents.has(y.snapshot) && bParents.has(x.snapshot)) return 'conflict';
-  if (aParents.has(y.snapshot)) return 'ancestor';
-  if (bParents.has(x.snapshot)) return 'descendant';
-  return [...aParents].some(id => bParents.has(id)) ? 'fork' : 'unknown';
+// Keep only identities while indexing. Reopen both files before showing
+// field differences, so a stale index cannot stand in for the actual bytes.
+export function orderIdentity(p: StudioProject) {
+  const { id, snapshot, parent } = p.manifest;
+  const ancestors = new Set(p.studio.history);
+  if (parent?.project === id) ancestors.add(parent.snapshot);
+  return { id, snapshot, ancestors, number: orderNumber(p), reference: p.studio.reference };
 }
-export function compareOrders(a: StudioProject, b: StudioProject) {
+type Identity = ReturnType<typeof orderIdentity>;
+
+function relationship(a: Identity, b: Identity, identical: boolean, sameFilename = false): keyof typeof relations {
+  if (a.id !== b.id) {
+    if (b.reference?.project === a.id || a.reference?.project === b.id) return 'reference';
+    return sameFilename || a.number === b.number ? 'namesake' : 'unknown';
+  }
+  if (a.snapshot === b.snapshot) return identical ? 'same' : 'conflict';
+  if (a.ancestors.has(b.snapshot) && b.ancestors.has(a.snapshot)) return 'conflict';
+  if (a.ancestors.has(b.snapshot)) return 'ancestor';
+  if (b.ancestors.has(a.snapshot)) return 'descendant';
+  for (const id of a.ancestors) if (b.ancestors.has(id)) return 'fork';
+  return 'unknown';
+}
+
+// A directory can contain the original, several descendants, and one or
+// more siblings. Prioritize conflicts even if the original sorts first.
+export function comparisonRank(a: Identity, b: Identity, sameName: boolean, sameBytes: boolean) {
+  const relation = relationship(a, b, sameBytes);
+  if (a.id === b.id) {
+    if (relation === 'conflict') return 0;
+    if (relation === 'fork') return 1;
+    if (relation === 'unknown') return 2;
+    if (relation !== 'same') return 3;
+    return 7;
+  }
+  if (relation === 'reference') return a.reference?.snapshot === b.snapshot || b.reference?.snapshot === a.snapshot ? 4 : 5;
+  if (relation === 'namesake') return 6;
+  return sameName ? 8 : null;
+}
+export function compareOrders(a: StudioProject, b: StudioProject, sameFilename = false) {
   const differences = changes(a, b);
-  return { relation: relationship(a, b, differences.length === 0), differences };
+  return { relation: relationship(orderIdentity(a), orderIdentity(b), differences.length === 0, sameFilename), differences };
 }

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  archiveReceipt, compareOrders, continueRevision, listOrders, relations, summarizeOrder,
+  archiveReceipt, compareOrders, comparisonRank, continueRevision, listOrders, orderIdentity, relations, summarizeOrder,
   type OrderSummary, type SearchFilter,
 } from '@cv/project';
 import { Icon } from '../Icons';
@@ -13,11 +13,12 @@ const labels = { orders: '人工保存', backups: '上版备份', recovery: '自
   unfinishedRecovery: '自动恢复中断', unfinishedExchange: '交换中断', exchange: '交换副本', archive: '合成归档' };
 const recovery: Area[] = ['recovery', 'unfinished', 'unfinishedRecovery', 'unfinishedExchange', 'backups'];
 type Row = {
-  entry: Entry; summary?: OrderSummary; error?: string; digest?: string; orderId?: string;
+  entry: Entry; summary?: OrderSummary; identity?: ReturnType<typeof orderIdentity>; error?: string; digest?: string; orderId?: string;
   load?: () => Promise<Loaded>;
 };
 type Comparison = ReturnType<typeof compareOrders> & { other: string };
-type Inspection = { row: Row; file: Loaded; compare?: Comparison; comparisonError?: string };
+type Inspection = { row: Row; peer: Row | undefined; file: Loaded; compare?: Comparison; comparisonError?: string };
+const shortDigest = (row: Row) => row.digest?.slice(0, 12);
 const heading = (file: Loaded) => file.decoded.status === 'protected' ? file.decoded.summary : file.decoded.project.manifest;
 function when(entry: Entry) { return new Date(entry.modified).toLocaleString('zh-CN', { hour12: false }); }
 function indexRow(file: Loaded, read: () => Promise<Loaded>): Row {
@@ -27,7 +28,10 @@ function indexRow(file: Loaded, read: () => Promise<Loaded>): Row {
     if (fresh.digest !== digest) throw Error('索引之后文件已变化，请重建索引后再打开');
     return fresh;
   } };
-  if (decoded.status !== 'protected') row.summary = summarizeOrder(decoded.project, new Date(entry.modified).toISOString());
+  if (decoded.status !== 'protected') {
+    row.summary = summarizeOrder(decoded.project, new Date(entry.modified).toISOString());
+    row.identity = orderIdentity(decoded.project);
+  }
   return row;
 }
 
@@ -52,7 +56,9 @@ export function OrderLibrary({ current, edit, imports }: {
   const [recover, setRecover] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [selection, setSelection] = useState<Row>();
+  const [choice, choose] = useState<{ row: Row; peer: Row }>();
   const [inspection, setInspection] = useState<Inspection>();
+  const [readError, setReadError] = useState('');
   const [filter, setFilter] = useState<SearchFilter>({});
   const [dialog, setDialog] = useState<'blank' | 'reference' | 'compare'>();
   const [refresh, setRefresh] = useState(0);
@@ -60,7 +66,8 @@ export function OrderLibrary({ current, edit, imports }: {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const picker = useRef<HTMLInputElement>(null);
-  const cache = useRef<Loaded | undefined>(undefined);
+  // A newly imported file needs decoding once. A later comparison must reread both inputs.
+  const fresh = useRef<Loaded | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
     const areas: Area[] = recover ? recovery : ['orders', 'exchange', 'archive'];
@@ -68,7 +75,7 @@ export function OrderLibrary({ current, edit, imports }: {
       setBusy(true);
       setError(''); setNotice(''); setSelection(undefined); setFilter({});
       setRows([]);
-      cache.current = undefined;
+      fresh.current = undefined;
       const list: Row[] = [];
       try {
         if (current) for (const area of areas) {
@@ -85,7 +92,7 @@ export function OrderLibrary({ current, edit, imports }: {
                 const read = async () => loadEntry(entry, await readEntry(current.id, entry));
                 const file = await read();
                 if (cancelled) return;
-                if (!list.length) cache.current = file;
+                if (!list.length) fresh.current = file;
                 list.push(indexRow(file, read));
               }
             } catch (e) { list.push({ entry, error: String(e).slice(0, 200) }); }
@@ -114,7 +121,7 @@ export function OrderLibrary({ current, edit, imports }: {
       }
       const row = indexRow(loaded, () => loadFile(file));
       imports.set(loaded.digest, row);
-      cache.current = loaded;
+      fresh.current = loaded;
       setRows(previous => [row, ...previous]);
       setSelection(row);
     } catch (e) { setError('无法打开，原件已保留。' + String(e).slice(0, 200)); }
@@ -123,37 +130,45 @@ export function OrderLibrary({ current, edit, imports }: {
   const filtered = Object.values(filter).some(Boolean);
   const visible = !filtered ? rows : rows.filter(row => row.summary && listOrders([row.summary], filter).length > 0);
   const row = selection && visible.includes(selection) ? selection : visible[0];
+  const peers = useMemo(() => {
+    const identity = row?.identity;
+    if (!row || !identity) return [];
+    return rows.flatMap(peer => {
+      if (peer === row || !peer.identity || !peer.load) return [];
+      const rank = comparisonRank(peer.identity, identity, peer.entry.name === row.entry.name, peer.digest === row.digest);
+      return rank === null ? [] : [{ peer, rank }];
+    }).sort((a,b) => a.rank - b.rank).map(r => r.peer);
+  }, [row, rows]);
+  const other = choice && choice.row === row && peers.includes(choice.peer) ? choice.peer : peers[0];
   useEffect(() => {
     let cancelled = false;
     setInspection(undefined);
+    setReadError('');
     if (row?.load) {
       const inspect = async () => {
-        const selected = cache.current?.entry === row.entry ? cache.current : await row.load!();
+        const first = fresh.current;
+        fresh.current = undefined;
+        const selected = first?.entry === row.entry ? first : await row.load!();
         if (cancelled) return;
-        cache.current = selected;
         const doc = selected.decoded;
-        const sameProject = rows.find(x => x !== row && x.load && x.summary && x.summary.project === row.summary?.project);
-        const other = sameProject ?? rows.find(x => x !== row && x.load && x.summary &&
-          (x.summary.number === row.summary?.number || x.entry.name === row.entry.name));
-        const result: Inspection = { row, file: selected };
-        setInspection(result);
-        if (!other?.load || doc.status === 'protected') return;
+        const result: Inspection = { row, peer: other, file: selected };
+        if (!other?.load || doc.status === 'protected') { setInspection(result); return; }
         try {
           const before = await other.load();
           if (cancelled) return;
           if (before.decoded.status === 'protected') throw Error('对照副本只读');
           setInspection({ ...result, compare: {
-            ...compareOrders(before.decoded.project, doc.project), other: before.entry.name,
+            ...compareOrders(before.decoded.project, doc.project, before.entry.name === selected.entry.name), other: before.entry.name,
           } });
         } catch (e) {
           if (!cancelled) setInspection({ ...result, comparisonError: '对照副本不可用，请重建索引。' + String(e).slice(0,200) });
         }
       };
-      void inspect().catch(e => { if (!cancelled) setError(String(e)); });
+      void inspect().catch(e => { if (!cancelled) setReadError(String(e)); });
     }
     return () => { cancelled = true; };
-  }, [row, rows]);
-  const selected = inspection?.row === row ? inspection?.file : undefined;
+  }, [row, other]);
+  const selected = inspection?.row === row && inspection?.peer === other ? inspection?.file : undefined;
   const compare = selected && inspection?.compare;
   const doc = selected?.decoded;
   const project = doc && doc.status !== 'protected' ? doc.project : null;
@@ -198,7 +213,9 @@ export function OrderLibrary({ current, edit, imports }: {
             {summary ? <BusProfile body={summary.sections} /> : <Icon name="file" size={22} />}
             <span><strong>{summary?.number ?? item.orderId ?? entry.name}</strong>
               {summary && <span>{summary.model}</span>}
-              <small>{labels[entry.area]} · {when(entry)}</small></span>
+              <small>{labels[entry.area]} · {when(entry)}</small>
+              {item.digest && <small title={item.digest}>{shortDigest(item)} · {entry.name}</small>}
+            </span>
             <small>{summary ? '修订 ' + summary.revision + ' · 保存 ' + summary.workingSave :
               item.orderId ? '受保护' : '无法读取'}</small>
           </button>;
@@ -224,6 +241,16 @@ export function OrderLibrary({ current, edit, imports }: {
           </dl>}
           {row.entry.area === 'archive' && <p>合成归档清单 · 仅供检索</p>}
           {doc?.status === 'protected' && <strong>只读摘要 · 禁止覆盖</strong>}
+          {other && peers.length > 1 && <label>对照副本
+            <select aria-label="对照副本" value={peers.indexOf(other)} onChange={e =>
+              choose({ row, peer: peers[Number(e.target.value)]! })}>
+              {peers.map((peer, i) => <option key={i} value={i}>
+                {shortDigest(peer)} · {peer.entry.name} · {peer.identity!.snapshot} · {labels[peer.entry.area]}
+              </option>)}
+            </select>
+          </label>}
+          {readError && <p className="order-issue" role="alert">{readError}</p>}
+          {other && !selected && !readError && <p role="status">正在核对副本…</p>}
           {selected && inspection?.comparisonError && <p className="order-issue" role="alert">{inspection.comparisonError}</p>}
           {compare && <div className="comparison"><strong>{relations[compare.relation]}</strong>
             <button onClick={() => setDialog('compare')}>查看差异</button></div>}
@@ -243,6 +270,7 @@ export function OrderLibrary({ current, edit, imports }: {
     {dialog === 'compare' && compare && <Sheet title="比较" onClose={close}>
       <h2>{relations[compare.relation]}</h2>
       <p>{compare.other} → {row?.entry.name}</p>
+      {other && row && <small>文件摘要 · SHA-256 前 12 位　{shortDigest(other)} → {shortDigest(row)}</small>}
       <Differences entries={compare.differences} />
     </Sheet>}
     {(dialog === 'blank' || dialog === 'reference' && project) &&
