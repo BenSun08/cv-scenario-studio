@@ -5,6 +5,22 @@ import { runnerImport } from 'vite';
 
 const load = async name => (await runnerImport(name, { configFile: false })).module;
 
+// Manual and automatic saves are siblings. Recovery must descend from
+// the selected automatic copy while retaining everything the user edited.
+export function verifyRecovery(manual, automatic, recovered) {
+  assert.equal(new Set([manual,automatic,recovered].map(p=>p.manifest.snapshot)).size, 3);
+  assert.deepEqual(automatic, {
+    ...manual, manifest: { ...manual.manifest, snapshot: automatic.manifest.snapshot },
+    studio: { ...manual.studio, savedAt: automatic.studio.savedAt },
+  });
+  assert.deepEqual(recovered, {
+    ...automatic, manifest: { ...automatic.manifest, snapshot: recovered.manifest.snapshot,
+      workingSave: automatic.manifest.workingSave + 1 },
+    studio: { ...automatic.studio, history: [...automatic.studio.history, automatic.manifest.snapshot],
+      savedAt: recovered.studio.savedAt },
+  });
+}
+
 // Exercise the actual packaged editor against a fresh synthetic workspace.
 // Keep an independent byte comparison in addition to UI Automation.
 export async function trialOrders(root, workspace, trial) {
@@ -58,4 +74,22 @@ export async function trialOrders(root, workspace, trial) {
   assert.deepEqual(readFileSync(transferred), bytes);
   assert.deepEqual(readdirSync(join(to, 'orders')), []);
   console.log('TEST-015 two workspaces, enable only, player and D3, all other members identical, originals untouched');
+
+  const recovery = readdirSync(join(from,'recovery')).filter(n=>n.endsWith('.cvproj'));
+  assert.equal(recovery.length,1);
+  const data = readFileSync(join(from,'recovery',recovery[0]));
+  const automatic = await openEngineering(data,sampleResources());
+  assert.equal(automatic.status,'ready');
+  const selected = join(to,'recovery',recovery[0]);
+  writeFileSync(selected,data,{flag:'wx'});
+  await trial(root,to,'orders-restore');
+  const results = readdirSync(join(to,'orders')).filter(n=>n.endsWith('.cvproj'));
+  assert.equal(results.length,1);
+  const restored = await openEngineering(readFileSync(join(to,'orders',results[0])),sampleResources());
+  assert.equal(restored.status,'ready');
+  verifyRecovery(checked.project,automatic.project,restored.project);
+  assert.deepEqual(readFileSync(selected),data);
+  assert.deepEqual(readFileSync(transferred),bytes);
+  assert.deepEqual(readFileSync(path),file);
+  console.log('M4 verified automatic recovery to a new working copy, independent ancestry and unchanged inputs');
 }

@@ -7,11 +7,12 @@ Add-Type -AssemblyName UIAutomationTypes
 function Find-Element([string]$Name, $Pattern = $null) {
     $filter = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, $Name)
-    $limit = [datetime]::UtcNow.AddSeconds(20)
+    $seconds = if ($Mode -eq 'orders-scale') { 120 } else { 20 }
+    $limit = [datetime]::UtcNow.AddSeconds($seconds)
     do {
         $process = Get-Process -Id $AppId
         if ($process.MainWindowHandle -ne 0) {
-            if ($Mode -eq 'startup' -and $null -eq $script:windowAtMs) {
+            if ($Mode -in @('startup','orders-startup') -and $null -eq $script:windowAtMs) {
                 $script:windowAtMs = $watch.ElapsedMilliseconds
             }
             $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
@@ -108,7 +109,32 @@ if ($Mode -eq 'missing') {
     exit 0
 }
 
-if ($Mode -eq 'startup') {
+function Confirm-OrderRoundTrip {
+    Invoke-Button '新建订单'
+    $number = Find-Element '新订单号' ([System.Windows.Automation.ValuePattern]::Pattern)
+    $number.SetValue('DEMO-ARCH-001')
+    Invoke-Button '建立工程'
+    $enable = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($enable.Current.ToggleState -ne 'Off') { throw 'Unexpected template input' }
+    $enable.Toggle()
+    Select-Workbench '车辆与门'
+    $null = Find-Element '更换车型' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Select-Workbench '设备与场景'
+    $null = Find-Element '添加设备' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Invoke-Button '保存工程'
+    $null = Find-Element '保存成功 · 已回读验证'
+    Invoke-Button '返回订单库'
+    Invoke-Button '打开工程'
+    $enabled = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($enabled.Current.ToggleState -ne 'On') { throw 'Reopened order lost the input' }
+    Write-Host 'M4 verified blank creation, vehicle view, devices, save and reopen'
+}
+
+if ($Mode -in @('startup','orders-startup')) {
+    $orders = $Mode -eq 'orders-startup'
+    $label = if ($orders) { 'M4' } else { 'M2' }
+    $suffix = if ($orders) { '' } else { ' --m2' }
+    $control = if ($orders) { '新建订单' } else { '减少一秒' }
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $role = [Security.Principal.WindowsPrincipal]::new($identity)
     Write-Host 'Runner administrator role' ($role.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
@@ -120,34 +146,86 @@ if ($Mode -eq 'startup') {
         $script:window = $null
         $script:windowAtMs = $null
         $spawnedAtMs = $null
-        $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $Workspace "profile-$i"
-        $path = Join-Path $Workspace "启动验证 $i"
+        $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $Workspace "$label-profile-$i"
+        $path = Join-Path $Workspace "$label 启动验证 $i"
         try {
             $watch = [Diagnostics.Stopwatch]::StartNew()
             $child = Start-Process -FilePath $Program -WorkingDirectory (Split-Path $Program) -PassThru `
-                -ArgumentList ('--workspace "' + $path + '" --m2')
+                -ArgumentList ('--workspace "' + $path + '"' + $suffix)
             $spawnedAtMs = $watch.ElapsedMilliseconds
             $AppId = $child.Id
-            $null = Find-Element '减少一秒' ([System.Windows.Automation.InvokePattern]::Pattern)
+            $null = Find-Element $control ([System.Windows.Automation.InvokePattern]::Pattern)
             $watch.Stop()
             if ($null -eq $script:windowAtMs -or $spawnedAtMs -gt $script:windowAtMs -or
                     $script:windowAtMs -gt $watch.ElapsedMilliseconds) { throw 'Invalid startup timeline' }
-            $null = Find-Element '车外延时 5 秒'
-            Invoke-Button '减少一秒'
-            $null = Find-Element '车外延时 4 秒'
+            if ($orders) {
+                Confirm-OrderRoundTrip
+            } else {
+                $null = Find-Element '车外延时 5 秒'
+                Invoke-Button '减少一秒'
+                $null = Find-Element '车外延时 4 秒'
+            }
             $child.Refresh()
-            Write-Host 'M2 startup milestones' $i 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'control enabled ms' $watch.ElapsedMilliseconds
-            Write-Host 'M2 cold startup' $i 'ms' $watch.ElapsedMilliseconds 'editor process peak bytes' $child.PeakWorkingSet64
+            Write-Host $label 'startup milestones' $i 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'control enabled ms' $watch.ElapsedMilliseconds
+            Write-Host $label 'cold startup' $i 'ms' $watch.ElapsedMilliseconds 'editor process peak bytes' $child.PeakWorkingSet64
             $samples += $watch.ElapsedMilliseconds
         } catch {
             $saved = Test-Path -LiteralPath (Join-Path $path 'DEMO-ARCH-001.cvproj')
-            Write-Host 'M2 cold startup failed' $i ($_.Exception.GetType().Name) 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'initial project written' $saved
+            Write-Host $label 'cold startup failed' $i ($_.Exception.GetType().Name) 'process returned ms' $spawnedAtMs 'window observed ms' $script:windowAtMs 'initial project written' $saved
         } finally {
             if ($child) { Close-TrialEditor $child }
         }
     }
     if ($samples.Count -ne 5) { throw 'Incomplete cold startup observations' }
-    Write-Host 'M2 cold startup maximum ms' ($samples | Measure-Object -Maximum).Maximum
+    Write-Host $label 'cold startup maximum ms' ($samples | Measure-Object -Maximum).Maximum
+    exit 0
+}
+
+if ($Mode -eq 'orders-restore') {
+    $null = Find-Element '恢复工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    Invoke-Button '恢复工程'
+    Invoke-Button '恢复为新副本'
+    $switch = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($switch.Current.ToggleState -ne 'On') { throw 'Recovered draft lost the switch' }
+    $null = Find-Element '有未保存修改'
+    Invoke-Button '保存工程'
+    $null = Find-Element '保存成功 · 已回读验证'
+    Close-TrialEditor (Get-Process -Id $AppId)
+    exit 0
+}
+
+if ($Mode -eq 'orders-scale') {
+    $open = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $open.Invoke()
+    $enable = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+    $opened = $watch.ElapsedMilliseconds
+    if ($enable.Current.ToggleState -ne 'Off') { throw 'Unexpected scale input' }
+    $watch.Restart()
+    $enable.Toggle()
+    $null = Find-Element '有未保存修改'
+    $edited = $watch.ElapsedMilliseconds
+    $vehicle = Find-Element '车辆与门' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($vehicle.Current.ToggleState -ne 'Off') { throw 'Unexpected active workbench before switching' }
+    $watch.Restart()
+    $vehicle.Toggle()
+    $null = Find-Element '更换车型' ([System.Windows.Automation.InvokePattern]::Pattern)
+    $switched = $watch.ElapsedMilliseconds
+    $shown = Find-Element '车辆与门' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($shown.Current.ToggleState -ne 'On') { throw 'Vehicle workbench was not selected' }
+    # An automatic recovery write may already be in progress.
+    $watch.Restart()
+    $save = Find-Element '保存工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    $wait = $watch.ElapsedMilliseconds
+    $watch.Restart()
+    $save.Invoke()
+    $null = Find-Element '保存成功 · 已回读验证'
+    $saved = $watch.ElapsedMilliseconds
+    $editor = Get-Process -Id $AppId
+    Write-Host 'M4 scale UIA ms indexed-open' $opened 'edit' $edited 'view' $switched 'save-wait' $wait 'save' $saved 'editor process peak bytes' $editor.PeakWorkingSet64
+    Close-TrialEditor $editor
     exit 0
 }
 
@@ -163,6 +241,8 @@ if ($Mode -in @('orders-enable', 'orders-receive')) {
     if ($Mode -eq 'orders-enable') {
         if ($switch.Current.ToggleState -ne 'Off') { throw 'Unexpected initial switch setting' }
         $switch.Toggle()
+        $null = Find-Element '有未保存修改'
+        $null = Find-Element '自动恢复副本已写入'
         $null = Find-Element '有未保存修改'
         Invoke-Button '保存工程'
         $null = Find-Element '保存成功 · 已回读验证'

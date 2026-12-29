@@ -4,6 +4,7 @@ export * from './container';
 export * from './delivery';
 export * from './customer';
 export * from './engineering';
+export { ProjectSizeError } from './engineering-zip';
 export * from './orders';
 export * from './inherit';
 export * from './library';

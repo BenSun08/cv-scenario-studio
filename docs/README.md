@@ -13,7 +13,7 @@
 | 如何实现？ | [技术总纲](architecture/README.md) · [数据模型](architecture/model.md) · [运行机制](architecture/runtime.md) · [工程约束](architecture/engineering.md) |
 | 如何复核 M3 交接样例？ | [生成和试用播放器](../README.md#m3-offline-player) · [工程、客户投影与逐对象核对](architecture/m3-exchange.md) |
 | 为什么这样设计？ | [需求访谈](research/2026-12-22-customer-demo.md) · [架构决策](decisions/) |
-| 如何安排开发和验收？ | [实施计划](planning/plan.md) · [任务与证据](planning/todo.md) · [架构评审与验证基线](qa/2026-12-24-studio-review.md) · [M2 合成演练与测量](qa/m2-measurement.md) · [M3 播放器测量](qa/m3-measurement.md) |
+| 如何安排开发和验收？ | [实施计划](planning/plan.md) · [任务与证据](planning/todo.md) · [架构评审与验证基线](qa/2026-12-24-studio-review.md) · [M2 合成演练与测量](qa/m2-measurement.md) · [M3 播放器测量](qa/m3-measurement.md) · [M4 工程操作测量](qa/m4-measurement.md) |
 | 如何比较各里程碑的执行情况？ | [九项指标、交接快照与验收后返工](qa/milestone-metrics.md) |
 | 哪些需求还待安排？ | [候选事项](planning/backlog.md#仍待单独安排的事项) |
 

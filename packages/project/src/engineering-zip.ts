@@ -131,6 +131,21 @@ export async function readMembers(bytes: Uint8Array) {
   return parts;
 }
 
+export class ProjectSizeError extends Error {}
+
+// The same limits apply to an automatic recovery and to a new filename.
+// Report the specific constraint before staging a file in the workspace.
+export function checkWriteSize(total: number, path?: string, bytes = 0) {
+  if (path && bytes > limits(path)) {
+    if (path === members.assets)
+      throw new ProjectSizeError('图案与资源数据超过 64 MiB，工程未写入。请撤销最近的图案变更，再导入较小的图案。');
+    const cap = path === manifest ? '64 KiB' : '64 MiB';
+    throw new ProjectSizeError(path + ' 超过 ' + cap + '，工程未写入。请撤销最近的修改并缩减该项数据。');
+  }
+  if (total > maxEngineeringBytes)
+    throw new ProjectSizeError('工程超过 128 MiB，未写入。请撤销最近的修改并缩减工程数据。');
+}
+
 export async function writeMembers(parts: { manifest: object }) {
   const zip = new JSZip();
   const files = [];
@@ -139,12 +154,14 @@ export async function writeMembers(parts: { manifest: object }) {
   for (const [key, path] of paths) {
     const bytes = encoder.encode(JSON.stringify(Reflect.get(parts, key)));
     total += bytes.length;
-    assert(bytes.length <= limits(path) && total <= maxEngineeringBytes, path);
+    checkWriteSize(total, path, bytes.length);
     zip.file(path, bytes, options);
     files.push(metadata(path, bytes, await digest(bytes)));
   }
-  zip.file(manifest, encoder.encode(JSON.stringify({ ...parts.manifest, files })), options);
+  const index = encoder.encode(JSON.stringify({ ...parts.manifest, files }));
+  checkWriteSize(total + index.length, manifest, index.length);
+  zip.file(manifest, index, options);
   const out = await zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
-  assert(out.length <= maxEngineeringBytes, '文件大小');
+  checkWriteSize(out.length);
   return out;
 }
