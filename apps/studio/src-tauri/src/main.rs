@@ -192,8 +192,8 @@ fn write_export(
 }
 
 fn launch() -> tauri::Result<()> {
-    // srcdoc inherits the editor policy. Add only the three SHA-256 values
-    // compiled from the trusted template and fixed diagnostic.
+    // srcdoc inherits the editor policy. Pin the scripts and styles of both
+    // player templates plus the fixed diagnostic script.
     let mut context = tauri::generate_context!();
     let hashes: Vec<&str> = include_str!("../../dist/preview-csp.txt").lines().collect();
     assert_eq!(hashes.len(), 5);
