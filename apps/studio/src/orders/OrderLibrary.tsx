@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  archiveReceipt, compareOrders, comparisonRank, continueRevision, listOrders, orderIdentity, relations, summarizeOrder,
+  archiveReceipt, compareOrders, comparisonRank, continueRevision, listOrders, orderIdentity, relations, snapshotDigest, summarizeOrder,
   type OrderSummary, type SearchFilter,
 } from '@cv/project';
 import { Icon } from '../Icons';
@@ -13,7 +13,8 @@ const labels = { orders: '人工保存', backups: '上版备份', recovery: '自
   unfinishedRecovery: '自动恢复中断', unfinishedExchange: '交换中断', exchange: '交换副本', archive: '合成归档' };
 const recovery: Area[] = ['recovery', 'unfinished', 'unfinishedRecovery', 'unfinishedExchange', 'backups'];
 type Row = {
-  entry: Entry; summary?: OrderSummary; identity?: ReturnType<typeof orderIdentity>; error?: string; digest?: string; orderId?: string;
+  entry: Entry; summary?: OrderSummary; error?: string; digest?: string; orderId?: string;
+  identity?: ReturnType<typeof orderIdentity> & { content: string };
   load?: () => Promise<Loaded>;
 };
 type Comparison = ReturnType<typeof compareOrders> & { other: string };
@@ -21,7 +22,7 @@ type Inspection = { row: Row; peer: Row | undefined; file: Loaded; compare?: Com
 const shortDigest = (row: Row) => row.digest?.slice(0, 12);
 const heading = (file: Loaded) => file.decoded.status === 'protected' ? file.decoded.summary : file.decoded.project.manifest;
 function when(entry: Entry) { return new Date(entry.modified).toLocaleString('zh-CN', { hour12: false }); }
-function indexRow(file: Loaded, read: () => Promise<Loaded>): Row {
+async function indexRow(file: Loaded, read: () => Promise<Loaded>): Promise<Row> {
   const { entry, decoded, digest } = file;
   const row: Row = { entry, orderId: heading(file).orderId, digest, load: async () => {
     const fresh = await read();
@@ -30,7 +31,7 @@ function indexRow(file: Loaded, read: () => Promise<Loaded>): Row {
   } };
   if (decoded.status !== 'protected') {
     row.summary = summarizeOrder(decoded.project, new Date(entry.modified).toISOString());
-    row.identity = orderIdentity(decoded.project);
+    row.identity = { ...orderIdentity(decoded.project), content: await snapshotDigest(decoded.project) };
   }
   return row;
 }
@@ -93,7 +94,7 @@ export function OrderLibrary({ current, edit, imports }: {
                 const file = await read();
                 if (cancelled) return;
                 if (!list.length) fresh.current = file;
-                list.push(indexRow(file, read));
+                list.push(await indexRow(file, read));
               }
             } catch (e) { list.push({ entry, error: String(e).slice(0, 200) }); }
           }
@@ -119,7 +120,7 @@ export function OrderLibrary({ current, edit, imports }: {
         setNotice('同一副本，已定位到订单库中的文件');
         return;
       }
-      const row = indexRow(loaded, () => loadFile(file));
+      const row = await indexRow(loaded, () => loadFile(file));
       imports.set(loaded.digest, row);
       fresh.current = loaded;
       setRows(previous => [row, ...previous]);
@@ -135,7 +136,7 @@ export function OrderLibrary({ current, edit, imports }: {
     if (!row || !identity) return [];
     return rows.flatMap(peer => {
       if (peer === row || !peer.identity || !peer.load) return [];
-      const rank = comparisonRank(peer.identity, identity, peer.entry.name === row.entry.name, peer.digest === row.digest);
+      const rank = comparisonRank(peer.identity, identity, peer.entry.name === row.entry.name, peer.identity.content === identity.content);
       return rank === null ? [] : [{ peer, rank }];
     }).sort((a,b) => a.rank - b.rank).map(r => r.peer);
   }, [row, rows]);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Simulation } from '@cv/core';
 import {
-  archiveReceipt, changeSource, compareOrders, comparisonRank, orderIdentity, confirmSources, continueRevision, createOrder, encodeEngineering,
+  archiveReceipt, changeSource, compareOrders, comparisonRank, orderIdentity, snapshotDigest, confirmSources, continueRevision, createOrder, encodeEngineering,
   initialChange, inspectBatch, installation, listOrders, openEngineering, orderNumber, previewOrder, referenceOrder,
   saveRevision, setInstallation, summarizeOrder, type StudioProject,
 } from '@cv/project';
@@ -108,6 +108,22 @@ it('separates shared baselines, tampered snapshot ids, forks and identical busin
   c.manifest.parent = null;
   expect(compareOrders(a, c).relation).toBe('unknown');
   await expect(openEngineering(await encodeEngineering(a, resources), resources.slice(1))).resolves.toMatchObject({ status: 'protected' });
+});
+
+it('indexes only decoded content across migration, field order and ZIP encoding, including changed members', async () => {
+  const legacy = await orbit();
+  const copy = await roundTrip(legacy);
+  const reordered = structuredClone(copy);
+  reordered.order = Object.fromEntries(Object.entries(copy.order).reverse()) as typeof copy.order;
+  const variant = await roundTrip(reordered);
+  const content = await snapshotDigest(legacy);
+  for (const p of [copy, variant]) {
+    expect(compareOrders(p, legacy).relation).toBe('same');
+    expect(await snapshotDigest(p)).toBe(content);
+  }
+  const altered = initialChange(copy, { ...copy.order.initial, power: !copy.order.initial.power });
+  expect(compareOrders(legacy, altered).relation).toBe('conflict');
+  expect(await snapshotDigest(altered)).not.toBe(content);
 });
 
 it('ranks snapshot conflicts and siblings ahead of the common ancestor, independent of file order', () => {

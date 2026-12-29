@@ -1,5 +1,6 @@
 import { customerSchema, id } from '@cv/core';
 import { z } from 'zod';
+import { digest } from './container';
 import type { StudioProject } from './engineering';
 import { modelName, modelNames, orderNumber } from './orders';
 
@@ -73,6 +74,19 @@ export const relations = {
   same: '同一副本', conflict: '快照身份相同但内容不同', ancestor: '较早的祖先', descendant: '后续保存',
   fork: '同工程分叉', namesake: '同名异单', reference: '参考来源', unknown: '来源未确认',
 };
+// Use the reader's strictly typed, normalized member values. Hash one member
+// at a time so indexing a large order needs no second full-project buffer.
+// The archive digest still guards file replacement and labels individual copies.
+export async function snapshotDigest(project: StudioProject) {
+  const encoder = new TextEncoder();
+  const members = [];
+  for (const name of (Object.keys(project) as (keyof StudioProject)[]).sort()) {
+    const hash = await digest(encoder.encode(JSON.stringify(project[name])));
+    members.push([name, hash]);
+  }
+  return digest(encoder.encode(JSON.stringify(members)));
+}
+
 // Keep only identities while indexing. Reopen both files before showing
 // field differences, so a stale index cannot stand in for the actual bytes.
 export function orderIdentity(p: StudioProject) {
@@ -98,8 +112,8 @@ function relationship(a: Identity, b: Identity, identical: boolean, sameFilename
 
 // A directory can contain the original, several descendants, and one or
 // more siblings. Prioritize conflicts even if the original sorts first.
-export function comparisonRank(a: Identity, b: Identity, sameName: boolean, sameBytes: boolean) {
-  const relation = relationship(a, b, sameBytes);
+export function comparisonRank(a: Identity, b: Identity, sameName: boolean, sameContent: boolean) {
+  const relation = relationship(a, b, sameContent);
   if (a.id === b.id) {
     if (relation === 'conflict') return 0;
     if (relation === 'fork') return 1;

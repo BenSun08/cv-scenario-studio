@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
+import JSZip from 'jszip';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -210,6 +211,33 @@ test('M4 prioritizes a fork even when its ancestor is the first match, and lets 
   await expect(page.locator('.order-row')).toHaveCount(4);
   await button(page,'打开工程').click();
   await expect(page.getByLabel('初态 · 电源',{exact:true})).not.toBeChecked();
+});
+
+test('M4 keeps a genuine fork visible when the same snapshot also has a DEFLATE encoding', async ({ page }) => {
+  const resources = sampleResources();
+  const base = createOrder({ number: 'DEPOT-22', layout: 'solo-3', language: 'zh' }, resources);
+  const at = '2026-12-28T09:00:00.000Z';
+  const east = saveRevision(base, 'east', at);
+  const west = saveRevision(initialChange(base, { ...base.order.initial, power: false }), 'west', at);
+  const stored = Buffer.from(await encodeEngineering(east, resources));
+  const zip = await JSZip.loadAsync(stored);
+  const packed = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  expect(packed.equals(stored)).toBe(false);
+  await page.goto(url);
+  await upload(page, packed, 'PACKED.cvproj');
+  await expect(button(page, '打开工程')).toBeEnabled();
+  await upload(page, Buffer.from(await encodeEngineering(west, resources)), 'WEST.cvproj');
+  await expect(page.locator('.comparison strong')).toHaveText('同工程分叉');
+  await upload(page, stored, 'STORED.cvproj');
+  await expect(page.locator('.order-row')).toHaveCount(3);
+  await expect(page.locator('.comparison strong')).toHaveText('同工程分叉');
+  await button(page, '查看差异').click();
+  await expect(page.getByRole('dialog')).toContainText('WEST.cvproj → STORED.cvproj');
+  await button(page, '关闭比较').click();
+  const picker = page.getByLabel('对照副本', { exact: true });
+  const repacked = picker.locator('option').filter({ hasText: 'PACKED.cvproj' });
+  await picker.selectOption((await repacked.getAttribute('value'))!);
+  await expect(page.locator('.comparison strong')).toHaveText('同一副本');
 });
 
 test('M4 differentiates conflicting files even when name, snapshot and save number all match', async ({page}) => {
