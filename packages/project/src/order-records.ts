@@ -49,15 +49,31 @@ export function syncField(row: OriginRecord, value: FieldValue): OriginRecord {
   return { ...row, reference, checkedValue: value, overridden: value !== reference, state: 'pending' };
 }
 
+// An initial input is identified by its list and target. The numeric
+// JSON pointer can move when an earlier input is switched off.
+function initialList(field: string) {
+  return /^\/initial\/(on|open|obstructed)\/\d+$/.exec(field)?.[1] as 'on' | 'open' | 'obstructed' | undefined;
+}
+
 // Light edits avoid traversing or cloning the unmodified vehicle and flows.
 // A removed array element cannot retain an active JSON pointer. Its review
 // stays on file and its owner must be checked again.
 export function refreshFields(p: StudioProject, node: { id: string }) {
   if (!p.sources.records.some(r => r.owner === node.id && r.field)) return p;
   const previous = [];
+  const moved = new Map<string,string>();
   let records: OriginRecord[] = [];
   for (const row of p.sources.records) {
     if (row.owner !== node.id || !row.field) { records.push(row); continue; }
+    const list = node===p.order && initialList(row.field);
+    if (list && typeof row.checkedValue==='string') {
+      const index = p.order.initial[list].indexOf(row.checkedValue);
+      if (index<0) { previous.push(row); continue; }
+      const field = '/initial/'+list+'/'+index;
+      if (field!==row.field) moved.set(row.field,field);
+      records.push(field===row.field ? row : {...row,field,current:'order.json#'+field});
+      continue;
+    }
     const value = getField(node, row.field);
     if (value === undefined) { previous.push(row); continue; }
     if (value !== null && !['string','number','boolean'].includes(typeof value)) throw Error('来源字段失效 · ' + row.current);
@@ -69,7 +85,11 @@ export function refreshFields(p: StudioProject, node: { id: string }) {
     records = records.map(r => r.owner === node.id && !r.field ?
       { ...r, state: 'pending', note: '已有字段被移除，请核查原记录' } : r);
   }
-  return { ...p, studio, sources: { ...p.sources, records, overrides: overrides(records) } };
+  const pending = moved.size ? p.sources.pending.map(gap=>{
+    const field = gap.owner===node.id && moved.get(gap.field);
+    return field ? {...gap,field} : gap;
+  }) : p.sources.pending;
+  return { ...p, studio, sources: { ...p.sources, records, pending, overrides: overrides(records) } };
 }
 
 export function manualValue(p: StudioProject, owner: string, field: string, before: FieldValue, value: FieldValue) {

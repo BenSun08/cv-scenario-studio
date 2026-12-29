@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { openEngineering } from '@cv/project';
+import { pendingInitial } from '../studio/pending-input';
+import { encodeEngineering, openEngineering } from '@cv/project';
 import { makeSample, sampleResources } from '../../tools/m3-sample';
 import { packageSample } from '../../tools/m3-sample-archive';
 
@@ -194,4 +195,25 @@ test('M4 inaccessible comparison copy does not block opening a readable order or
   await expect(button(page,'查看差异')).toHaveCount(0);
   await button(page,'打开工程').click();
   await expect(page.getByText(/former-enable/).first()).toBeVisible();
+});
+
+test('M4 preserves the unresolved initial switch and its uncommitted replacement when the first switch turns off',async({page})=>{
+  await page.goto(url);
+  const bytes = await encodeEngineering(pendingInitial('on'),sampleResources());
+  await upload(page,Buffer.from(bytes));
+  await button(page,'打开工程').click();
+  await button(page,'来源核实').click();
+  await button(page,'定位 former-switch').click();
+  const choose = page.getByLabel('替换 former-switch');
+  await choose.selectOption('stroller');
+  await button(page,'订单与初态').click();
+  await page.getByLabel('初态 · 乘客自助开门使能').uncheck();
+  await button(page,'来源核实').click();
+  await expect(choose).toHaveValue('stroller');
+  await expect(button(page,'保存工程')).toBeDisabled();
+  await button(page,'重新关联').click();
+  const saved = await openEngineering(await save(page),sampleResources());
+  if (saved.status==='protected') throw Error('expected editable copy');
+  expect(saved.project.order.initial.on).toEqual(['stroller']);
+  expect(saved.project.sources.pending).toEqual([]);
 });

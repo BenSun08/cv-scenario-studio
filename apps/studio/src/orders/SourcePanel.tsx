@@ -10,7 +10,10 @@ type Props = {
   p: StudioProject; apply: Edit; selected: string; select: (owner: string) => void;
   choices: Map<string,string>; choose: (key: string, value: string) => void;
 };
-export const gapKey = (gap: Gap) => JSON.stringify([gap.owner,gap.field,gap.target]);
+export function gapKey(gap: Gap) {
+  const list = gap.field.replace(/^(\/initial\/(?:on|open|obstructed))\/\d+$/, '$1');
+  return JSON.stringify([gap.owner,list,gap.target]);
+}
 const origins = { manual: '人工填写', reference: '参考订单', template: '模板建议', specification: '资料明确' };
 
 export function Installation({ p, selected, apply }: Pick<Props,'p' | 'selected' | 'apply'>) {

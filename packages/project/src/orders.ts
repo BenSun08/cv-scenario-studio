@@ -98,13 +98,17 @@ export function createOrder(spec: NewOrder, resources: ResourceReference[]): Stu
 }
 
 export function initialChange(p: StudioProject, input: Initial): StudioProject {
-  const check = (ids: string[], allowed: string[]) => {
-    if (new Set(ids).size !== ids.length || ids.some(key => !allowed.includes(key))) throw Error('初态引用无效或重复');
+  const check = (list: Exclude<keyof Initial,'power'>, allowed: string[]) => {
+    const ids = input[list];
+    const pending = p.sources.pending.filter(g=>g.owner===p.order.id && g.field.startsWith('/initial/'+list+'/'));
+    if (pending.some(g=>!ids.includes(g.target))) throw Error('请先在来源核实中确认未决的初态引用');
+    const accepted = new Set([...allowed,...pending.map(g=>g.target)]);
+    if (new Set(ids).size !== ids.length || ids.some(key => !accepted.has(key))) throw Error('初态引用无效或重复');
   };
   const active = (owner: string) => !p.studio.installations?.some(r => r.owner === owner && r.status !== 'present');
-  check(input.on, p.devices.switches.filter(s => active(s.id)).map(s => s.id));
-  check(input.open, p.vehicle.doors.map(d => d.id));
-  check(input.obstructed, p.devices.sensors.filter(s => active(s.id)).map(s => s.door));
+  check('on', p.devices.switches.filter(s => active(s.id)).map(s => s.id));
+  check('open', p.vehicle.doors.map(d => d.id));
+  check('obstructed', p.devices.sensors.filter(s => active(s.id)).map(s => s.door));
   const order = { ...p.order, initial: structuredClone(input) };
   return refreshFields({ ...p, order, studio: { ...p.studio,
     initialSource: { before: p.studio.initialSource?.before ?? p.order.initial, after: order.initial, origin: 'manual' },
