@@ -20,7 +20,8 @@
 | 业务模块 | 交互入口 | 技术契约 | 重点验收 |
 | --- | --- | --- | --- |
 | 订单复用与修订 | [A 订单库](../product/studio/PRD.md#从建单到再次交付) | [S2 工程交换](engineering.md#s2-离线工程与交换)、[COMP3 兼容](engineering.md#comp3-版本与再交付) | AR-06、AR-07、P0-07、TEST-010、TEST-015、TEST-017、TEST-019 |
-| 车辆与布局 | [W1 / W2](../product/studio/workbench.md#工作台与选择)、[D1 / D2](../product/studio/workbench.md#车辆与设备) | [V2 安装空间](model.md#v2-车辆与安装空间) | P0-08、TEST-003 |
+| 车辆与布局 | [W1 车身选点](../product/studio/workbench.md#工作台与选择)、[D1 / D2](../product/studio/workbench.md#车辆与设备) | [V2 安装空间](model.md#v2-车辆与安装空间) | P0-08、TEST-003 |
+| 参数比较与修改 | [W2 参数矩阵](../product/studio/workbench.md#w2-参数矩阵) | [AR-07 来源与待核实](model.md#ar-07-来源与待核实)、[逐门策略](model.md#k3-与-dc3-的接口) | [W2-01～09](../product/studio/workbench.md#w2-验收用例)，含[恢复与撤销对照](../product/studio/workbench.md#w2-06-恢复与撤销对照) |
 | 按钮与反馈 | [P1–P3](../product/studio/workbench.md#按钮属性与反馈)、[D3 反查](../product/studio/workbench.md#车辆与设备) | [EQ3 类型](model.md#eq3-类型与实例)、[R3 独立反馈](model.md#r3-请求与独立反馈) | AR-04、P0-03、TEST-001、TEST-002、TEST-004、TEST-013、TEST-020 |
 | 逻辑规则 | [W3 与 L1–L3](../product/studio/workbench.md#逻辑核对与试演) | [K3 动作意图](model.md#k3-与-dc3-的接口)、[写入权](model.md#ar-03-唯一写入权) | AR-03、TEST-005 |
 | 车门与条件 | [G1–G3](../product/studio/workbench.md#车门与条件) | [DC3 逐门运行](runtime.md#逐门运行)、[断电保持](runtime.md#订单断电保持) | P0-04、TEST-005 至 TEST-008 |
