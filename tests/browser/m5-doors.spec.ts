@@ -25,6 +25,28 @@ async function input(page:Page,kind:string,id='',ms=0,on=true) {
 }
 const door = (page:Page,n:number)=>page.getByTestId('live-D'+n);
 
+test('M5-15 shows opening sources, closing methods and readable review fields before exposing paths',async({page})=>{
+  await create(page);
+  await edit(page,2,'车外');
+  await label(page,'关门延时（毫秒）').fill('4100');
+  await click(page,'运动与防夹');
+  await label(page,'开门运动（毫秒）').fill('1700');
+  await click(page,'核对门控');
+  const dialog=page.getByRole('dialog');
+  await expect.soft(dialog.getByRole('heading',{name:/^2 号门 ·/})).toHaveText(
+    '2 号门 · 手动开门 → 手动关闭 / 车内开门 → 7000 ms 后关闭 / 车外开门 → 4100 ms 后关闭');
+  await click(page,'确认变更');
+  await click(page,'来源核实');
+  await click(page,'批量核实');
+  await expect(dialog).toHaveAccessibleName('批量核实');
+  await expect.soft(dialog).toContainText('2 号门 · 门策略 · 开门运动（毫秒）');
+  await expect.soft(dialog).not.toContainText('openingMs');
+  await dialog.getByRole('checkbox',{name:'显示工程标识与路径'}).check();
+  await expect(dialog).toContainText('/openingMs');
+  await click(page,'取消');
+  await expect(button(page,'批量核实')).toBeVisible();
+});
+
 test('G1 / TEST-005 permission at 3 s opens only a remembered request, then G1 changes replay from the same starting point',async({page})=>{
   await create(page);
   await begin(page);
@@ -111,7 +133,10 @@ test('G2/G3 TEST-006 shows all holds, independently cancels timers and reopens f
   await click(page,'核对门控');
   await expect(page.getByRole('alert')).toContainText('附加条件');
   await label(page,'关门条件 · 乘客自助开门使能').selectOption('on');
-  await accept(page);
+  await click(page,'核对门控');
+  await expect(page.getByRole('dialog')).toContainText('车外开门 → 条件满足后延时 5000 ms 关闭');
+  await click(page,'确认变更');
+  await verifySources(page);
   await begin(page);
   await input(page,'switch','enable');
   await input(page,'press','out2');

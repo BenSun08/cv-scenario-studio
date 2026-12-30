@@ -4,6 +4,42 @@ import { preview, verifySources } from './m5-workbench';
 import { makeSample } from '../../tools/m3-sample';
 import { packageSample } from '../../tools/m3-sample-archive';
 
+test('L3 isolates native target menus by option set, including the same position in both directions',async({page})=>{
+  await create(page,'铰接四门','QUAY-624');
+  await click(page,'事件回放');
+  await click(page,'以订单初态开始');
+  const kind=label(page,'输入类型');
+  const target=label(page,'操作对象');
+  const time=label(page,'经过时间（毫秒）');
+  const events=page.getByTestId('path-events');
+  await kind.selectOption('press');
+  await target.selectOption({index:1});
+  await expect(target).toHaveValue('access');
+  await time.fill('2100');
+  await click(page,'执行输入');
+  const passenger=await target.elementHandle();
+  await kind.selectOption('door');
+  // A native menu can remember the previously selected index after its
+  // options are replaced. Chromium alone accepts the change either way.
+  await expect(target).toHaveValue('D1');
+  expect.soft(await passenger!.evaluate(el=>el.isConnected)).toBe(false);
+  await target.selectOption({index:1});
+  await time.fill('3600');
+  await expect(target).toHaveValue('D2');
+  await click(page,'执行输入');
+  await expect(events.locator('[data-kind=opening]')).toContainText('2 号门');
+  const doors=await target.elementHandle();
+  await kind.selectOption('press');
+  await expect(target).toHaveValue('stop');
+  expect.soft(await doors!.evaluate(el=>el.isConnected)).toBe(false);
+  await target.selectOption({index:1});
+  await time.fill('100');
+  await expect(target).toHaveValue('access');
+  await click(page,'执行输入');
+  await expect(events.locator('[data-kind=pressed]')).toHaveCount(2);
+  await expect(events.locator('[data-kind=pressed]').last()).toContainText('轮椅下车请求');
+});
+
 test('W3 links a new feedback output to a switch, sees the same light in the player and invalidates an edited path',async({page})=>{
   await create(page);
   await click(page,'请求与反馈');

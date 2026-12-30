@@ -88,12 +88,18 @@ const terms = new Map(Object.entries({
   door:'门区', leaf:'门扇', group:'请求组', button:'按钮', buttons:'代表按钮', channel:'仪表通道', mountId:'安装点',
   note:'工程备注', name:'名称', initial:'初态', power:'电源', on:'已开开关', open:'已开门', obstructed:'防夹输入',
   manual:'手动', close:'自动关闭', ms:'时长（毫秒）', backlight:'背光', inside:'车内', outside:'车外', requires:'使能条件', holds:'保持开关', clear:'清除条件', operate:'操作', sensorId:'防夹传感器',
+  whenOpenMs:'门已开时长（毫秒）', onClosing:'开始关门时', at:'清除时点', repeat:'重复按键', refresh:'重按刷新',
+  ring:'重新鸣响', retime:'重新计时', residual:'继续剩余时间', count:'次数', expect:'预期', gapMs:'间隔（毫秒）', overlap:'重叠处理',
+  openingMs:'开门运动（毫秒）', closingMs:'关门运动（毫秒）', sensor:'防夹', before:'关门前检查', during:'关门中保护',
+  memory:'请求记忆', renew:'全开后重复操作重新计时',
   related:'关联场景', quantity:'数量', model:'车型', language:'语言', service:'功能', zh:'中文', en:'英文',
 }));
 
 export function sourceName(names: ReadonlyMap<string,string>, {owner,field}: { owner:string; field:string }) {
   const name = names.get(owner) ?? '工程配置';
   if (!field) return name;
+  // Only sound objects own a direct count. A check can also have /expect/count.
+  if (field==='/count') return name + ' · 鸣响次数';
   const title = field.split('/').filter(f => f && f !== 'id').map(f =>
     /^\d+$/.test(f) ? String(Number(f) + 1) : terms.get(f) ?? f).join(' ');
   return name + ' · ' + (title || '关联对象');
