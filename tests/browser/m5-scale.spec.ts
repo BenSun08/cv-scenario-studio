@@ -49,6 +49,30 @@ test('a broad rule change keeps every affected step searchable without mounting 
   await expect(button(page,'上一页待复验')).toBeDisabled();
 });
 
+test('the measured key must belong to the trial that passed the preview checks',async({page})=>{
+  const {ruleCycle}=await import('../../tools/rule-performance');
+  const project=await orderLoad(profiles[0]!);
+  await open(page,Buffer.from(await encodeEngineering(project,studioResources())));
+  const iframe=page.locator('iframe[title="正式播放器试演"]');
+  const scene=page.frameLocator('iframe[title="正式播放器试演"]').locator('[data-scene="S01"]');
+  let failed='';
+  const cycle=ruleCycle(page,async(phase,action)=>{
+    try { await action(); } catch (error) { failed=phase; throw error; }
+    if (phase==='preview') {
+      // Replace a ready trial with a new one that has the exact same controls.
+      await click(page,'关闭试演');
+      await expect(iframe).toHaveCount(0);
+      await click(page,'开始试演');
+      await expect(page.getByTestId('trial-state')).toHaveText('试演中');
+      await scene.scrollIntoViewIfNeeded();
+    }
+  });
+  await expect(cycle).rejects.toThrow();
+  expect(failed).toBe('response');
+  await expect(scene).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByTestId('current-demands')).toContainText('当前无生效来源');
+});
+
 test('the preview timer includes bringing S01 into view and the response ends with the driver lamp on screen',async({page})=>{
   const {ruleCycle}=await import('../../tools/rule-performance');
   const project=await orderLoad(profiles[0]!);

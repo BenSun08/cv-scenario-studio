@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { Locator, Page } from '@playwright/test';
+import type { Frame, Locator, Page } from '@playwright/test';
 import { openEngineering, type StudioProject } from '../packages/project/src/engineering';
 import type { Load } from './customer-load';
 import { measuredMembers } from './order-load';
@@ -109,23 +109,34 @@ export async function editRule(page:Page,run:Run) {
 export async function ruleCycle(page:Page,run:Run) {
   await editRule(page,run);
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  const guest=page.frameLocator('iframe[title="正式播放器试演"]');
-  const scene=guest.locator('[data-scene="S01"]');
-  const key=guest.locator('.passenger-key[data-id="stop"]');
+  let guest:Frame;
+  let scene:Locator;
   await run('preview',async()=>{
     await button('开始试演').evaluate(el=>(el as HTMLButtonElement).click());
     const trial=page.getByTestId('trial-state');
     await trial.filter({hasText:/^(试演中|试演不可用)$/}).waitFor();
     assert.equal(await trial.innerText(),'试演中');
+
+    // Keep the actual player frame for the whole sample. Resolving the
+    // large srcdoc repeatedly is expensive and can target a later trial.
+    const frames=page.mainFrame().childFrames();
+    assert.equal(frames.length,1);
+    assert.equal(await page.locator('iframe[title="正式播放器试演"][srcdoc]').count(),1);
+    guest=frames[0]!;
+    scene=guest.locator('[data-scene="S01"]');
     await scene.waitFor();
     await scene.scrollIntoViewIfNeeded();
     await onScreen(scene);
     assert.ok(await scene.isEnabled() && await guest.locator('.driver-lamp[data-lit="false"]').isVisible());
   });
-  await scene.click();
-  await key.waitFor();
-  assert.ok(await key.isEnabled());
   await run('response',async()=>{
+    // A scene selection failure belongs to this sample. The visible
+    // response clock still starts with the key event in timeInteraction.
+    await scene.click();
+    const key=guest.locator('.passenger-key[data-id="stop"]');
+    await key.waitFor();
+    assert.equal(await scene.getAttribute('aria-pressed'),'true');
+    assert.ok(await key.isEnabled());
     const elapsed=await timeInteraction(key,'response');
     await onScreen(guest.locator('.driver-lamp[data-lit="true"]'));
     await page.getByTestId('current-demands').getByText('普通下车请求',{exact:false}).first().waitFor();
