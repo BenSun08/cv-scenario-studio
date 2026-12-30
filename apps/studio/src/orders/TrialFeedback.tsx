@@ -41,8 +41,9 @@ export function TrialFeedback({ p, id, live, locate, request }:Props) {
         {!data ? <p>等待本次试演的回执</p> : !data.rows.length ? <p>当前无生效来源</p> :
           data.rows.map((row,i) => {
             const link = paths.find(path=>path.group.id === row.group);
-            return <article key={i}>
-              <strong>{label(row.group)} · #{row.instance}</strong>
+            const title = `${label(row.group)} · #${row.instance}`;
+            return <article key={i} aria-label={title}>
+              <strong>{title}</strong>
               <span>{row.buttons.length ? '触发　' + row.buttons.map(button).join('、') : '无直接按键输入'}</span>
               {row.participants.some(id=>!row.buttons.includes(id)) &&
                 <small>同组已按　{row.participants.map(button).join('、')}</small>}

@@ -21,6 +21,16 @@ export function verifyRecovery(manual, automatic, recovered) {
   });
 }
 
+export function readRuleCopy(dir, input) {
+  assert.deepEqual(readFileSync(join(dir,'ORBIT-417.cvproj')),input,'Changed original');
+  const names = readdirSync(dir).filter(n=>n.endsWith('.cvproj') && n!=='ORBIT-417.cvproj');
+  assert.equal(names.length,1,'Expected one manual save');
+  assert.match(names[0],/^ORBIT-417-save-/);
+  const copy = readFileSync(join(dir,names[0]));
+  assert.ok(!copy.equals(input),'The saved order is unchanged');
+  return copy;
+}
+
 // Exercise the actual packaged editor against a fresh synthetic workspace.
 // Keep an independent byte comparison in addition to UI Automation.
 export async function trialOrders(root, workspace, trial) {
@@ -46,6 +56,24 @@ export async function trialOrders(root, workspace, trial) {
   assert.deepEqual(studio.history, [input.manifest.snapshot]);
   assert.deepEqual({ ...parts, manifest: input.manifest }, { ...input, order: { ...input.order, note: 'M4-REHEARSAL' } });
   console.log('M4 verified M3 original, Studio readback and independent format 4 copy. First open control (ms)', ms);
+
+  const rules = workspace + '规则';
+  const folder = join(rules,'orders');
+  mkdirSync(folder,{recursive:true});
+  writeFileSync(join(folder,'ORBIT-417.cvproj'), file, { flag: 'wx' });
+  await trial(root,rules,'orders-rules');
+  const before = await openEngineering(file,sampleResources());
+  const after = await openEngineering(readRuleCopy(folder,file),sampleResources());
+  assert.equal(before.sourceFormat,3);
+  assert.equal(before.status,'ready');
+  assert.equal(after.sourceFormat,4);
+  assert.equal(after.status,'ready');
+  assert.equal(after.project.manifest.workingSave,10);
+  assert.deepEqual(after.project.studio.history,[input.manifest.snapshot]);
+  const { checkRevision } = await load('./tools/m5-traces.ts');
+  const checkedRule = checkRevision(before.project,after.project,true);
+  assert.deepEqual(checkedRule.branches.map(b=>b.observed),[true,true]);
+  console.log('M5 verified ORBIT L1/L2, W2 and G2, isolated preview, preserved expectations, 3000 vs 4100 and both branches after readback');
 
   const from = workspace + '甲';
   const to = workspace + '乙';

@@ -31,6 +31,10 @@ test('W2-07 compares the selected ORBIT flow before and after a timer edit with 
   await click(page,'开始试演');
   await expect(page.getByTestId('trial-state')).toHaveText('试演中',{timeout:12000});
   await outside(page,'4.1');
+  await click(page,'车门控制');
+  await click(page,'编辑 2 号门车外');
+  await expect(page.getByRole('spinbutton',{name:'关门延时（毫秒）',exact:true})).toHaveValue('3000');
+  await click(page,'取消');
   await click(page,'试演与反查');
   await expect(report).toHaveCount(0);
   await expect(page.getByTestId('trial-state')).toHaveText('试演已过期');

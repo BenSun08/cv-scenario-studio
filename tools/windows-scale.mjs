@@ -6,6 +6,19 @@ import { sha } from './portable.mjs';
 
 const load = async file => (await runnerImport('./' + file + '.ts',{ configFile:false })).module;
 
+// A size refusal is required for the original fully fitted large input.
+// Never count it as a successful preview or a button response.
+export function verifyScalePreview(tier, log) {
+  assert.ok(['small','medium','large'].includes(tier));
+  const rows = log.split(/\r?\n/).filter(line=>/^M5 scale UIA (small|medium|large) /.test(line));
+  assert.equal(rows.length,1,'Expected exactly one preview outcome');
+  const fields = rows[0].split(' ');
+  assert.equal(fields[3],tier,'Unexpected Windows sample tier');
+  assert.match(rows[0],tier==='large' ?
+    /^M5 scale UIA large refused encoded payload ms \d+$/ :
+    /^M5 scale UIA (small|medium) preview ms \d+ D3 response ms \d+$/);
+}
+
 // One round trip per combined size supplements the repeated offline Studio
 // timings. Include the real WebView bridge and disk. Never pool the samples.
 export async function trialScale(root, workspace, trial) {
