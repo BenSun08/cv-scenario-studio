@@ -21,7 +21,10 @@ export function DoorPanel({p,selected,select,apply,add,request,live,locked,sourc
   const [proposal,prepare] = useState<Proposal>();
   const [error,fail] = useState('');
   const list = p.vehicle.doors;
-  const door = relatedDoors(p,selected)[0] ?? list.find(d=>p.rules.policies.some(r=>r.door===d.id && r.id===selected))?.id ?? list[0]?.id;
+  // A selected door owns the edit even when its rule moves another door.
+  const door = list.find(d=>d.id===selected)?.id ??
+    p.rules.policies.find(r=>r.id===selected || r.sensorId===selected)?.door ??
+    relatedDoors(p,selected)[0] ?? list[0]?.id;
   const active = p.rules.policies.find(r=>r.door===door);
   const sensor = active?.sensorId && deviceRecord(p,active.sensorId);
   const issues = powerIssues(p);

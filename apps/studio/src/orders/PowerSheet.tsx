@@ -48,6 +48,8 @@ export function PowerSheet({p,apply,close}:{p:StudioProject;apply:Edit;close:()=
   if (proposal) return <ImpactSheet p={p} proposal={proposal} close={()=>prepare(undefined)}
     accept={()=>{apply(()=>rebaseSaved(proposal.next,p));close();}}/>;
   const commands = v.kind==='door'||v.kind==='waiting';
+  const group = p.rules.groups.find(g=>g.id===v.id);
+  const residualOnly = group?.operate && !group.clear.length && group.lights.some(l=>l.residual && l.ms);
   const issues = powerIssues(p,values);
   return <Sheet title="G3 · 断电保持" onClose={close}>
     <small>断电期间门不运动、灯灭、蜂鸣停止。只有仍有效的保留对象才会恢复。一键清除始终取消请求和反馈。</small>
@@ -67,6 +69,7 @@ export function PowerSheet({p,apply,close}:{p:StudioProject;apply:Edit;close:()=
           <Choice label="再上电动作" disabled value="restore" options={{restore:actions.restore}} set={()=>{}}/>}
       </div>
       <small>{v.kind==='waiting'?'暂存要求自助开门已配置记忆。等待新指令时需重按。':
+        residualOnly?'开门请求会立即结束。要保留延续灯光，请添加活动请求和反馈计时两项。灯光按反馈时钟恢复，不会重发请求。':
         v.kind==='feedback'?'先保留活动请求。反馈可使用独立时钟。':v.kind==='door'?
           '时钟用于自动关门倒计时。等待新指令时不续计。重新检查许可还须满足当前防夹与保持条件。':
           v.kind==='switch'?'仅保留开关状态，没有计时任务。':'只保留未结束的请求。可单独设置反馈计时。'}</small>

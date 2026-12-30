@@ -39,7 +39,10 @@ export function powerIssues(p:StudioProject,values=powerSettings(p)) {
         if (!op || !p.rules.policies.find(r=>r.door===op.door)?.[op.source].memory)
           issues.push(path+'暂存依赖已配置记忆的自助开门');
       } else if (kind==='active' && g.operate && !g.clear.length) {
-        issues.push(path+'开门动作执行后即结束，无活动请求可保留');
+        // A finite residual lamp survives this immediate request release.
+        // Its feedback policy still needs an active entry in the archive.
+        if (!g.lights.some(l=>l.residual && l.ms))
+          issues.push(path+'开门动作执行后即结束，无活动请求或延续灯光可保留');
       } else if (kind==='feedback') {
         if (!active.has(id)) issues.push(path+'保留反馈需同时保留活动请求');
         if (!g.lights.length && !g.sound) issues.push(path+'请求未绑定灯光或声音');

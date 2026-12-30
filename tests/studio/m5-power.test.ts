@@ -4,6 +4,7 @@ import {
   configureDoor, configurePower, configureRequest, doorSettings, powerIssues, powerSettings,
   previewOrder, referenceOrder, requestSettings, setInstallation, type Retention, type StudioProject,
 } from '@cv/project';
+import { syncRecords } from '../../packages/project/src/order-records';
 import { orbit, reopen, sample, verify } from './m5-orders';
 
 const power = (on:boolean):Operation=>({kind:'power',on});
@@ -109,4 +110,45 @@ it('G3 retains an existing ORBIT power policy identity through edits, source ver
   expect(powerSettings(restored)).toEqual([{...saved,id:target,clock:'continue'}]);
   expect(run(restored).order.retention[0]?.id).toBe(target);
   expect(p).toEqual(prior);
+});
+
+it('M4 keeps a finite residual demand across power loss even after the door-only request has ended',async()=>{
+  for (const clock of ['freeze','continue'] as const) {
+    const p=sample();
+    const group=p.rules.groups.find(g=>g.id==='open-out2')!;
+    group.lights=[{id:'outside-light',channel:'bell',ms:4000,residual:true,retime:false}];
+    p.rules.retention=[
+      {id:'active-row',value:{id:group.id,kind:'active',clock:'freeze',resume:'restore'}},
+      {id:'feedback-row',value:{id:group.id,kind:'feedback',clock,resume:'restore'}},
+    ];
+    syncRecords(p);
+    const saved=await reopen(verify(p));
+    const sim=new Simulation(previewOrder(saved));
+    sim.advance(0,[{kind:'switch',id:'enable',on:true},{kind:'press',id:'out2'}]);
+    expect(sim.requests).toHaveLength(0);
+    expect(sim.channels).toEqual(['bell']);
+    sim.advance(1000,[{kind:'power',on:false}]);
+    expect(sim.channels).toEqual([]);
+    sim.advance(6000,[{kind:'power',on:true}]);
+    expect(sim.requests).toHaveLength(0);
+    expect(sim.channels).toEqual(clock==='freeze'?['bell']:[]);
+    sim.advance(8999);
+    expect(sim.channels).toEqual(clock==='freeze'?['bell']:[]);
+    sim.advance(9000);
+    expect(sim.channels).toEqual([]);
+  }
+});
+
+it('allows an active dependency for residual light retention, without allowing request-bound light or a missing dependency',()=>{
+  const p=sample(),id='open-out2';
+  const request=requestSettings(p,id);
+  const lamp={channel:'bell',ms:4000,residual:true,retime:false};
+  const set=(residual:boolean)=>configureRequest(p,id,{...request,lights:[{...lamp,residual}]});
+  const active:Retention={id,kind:'active',clock:'freeze',resume:'restore'};
+  const feedback:Retention={...active,kind:'feedback'};
+  expect(()=>configurePower(set(false),[active,feedback])).toThrow(/执行/);
+  expect(()=>configurePower(set(true),[feedback])).toThrow(/活动请求/);
+  const kept=configurePower(set(true),[active,feedback]);
+  expect(powerSettings(kept)).toEqual([active,feedback]);
+  expect(previewOrder(verify(kept)).retention).toEqual([active,feedback]);
 });

@@ -264,3 +264,60 @@ test('G3 keeps another door opened by the selected sensor in view',async({page})
   await expect(door(page,2)).toContainText('防夹 · 阻挡');
   await expect(door(page,3)).toHaveCount(0);
 });
+
+test('G1 and G2 keep the chosen door even if it controls an earlier door',async({page})=>{
+  const {sample,verify}=await import('../studio/m5-orders');
+  const {configureRule,encodeEngineering}=await import('@cv/project');
+  const {sampleResources}=await import('../../tools/m3-sample');
+  const {project}=configureRule(sample(),{title:'中门开前门',trigger:'opening',scope:['D2'],mode:'match',
+    when:{kind:'power',on:true},priority:10,noop:true,hit:[{kind:'open',id:'D1'}],miss:[]});
+  await open(page,Buffer.from(await encodeEngineering(verify(project),sampleResources())));
+  await click(page,'车门控制');
+  await click(page,'选择门控 2 号门');
+  await expect.soft(button(page,'选择门控 2 号门')).toHaveAttribute('aria-pressed','true');
+  await click(page,'编辑运动与防夹');
+  await expect.soft(page.getByRole('dialog')).toHaveAccessibleName('G1 · 2 号门');
+  await click(page,'取消');
+  await click(page,'选择门控 1 号门');
+  await click(page,'编辑 2 号门车外');
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('G1 · 2 号门');
+  const delay=label(page,'关门延时（毫秒）');
+  await expect(delay).toHaveValue('5000');
+  await delay.fill('3750');
+  await accept(page);
+  const {project:copy}=await readOrder(page);
+  expect(copy.rules.policies.find(r=>r.door==='D1')).toEqual(project.rules.policies.find(r=>r.door==='D1'));
+  expect(copy.rules.policies.find(r=>r.door==='D2')!.outside.close!.ms).toBe(3750);
+});
+
+test('G3 configures an independent residual timer on a door-only request, restores its remaining time and expires it',async({page})=>{
+  const {sample,verify}=await import('../studio/m5-orders');
+  const {configureRequest,requestSettings,encodeEngineering}=await import('@cv/project');
+  const {sampleResources}=await import('../../tools/m3-sample');
+  const p=sample(),id='open-out2';
+  const q=configureRequest(p,id,{...requestSettings(p,id),lights:[{channel:'bell',ms:4000,residual:true,retime:false}]});
+  await open(page,Buffer.from(await encodeEngineering(verify(q),sampleResources())));
+  await click(page,'车门控制');
+  await click(page,'断电保持');
+  for (const kind of ['active','feedback']) {
+    await label(page,'保留类别').selectOption(kind);
+    await label(page,'保留对象').selectOption(id);
+    await click(page,'添加保留');
+    await expect(page.getByRole('dialog').getByRole('alert')).toHaveCount(0);
+  }
+  await click(page,'核对断电策略');
+  await click(page,'确认变更');
+  await verifySources(page);
+  await begin(page);
+  const status=page.getByTestId('live-requests');
+  await input(page,'switch','enable');
+  await input(page,'press','out2');
+  await expect(status).toContainText('无活动或暂存请求');
+  await expect(status).toContainText('剩余 4000 ms');
+  await input(page,'power','',1000,false);
+  await expect(status).toContainText('冻结 3000 ms');
+  await input(page,'power','',5000);
+  await expect(status).toContainText('剩余 3000 ms');
+  await input(page,'wait','',3000);
+  await expect(status).not.toContainText('剩余');
+});
