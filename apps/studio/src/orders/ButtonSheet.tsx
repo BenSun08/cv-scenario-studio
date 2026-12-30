@@ -5,6 +5,7 @@ import {
   rebaseSaved, referenceButton, representativeChanges, representativeKeys, restoreButtonField,
   serviceNames, splitButton, type ButtonField, type ButtonSettings, type ReferenceCopy, type StudioProject,
 } from '@cv/project';
+import { describeLights, requestMode } from './RequestPanel';
 import { Sheet } from './OrderControls';
 import { ImpactSheet, type Proposal } from './ImpactSheet';
 import { areas } from './geometry';
@@ -16,7 +17,7 @@ const symbols = { stop:'STOP', chair:'轮椅', stroller:'婴儿车', combo:'组�
 const states = { off:'未上电', standby:'待机', ready:'许可满足', waiting:'等待许可', active:'受理' };
 const colors = { red:'红色', green:'绿色', dark:'熄灭' };
 type Props = { p:StudioProject; id:string; quick:boolean; close:()=>void; reference:ReferenceCopy;
-  apply:Edit; select:(id:string)=>void; locate:()=>void };
+  apply:Edit; select:(id:string)=>void; locate:()=>void; request:(id:string)=>void };
 type Offer = (title:string,build:()=>StudioProject,targets?:string[],focus?:string)=>void;
 
 function compareFields(p:StudioProject, key:string, ref:StudioProject, selected:ButtonSettings) {
@@ -95,7 +96,7 @@ function Units({p,id,offer}: Pick<Props,'p'|'id'> & {offer:Offer}) {
   </>;
 }
 
-export function ButtonSheet({p,id,quick,close,reference,apply,select,locate}:Props) {
+export function ButtonSheet({p,id,quick,close,reference,apply,select,locate,request}:Props) {
   const [mode,change] = useState(quick ? '快速修改' : pageNames[0]!);
   const [initial] = useState(()=>buttonSettings(p,id));
   const [v,set] = useState(initial);
@@ -156,8 +157,10 @@ export function ButtonSheet({p,id,quick,close,reference,apply,select,locate}:Pro
         const g = byId(p.rules.groups,e.target.value);
         set({...v,group:g.id,linked:[...g.linked]});
       }}>{p.rules.groups.map(g=><option key={g.id} value={g.id}>{g.name.zh}</option>)}</select></label>
-      <div className="reference-intro">已关联 · {group.lights.map(l=>channelName(p,l.channel)).join('、') || '无仪表灯'}
+      <div className="reference-intro">已关联 · {describeLights(p,group)}
         {group.sound && ' · 蜂鸣'}{group.operate && ' · '+objectName(p,group.operate.door)+'开门'}
+        <small>{requestMode(p,group)}</small>
+        <button disabled={dirty} onClick={()=>{close();request(group.id);}}>配置所属请求</button>
         <small>同组判断重复，切换场景不产生按键事件。</small></div>
       <div className="control-fields">{lightStates.map(color)}</div>
       <small>请求清除后依当前电源与许可回到未上电、待机或许可满足状态。</small>
