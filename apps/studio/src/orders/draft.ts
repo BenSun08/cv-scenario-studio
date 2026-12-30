@@ -1,4 +1,4 @@
-import { rebaseSaved, saveRevision, type StudioProject } from '@cv/project';
+import { rebaseSaved, saveRevision, type StudioProject, type ReferenceCopy } from '@cv/project';
 
 // Keep the verification state of a field in step with its value. An object-only
 // source from an older file remains intact when no field review exists.
@@ -29,7 +29,7 @@ export class OrderDraft {
   baseline: StudioProject;
   private writing = false;
 
-  constructor(public project: StudioProject, public original: Original | null, fresh = false) {
+  constructor(public project: StudioProject, public original: Original | null, fresh = false, public reference: ReferenceCopy = {}) {
     this.saved = fresh ? -1 : 0;
     this.baseline = project;
   }

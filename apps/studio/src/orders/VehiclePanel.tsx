@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  changeDoor, changeLayout, configureBody, doorPositions, impactOf, modelNames, moveMount, rebaseSaved, restorableScenes, restoreScene, publicFace,
+  canEditButton, changeDoor, changeLayout, configureBody, doorPositions, impactOf, modelNames, moveMount, rebaseSaved, restorableScenes, restoreScene, publicFace,
   type Mount, type StudioProject, type VehicleBody,
 } from '@cv/project';
 import { EditorPins, PassengerVehicle } from '@cv/visuals';
@@ -8,16 +8,17 @@ import type { Edit } from './InitialPanel';
 import { resources } from './storage';
 import { areas, gate, geometryError, inspectGeometry, lengthM, mechanisms, section } from './geometry';
 import { BodyFields, DoorFields, MountFields, type Mechanism } from './VehicleFields';
+import { PolicySummary } from './DelayPanel';
 import { LayoutSheet } from './LayoutSheet';
 import { ImpactSheet, type Proposal } from './ImpactSheet';
 import './vehicle.css';
 
 export type VehicleProps = {
   p: StudioProject; apply: Edit; selected: string; select: (id: string) => void;
-  add: (door: string) => void; pending: (dirty: boolean) => void; sources: () => void;
+  quick: () => void; add: (door: string) => void; pending: (dirty: boolean) => void; sources: () => void;
 };
 
-export function VehiclePanel({ p, apply, selected, select, pending, sources, add }: VehicleProps) {
+export function VehiclePanel({ p, apply, selected, select, pending, sources, add, quick }: VehicleProps) {
   const { vehicle: { doors, layout, body, mounts }, devices: { buttons } } = p;
   const model = useMemo(() => inspectGeometry(p), [p]);
   const faces = useMemo(() => {
@@ -133,6 +134,7 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources, add
       </div>
       <div className="pane-body">
         {error && <p role="alert" className="order-issue">{error}</p>}
+        {active && <PolicySummary p={p} door={active} />}
         {door ? <>
           <DoorFields value={inputs.get(door.id) as Mechanism | undefined ?? { kind: door.kind, direction: door.direction ?? 'auto' }}
             door={door} stage={v => stage(door.id, v)} changed={inputs.has(door.id)}
@@ -145,6 +147,8 @@ export function VehiclePanel({ p, apply, selected, select, pending, sources, add
           </div>
         </> : mount ? <>
           {gaps.has(mount.id) && <p className="order-issue">原门区或门扇已失效。请选择有效的门区与安装点。</p>}
+          {button && !gaps.has(mount.id) && canEditButton(p,button.id) &&
+            <button className="primary" onClick={()=>{ select(button.id); quick(); }}>快速修改</button>}
           <MountFields p={p} value={inputs.get(mount.id) as Mount | undefined ?? mount}
             stage={v => stage(mount.id, v)} changed={inputs.has(mount.id)}
             apply={v => propose('重新定位 · ' + (button?.name.zh ?? '安装点'), [mount.id],

@@ -1,7 +1,7 @@
 {
   "productName": "CV Scenario Studio",
-  "version": "0.4.0-m4",
-  "identifier": "io.github.bensun08.cv-studio.m4",
+  "version": "0.5.0-m5",
+  "identifier": "io.github.bensun08.cv-studio.m5",
   "build": { "frontendDist": "../dist" },
   "app": {
     "windows": [],

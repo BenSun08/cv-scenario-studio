@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   archiveReceipt, compareOrders, comparisonRank, continueRevision, listOrders, orderIdentity, relations, snapshotDigest, summarizeOrder,
-  type OrderSummary, type SearchFilter,
+  type OrderSummary, type SearchFilter, type ReferenceCopy, type StudioProject,
 } from '@cv/project';
 import { Icon } from '../Icons';
 import { desktop } from '../native';
@@ -187,13 +187,33 @@ export function OrderLibrary({ current, edit, imports }: {
   const compare = selected && inspection?.compare;
   const doc = selected?.decoded;
   const project = doc && doc.status !== 'protected' ? doc.project : null;
-  function open(revise = false) {
+  function conflicting(id: string, snapshot: string) {
+    return new Set(rows.filter(r => r.identity?.id === id && r.identity.snapshot === snapshot)
+      .map(r => r.identity!.content)).size > 1;
+  }
+  async function resolveReference(p: StudioProject): Promise<ReferenceCopy> {
+    const ref = p.studio.reference;
+    if (!ref) return {};
+    const match = rows.find(r => r.identity?.id === ref.project && r.identity.snapshot === ref.snapshot);
+    if (!match?.load) return { reason:'请先将原参考快照导入订单库，再重开本工程' };
+    if (conflicting(ref.project,ref.snapshot) || p.studio.referenceDigest && p.studio.referenceDigest !== match.identity!.content)
+      return { reason:'参考快照内容冲突' };
+    try {
+      const doc = (await match.load()).decoded;
+      if (doc.status !== 'protected' && doc.project.manifest.revision === ref.revision) return { project:doc.project };
+    } catch { /* The indexed copy changed or was moved. Keep the draft usable. */ }
+    return { reason:'参考快照不可读或修订不匹配，请重新导入' };
+  }
+  async function open(revise = false) {
     if (!selected || !project || !doc || doc.status === 'protected') return;
     const original = doc.sourceFormat === 4 && selected.entry.area === 'orders' && !revise ?
       { name: selected.entry.name, digest: selected.digest } : null;
     try {
-      edit(new OrderDraft(revise ? continueRevision(project) : project, original, recover || revise));
+      setBusy(true);
+      const ref = await resolveReference(project);
+      edit(new OrderDraft(revise ? continueRevision(project) : project, original, recover || revise, ref));
     } catch (e) { setError({ message: '打开工程失败，请重新核对文件后再试。', reason: String(e) }); }
+    finally { setBusy(false); }
   }
   const close = () => setDialog(undefined);
   return <main className="shelf">
@@ -302,6 +322,7 @@ export function OrderLibrary({ current, edit, imports }: {
       <Differences entries={compare.differences} />
     </Sheet>}
     {(dialog === 'blank' || dialog === 'reference' && project) &&
-      <NewProject source={dialog === 'reference' ? project : null} close={close} edit={edit} />}
+      <NewProject digest={row?.identity?.content} conflict={!!row?.identity && conflicting(row.identity.id,row.identity.snapshot)}
+        source={dialog === 'reference' ? project : null} close={close} edit={edit} />}
   </main>;
 }

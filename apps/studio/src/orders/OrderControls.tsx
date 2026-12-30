@@ -77,7 +77,8 @@ export function Differences({ entries }: { entries: Difference[] }) {
   </div> : <p className="muted">没有差异</p>;
 }
 
-export function NewProject({ source, edit, close }: {
+export function NewProject({ source, edit, close, digest, conflict }: {
+  digest?: string | undefined; conflict?: boolean;
   source: StudioProject | null; edit: (draft: OrderDraft) => void; close: () => void;
 }) {
   const [number, setNumber] = useState('');
@@ -90,7 +91,8 @@ export function NewProject({ source, edit, close }: {
       e.preventDefault();
       try {
         const next = source ? referenceOrder(source, number, flows) : createOrder({ number, layout, language }, resources);
-        edit(new OrderDraft(next, null, true));
+        if (source && digest) next.studio.referenceDigest = digest;
+        edit(new OrderDraft(next, null, true, !source ? {} : conflict ? { reason:'参考快照内容冲突' } : { project:source }));
       } catch (e) { setError(String(e)); }
     }}>
       <div className="row">

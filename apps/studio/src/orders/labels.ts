@@ -86,7 +86,7 @@ export function sourceLabels(p: StudioProject): ReadonlyMap<string,string> {
 const terms = new Map(Object.entries({
   door:'门区', leaf:'门扇', group:'请求组', button:'按钮', buttons:'代表按钮', channel:'仪表通道', mountId:'安装点',
   note:'工程备注', name:'名称', initial:'初态', power:'电源', on:'已开开关', open:'已开门', obstructed:'防夹输入',
-  inside:'车内', outside:'车外', requires:'使能条件', holds:'保持开关', clear:'清除条件', operate:'操作', sensorId:'防夹传感器',
+  manual:'手动', close:'自动关闭', ms:'时长（毫秒）', backlight:'背光', inside:'车内', outside:'车外', requires:'使能条件', holds:'保持开关', clear:'清除条件', operate:'操作', sensorId:'防夹传感器',
   related:'关联场景', quantity:'数量', model:'车型', language:'语言', service:'功能', zh:'中文', en:'英文',
 }));
 

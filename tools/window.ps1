@@ -121,6 +121,12 @@ function Confirm-OrderRoundTrip {
     $null = Find-Element '更换车型' ([System.Windows.Automation.InvokePattern]::Pattern)
     Select-Workbench '设备与场景'
     $null = Find-Element '添加设备' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Select-Workbench '参数矩阵'
+    $outside = Find-Element '2 号门车外延时（秒）' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($outside.Current.Value -ne '5') { throw 'Unexpected initial outside timer' }
+    $outside.SetValue('3')
+    Invoke-Button '核对修改'
+    Invoke-Button '确认套用'
     Invoke-Button '保存工程'
     $null = Find-Element '保存成功 · 已回读验证'
     Invoke-Button '返回订单库'
@@ -128,11 +134,16 @@ function Confirm-OrderRoundTrip {
     $enabled = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
     if ($enabled.Current.ToggleState -ne 'On') { throw 'Reopened order lost the input' }
     Write-Host 'M4 verified blank creation, vehicle view, devices, save and reopen'
+    Select-Workbench '参数矩阵'
+    $outside = Find-Element '2 号门车外延时（秒）' ([System.Windows.Automation.ValuePattern]::Pattern)
+    $inside = Find-Element '2 号门车内延时（秒）' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($outside.Current.Value -ne '3' -or $inside.Current.Value -ne '7') { throw 'M5 timer readback failed' }
+    Write-Host 'M5 verified W2 edit and readback, door 2 outside 3 s, inside 7 s'
 }
 
 if ($Mode -in @('startup','orders-startup')) {
     $orders = $Mode -eq 'orders-startup'
-    $label = if ($orders) { 'M4' } else { 'M2' }
+    $label = if ($orders) { 'M5' } else { 'M2' }
     $suffix = if ($orders) { '' } else { ' --m2' }
     $control = if ($orders) { '新建订单' } else { '减少一秒' }
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()

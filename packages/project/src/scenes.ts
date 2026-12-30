@@ -3,6 +3,7 @@ import type { StudioProject } from './engineering';
 import { installation } from './orders';
 import { buttonScenes } from './vehicle';
 import { reconcile } from './impact';
+import { representativeKeys } from './representatives';
 import { reindexLinks } from './order-records';
 
 const labels: Record<SceneCode, [string,string]> = {
@@ -36,9 +37,10 @@ export function availableScenes(p: StudioProject) {
 export function configureScene(p: StudioProject, id: SceneCode, representatives: string[]) {
   const row = byId(availableScenes(p), id);
   if (representatives.some(key => !row.candidates.includes(key))) throw Error('该代表设备不适用于所选场景或门区');
-  const groups = representatives.map(key => p.rules.inputs.find(r => r.button === key)?.group);
+  const keys = representativeKeys(p);
+  const groups = representatives.map(key => keys.get(key));
   if (groups.includes(undefined) || new Set(groups).size !== groups.length)
-    throw Error('每个请求组只能保留一个有效代表，请核对实装数量');
+    throw Error('每种等效逻辑只能保留一个有效代表，请核对实装数量');
   if (JSON.stringify(row.buttons) === JSON.stringify(representatives)) return p;
   const copy = structuredClone(p);
   const active = copy.scenarios.scenes;

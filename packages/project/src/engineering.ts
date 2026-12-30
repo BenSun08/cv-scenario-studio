@@ -41,6 +41,8 @@ export const studioSchema = exchangeSchema.extend({
     previousFields: exchangeSchema.shape.sources.shape.records.optional(),
     number: z.string().trim().min(1).max(100).optional(),
     reference: exchangeSchema.shape.manifest.shape.parent.optional(),
+    referenceDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    recheck: z.array(id).optional(),
     mapping: z.array(z.strictObject({ from: id, to: id })).optional(),
     installations: z.array(z.strictObject({
       owner: id, status: z.enum(['present', 'absent', 'unknown']), quantity: z.int().positive().nullable(),

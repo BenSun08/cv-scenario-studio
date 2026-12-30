@@ -247,7 +247,7 @@ fn launch() -> tauri::Result<()> {
             );
             app.manage(session);
             WebviewWindowBuilder::new(app, "studio", WebviewUrl::App("index.html".into()))
-                .title(if legacy { "CV Scenario Studio · M2" } else { "CV Scenario Studio · M4" })
+                .title(if legacy { "CV Scenario Studio · M2" } else { "CV Scenario Studio · M5" })
                 .inner_size(1366., 842.)
                 .min_inner_size(860., 620.)
                 .initialization_script(init)

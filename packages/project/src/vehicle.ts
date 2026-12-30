@@ -1,3 +1,4 @@
+import { representativeKeys } from './representatives';
 import { byId, customerSchema, supportedScenes, validateBody, type Customer, type ServiceDoor } from '@cv/core';
 import { studioSchema, type ResourceReference, type StudioProject } from './engineering';
 import { createOrder, installation, modelName } from './orders';
@@ -72,15 +73,16 @@ export function suspendUnavailable(p: StudioProject) {
 // A compatible location alone must not silently enable an intentionally
 // disabled scene. Offer its original representatives as one reviewed edit.
 export function restorableScenes(p: StudioProject) {
+  const keys = representativeKeys(p);
   const missing = new Set(p.sources.pending.map(r => r.owner));
   return (p.studio.inactiveScenes ?? []).filter(scene => {
     const groups = new Set<string>();
     return scene.buttons.length > 0 && scene.buttons.every(id => {
       const b = p.devices.buttons.find(x => x.id === id);
       const binding = p.rules.inputs.find(x => x.button === id);
-      if (!b || !binding || groups.has(binding.group) || installation(p, id) !== 'present' ||
+      if (!b || !binding || groups.has(keys.get(id)!) || installation(p, id) !== 'present' ||
           missing.has(id) || missing.has(b.mountId) || missing.has(binding.id)) return false;
-      groups.add(binding.group);
+      groups.add(keys.get(id)!);
       return buttonScenes(p, id).includes(scene.id);
     });
   });

@@ -8,6 +8,7 @@ Explore how bus doors, indicators and the buzzer respond to passenger requests. 
 | **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
 | **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
 | **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/architecture/README.md#按业务模块查找设计与验收) |
+| **M5 · Studio rules / 参数与规则** | [Edit door timers and review changes](#m5-workbench) · [矩阵验收](docs/product/studio/workbench.md#w2-验收用例) |
 | **M4 · Studio workspace / 本地工程** | [Open orders and recover a working copy](#m4-workspace) · [工作区与工程格式](docs/architecture/m4-workspace.md) |
 | **M3 · Bilingual offline player / 双语离线播放器** | [Build five synthetic orders and try the controls](#m3-offline-player) · [回放与独立判据](#m3-simulation) |
 | **Studio · M2–M8 · 正式执行基线已确认** | [实施计划与验收标准](docs/planning/plan.md) · [开发任务、进度与证据](docs/planning/todo.md#当前状态) |
@@ -66,6 +67,14 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run handoff:m4` | After the Studio build, create and verify an internal order pack across four layouts, forks, a pending draft and protected originals |
 | `npm run measure:m4` | After the Studio build, measure five cold starts and 13 offline authoring profiles. See [inputs, timing boundaries and limitations](docs/qa/m4-measurement.md) |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
+
+### M5 workbench
+
+Run `npm run build:studio` and open a copy of `apps/studio/dist/index.html` named `Studio-M5.html` in Chrome or Edge. The [workspace](#m4-workspace) and original order files remain available. Use a separate directory for each internal Windows build.
+
+Create a **单节三门** order. Under **参数矩阵**, change the outside timer of door 2 from 5 to 3 seconds. Select **核对修改** and review the exclusions before **确认套用**. The inside timer stays at 7 seconds. Use **来源核实** to confirm the new value with a basis before trying it. Undo changes the latest transaction, including a verification. For a reference order, import its original snapshot into the same library to restore a mapped field. [W2-06](docs/product/studio/workbench.md#w2-06-恢复与撤销对照) distinguishes the inherited 4.1 seconds from the 5 second field basis. Review the [execution record](docs/planning/todo.md#当前状态) for checks and open trial work.
+
+Open **设备与场景 → 按钮属性** for the selected button. Compare a saved reference, change its request group or link other backlights. Use **车辆与门 → 快速修改** for the same quantity, symbol and accepted color checks. To make only three of twelve units independent, use **拆分与合并** first. Review the count and affected references, then change the new unit’s logic. An equivalent group needs one scene representative. The physical STOP label never creates a driver light.
 
 ### M4 workspace
 
@@ -135,7 +144,7 @@ For local development use macOS with Command Line Tools or Windows x64 with MSVC
 
 On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The required Windows job also builds the previous compatible editor in its own directory and runs `npm run test:windows -- --rollback` against a copy of the updated project. It checks five fresh launches. The CI workflow does not publish these files. See the [internal rehearsal instructions](tools/windows-readme.txt).
 
-The standard MSVC archive is `CV-Scenario-Studio-M4-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M4-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
+The standard MSVC archive is `CV-Scenario-Studio-M5-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M5-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
 
 ## Visual verification
 

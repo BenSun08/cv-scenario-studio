@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  controlScope, deviceCatalog, publicFace, deviceRoles, impactOf, rebaseSaved, removeDevice, setControlScope,
+  canEditButton, controlScope, deviceCatalog, publicFace, deviceRoles, impactOf, rebaseSaved, removeDevice, setControlScope,
   type DeviceRole, type Identifier, type StudioProject,
 } from '@cv/project';
 import { DeviceFace } from '@cv/visuals';
@@ -19,7 +19,7 @@ import './devices.css';
 const modes = ['设备清单', '门区', '场景'] as const;
 type Props = {
   p: StudioProject; apply: Edit; selected: string; select: (id: string) => void; locate: (id: string) => void;
-  at?: EntryPoint | undefined; add: (point?: EntryPoint) => void; trace: () => void; locked: boolean; sources: () => void;
+  editButton:()=>void; at?: EntryPoint | undefined; add: (point?: EntryPoint) => void; trace: () => void; locked: boolean; sources: () => void;
 };
 type Offer = (proposal: Proposal) => void;
 
@@ -44,7 +44,7 @@ function Scope({ p, id, close, offer }: { p: StudioProject; id: string; close: (
   </Sheet>;
 }
 
-function DeviceDetail({ p, row, apply, locate, sources, trace, offer, locked }: Pick<Props, 'p'|'apply'|'locate'|'sources'|'trace'|'locked'> & {
+function DeviceDetail({ p, row, apply, locate, sources, trace, offer, locked, editButton }: Pick<Props, 'p'|'apply'|'locate'|'sources'|'trace'|'locked'|'editButton'> & {
   row: Identifier; offer: Offer;
 }) {
   const [scope, setScope] = useState(false);
@@ -84,6 +84,7 @@ function DeviceDetail({ p, row, apply, locate, sources, trace, offer, locked }: 
           <button className="primary" onClick={() => locate(row.role === 'obstruction' ? row.doors[0]! : id)}>车身定位</button>}
         {['driver','indicator','buzzer'].includes(row.role) && <button className="primary" onClick={trace}>反查反馈</button>}
         {row.role === 'switch' && <button onClick={() => setScope(true)}>设置作用门组</button>}
+        {button && <button disabled={!canEditButton(p,id)} onClick={editButton}>按钮属性</button>}
         {!fixed && <button onClick={() => openProfile(true)}>外观与工程属性</button>}
         {!fixed && <button onClick={() => openTemplate(true)}>单设备模板</button>}
         {!fixed && <button className="remove" disabled={locked} onClick={remove}>移除设备</button>}
@@ -113,7 +114,7 @@ function installedButtons(rows: Identifier[], side: 'inside' | 'outside') {
   return (count ? count + ' 件，另 ' : '') + notes.join('，');
 }
 
-export function DevicePanel({ p, selected, select, apply, locate, at, add, locked, sources, trace }: Props) {
+export function DevicePanel({ p, selected, select, apply, locate, at, add, locked, sources, trace, editButton }: Props) {
   const [mode, setMode] = useState<typeof modes[number]>('设备清单');
   const [role, filterRole] = useState<DeviceRole | ''>('');
   const [query, search] = useState('');
@@ -193,7 +194,7 @@ export function DevicePanel({ p, selected, select, apply, locate, at, add, locke
           </button>)}
         </div>
       </section>
-      {row ? <DeviceDetail key={row.id} p={p} row={row} apply={apply} locate={locate} sources={sources} trace={trace} offer={offer} locked={locked} /> :
+      {row ? <DeviceDetail editButton={editButton} key={row.id} p={p} row={row} apply={apply} locate={locate} sources={sources} trace={trace} offer={offer} locked={locked} /> :
         <aside className="panel pane-body"><h2>选择设备</h2><p className="muted">查看实装与反向引用，或在车身上选择挂点。</p></aside>}
     </div>}
     {at && !proposal && <AddDeviceSheet p={p} at={at} close={() => add()} select={showDevice} offer={v => { add(); offer(v); }} />}
