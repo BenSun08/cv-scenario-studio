@@ -1,5 +1,6 @@
 import { customerSchema, doorClearance, type Customer, type SceneCode, type Operation, type Condition, type EventMatch,
   type CustomerButton, type DemoFlow, type Initial } from './customer';
+import { eventPolicies } from './condition-samples';
 import { priorityIssues } from './priority';
 import { byId } from './order';
 
@@ -236,7 +237,7 @@ function validateLogic(o: Customer) {
       }
     }
   }
-  const conflict = priorityIssues(o.rules, undefined, true, new Map(o.groups.map(g=>[g.id,g]))).find(issue => !issue.partial);
+  const conflict = priorityIssues(o.rules, undefined, true, eventPolicies(o.groups,o.retention)).find(issue => !issue.partial);
   if (conflict) fail('rules.' + conflict.rules[0], 'conflicting intents for ' + conflict.target);
   unique(o.retention.map(p => p.kind + '.' + p.id), 'retention');
   for (const p of o.retention) {

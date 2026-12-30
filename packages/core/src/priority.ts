@@ -1,5 +1,5 @@
 import type { Intent, VehicleRule } from './customer';
-import { sampleEvent, type ClearPolicies } from './condition-samples';
+import { sampleEvent, type EventPolicies } from './condition-samples';
 
 // One resolution policy for live events, preflight and decision tables.
 // A tie matters only between different actions at the winning priority.
@@ -33,20 +33,20 @@ function identicalTie(winners:Candidate[]) {
   }
 }
 
-function inspect(subject:string,items:Candidate[],staticOnly:boolean,groups?:ClearPolicies):Arbitration|undefined {
+function inspect(subject:string,items:Candidate[],staticOnly:boolean,policies?:EventPolicies):Arbitration|undefined {
   if (!possibleTie(items)) return;
   const rules=[...new Set(items.map(i=>i.rule))];
   if (rules.length===1) return;
   const target=items[0]!.intent.id;
   const positions=new Map(rules.map((r,i)=>[r,i]));
-  const current=sampleEvent(rules,subject,groups);
+  const current=sampleEvent(rules,subject,policies);
   let partial=!!current.unchecked;
-  for (const {branches,interrupted} of current.rows) {
+  for (const {branches,dynamic} of current.rows) {
     const proposals=items.filter(i=>branches[positions.get(i.rule)!]===(i.branch?'hit':'miss'));
     const {winners,conflict}=resolveIntents(proposals);
+    // A reversal or a resumed timer may need additional history.
+    if (dynamic) {partial=true; continue;}
     if (!conflict) continue;
-    // A reversal requires a separate input or protection. Confirm in replay.
-    if (interrupted) {partial=true; continue;}
     // Keep the M3 file boundary. Different predicates are checked in
     // Studio and again before any domain handler mutates live state.
     if (staticOnly && !identicalTie(winners)) continue;
@@ -57,7 +57,7 @@ function inspect(subject:string,items:Candidate[],staticOnly:boolean,groups?:Cle
 
 // An edit can leave a group entirely and expose a tie between the
 // remaining lower-priority rules. Check both before and after slots.
-export function priorityIssues(rules:VehicleRule[],focus?:string|VehicleRule,staticOnly=false,policies?:ClearPolicies) {
+export function priorityIssues(rules:VehicleRule[],focus?:string|VehicleRule,staticOnly=false,policies?:EventPolicies) {
   const id=typeof focus==='string'?focus:focus?.id;
   const affected=new Set<string>();
   const slot=(r:VehicleRule,subject:string,target:string)=>JSON.stringify([r.trigger,subject,target]);

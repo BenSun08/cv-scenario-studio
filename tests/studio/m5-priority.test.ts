@@ -235,3 +235,93 @@ it('previews and runs a wide press pair that can only skip its matching branches
   const live=order([{...a,mode:'match'},{...b,mode:'match'}]);
   expect(()=>previewOrder(live)).toThrow(/互斥|conflict/);
 });
+
+const powerEntry:VehicleRule={...lower,mode:'enter',trigger:'power',scope:['vehicle']};
+const whileOn:VehicleRule={...opposed,trigger:'power',scope:['vehicle'],when:{kind:'power',on:true}};
+
+it('preserves the original power transition across switch and sensor histories',()=>{
+  for (const when of [powerEntry.when,{kind:'sensor' as const,id:'D2',on:true}]) {
+    const p=order([{...powerEntry,when},whileOn]);
+    const sim=new Simulation(previewOrder(p));
+    sim.advance(0,[{kind:'power',on:false}]);
+    sim.advance(10,[{kind:'switch',id:'enable',on:true},{kind:'sensor',id:'D2',on:true}]);
+    sim.advance(20,[{kind:'power',on:true}]);
+    expect(sim.events.filter(e=>e.kind==='rule').map(e=>e.value)).toEqual(['miss','miss','unchanged','hit']);
+    expect(sim.events.filter(e=>e.kind==='intent').map(e=>e.subject)).toEqual(['opposed']);
+  }
+});
+
+function reversal(request:boolean) {
+  const link=(id:string,trigger:'opened'|'closed',from:string,kind:'open'|'close'|'request',target:string):VehicleRule=>({
+    ...shut,id,trigger,scope:[from],hit:[{kind,id:target}],
+  });
+  const rules=[
+    link('follow','opened','D1','open','D2'),
+    link('shut-one','opened','D2','close','D1'),
+    link('shut-two','closed','D1','close','D2'),
+    link('restart','closed','D2','open','D1'),
+  ];
+  if (request) rules.push(link('reverse','closed','D1','request','open-out2'));
+  const p=order(rules);
+  for (const d of p.rules.policies) {
+    d.outside.requires=[];
+    d.manual.close=d.inside.close=d.outside.close=null;
+  }
+  syncRecords(p);
+  return verify(p);
+}
+
+it('preserves a terminating cross-door chain interrupted by a simultaneous passenger request',()=>{
+  const sim=new Simulation(previewOrder(reversal(true)));
+  sim.advance(0,[{kind:'door',id:'D1',open:true}]);
+  sim.advance(60000);
+  expect(sim.events.filter(e=>e.kind==='closed').map(e=>e.subject)).toEqual(['D1']);
+  expect(sim.events.filter(e=>e.kind==='opened').map(e=>e.subject)).toEqual(['D1','D2','D2']);
+  const count=sim.events.length;
+  sim.advance(120000);
+  expect(sim.events).toHaveLength(count);
+});
+
+it('keeps genuine power conflicts and unconditional chains blocking',()=>{
+  const off:VehicleRule={...whileOn,when:{kind:'power',on:false}};
+  const falling:VehicleRule={...powerEntry,when:{kind:'switch',id:'enable',on:false}};
+  const switched=order([falling,off]);
+  expect(diagnoseRules(switched).some(i=>i.blocking && i.code==='CONFLICT')).toBe(true);
+  expect(diagnoseRules(order([falling,whileOn])).some(i=>i.blocking)).toBe(false);
+  expect(diagnoseRules(order([{...powerEntry,when:whileOn.when},whileOn])).some(i=>i.blocking)).toBe(true);
+  const safe=diagnoseRules(reversal(true));
+  expect(safe.some(i=>i.blocking)).toBe(false);
+  expect(safe.some(i=>i.code==='DYNAMIC')).toBe(true);
+  expect(diagnoseRules(reversal(false)).some(i=>i.blocking && i.code==='CYCLE')).toBe(true);
+});
+
+it('distinguishes retained and released switches, powered lamps and interrupted door motion',()=>{
+  const off={...whileOn,when:{kind:'power' as const,on:false}};
+  const falling={...powerEntry,when:{kind:'switch' as const,id:'enable',on:false}};
+  const p=order([falling,off]);
+  p.rules.retention=[{id:'keep-enable',value:{kind:'switch',id:'enable',clock:'freeze',resume:'restore'}}];
+  syncRecords(p);
+  const sim=new Simulation(previewOrder(verify(p)));
+  sim.advance(0,[{kind:'switch',id:'enable',on:true},{kind:'power',on:false},{kind:'power',on:true}]);
+  expect(sim.events.filter(e=>e.kind==='intent').map(e=>e.subject)).toEqual(['opposed']);
+  for (const when of [
+    {kind:'light',id:'driver',on:true},
+    {kind:'door',id:'D2',phase:'opening'},
+    {kind:'request',id:'ordinary',on:true},
+  ] as const) {
+    const a=order([{...powerEntry,mode:'match',when},off]);
+    expect(diagnoseRules(a).some(i=>i.blocking)).toBe(false);
+  }
+  const atRest=order([{...powerEntry,when:{kind:'door',id:'D2',phase:'stopped'}},off]);
+  expect(diagnoseRules(atRest).some(i=>i.blocking)).toBe(true);
+});
+
+it('does not treat a closing as certain if another opening is triggered before arrival',()=>{
+  const p=reversal(false);
+  p.rules.logic.push({...shut,id:'reverse-at-motion',trigger:'closing',hit:[{kind:'request',id:'open-out2'}]});
+  syncRecords(p);
+  const sim=new Simulation(previewOrder(verify(p)));
+  sim.advance(0,[{kind:'door',id:'D1',open:true}]);
+  sim.advance(60000);
+  expect(sim.events.filter(e=>e.kind==='closed').map(e=>e.subject)).toEqual(['D1']);
+});

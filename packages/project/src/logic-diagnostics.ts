@@ -1,4 +1,4 @@
-import { priorityIssues, type ClearPolicies, type VehicleRule } from '@cv/core';
+import { eventPolicies, priorityIssues, type EventPolicies, type VehicleRule } from '@cv/core';
 import { branchPairs, decisionTable } from './decision-table';
 import type { StudioProject } from './engineering';
 
@@ -43,10 +43,20 @@ function checkCycles(p:StudioProject,report:Report) {
   // A syntactically unconditional transition is not a guaranteed edge
   // when a higher-priority intent can supersede it on the same event.
   const priorities=new Map<string,number>();
+  const requests=new Set<string>();
+  const reversals=new Set<string>();
   const slot=(trigger:string,from:string,id:string)=>trigger+'/'+from+'/'+id;
   for (const r of p.rules.logic) for (const from of r.scope) for (const a of [...r.hit,...r.miss]) {
     const key=slot(r.trigger,from,a.id);
     priorities.set(key,Math.max(priorities.get(key)??-1,r.priority));
+    // Requests win under their group ID, separately from direct door
+    // intents. They may reverse a closing on the same event or on the
+    // subsequent motion edge, before a closed event can ever arrive.
+    const request=a.kind==='request'?operations.get(a.id):undefined;
+    if (request) requests.add(slot(r.trigger,from,request.door));
+    if (r.trigger==='closing' && (request?.door===from || (a.kind==='open' && a.id===from)))
+      reversals.add('close/'+from);
+    if (r.trigger==='opening' && a.kind==='close' && a.id===from) reversals.add('open/'+from);
   }
   for (const r of p.rules.logic) {
     if (!['opening','opened','closing','closed'].includes(r.trigger)) continue;
@@ -61,7 +71,9 @@ function checkCycles(p:StudioProject,report:Report) {
         if (!op && a.kind!=='open' && a.kind!=='close') continue;
         const automatic = !op && !(a.kind==='open' && guarded.has(target)) && r.mode==='match' &&
           !table.unchecked && table.rows.every(row=>row.branch===key);
-        const certain = (from:string) => automatic && priorities.get(slot(r.trigger,from,a.id))===r.priority;
+        const certain = (from:string) => automatic && priorities.get(slot(r.trigger,from,a.id))===r.priority &&
+          !(a.kind==='close' && requests.has(slot(r.trigger,from,target))) &&
+          !((r.trigger==='opened' || r.trigger==='closed') && reversals.has(a.kind+'/'+target));
         for (const from of r.scope) if (from!==target) {
           report('DYNAMIC',[r.id],'跨门触发，请动态检查连续开关与回路');
           if (certain(from) && (r.trigger==='opened' || r.trigger==='closed')) {
@@ -88,8 +100,8 @@ function checkCycles(p:StudioProject,report:Report) {
   }
 }
 
-function correlate(a:VehicleRule,b:VehicleRule,report:Report,groups:ClearPolicies) {
-  const {pairs,partial} = branchPairs(a,b,groups);
+function correlate(a:VehicleRule,b:VehicleRule,report:Report,policies:EventPolicies) {
+  const {pairs,partial} = branchPairs(a,b,policies);
   const ids = [a.id,b.id];
   if (partial) report('PARTIAL',ids,'组合状态未穷举，互斥性待验证');
   for (const left of choices) for (const right of choices) {
@@ -110,7 +122,7 @@ function correlate(a:VehicleRule,b:VehicleRule,report:Report,groups:ClearPolicie
 export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRule) {
   const findings:RuleIssue[] = [];
   const info = new Map(p.studio.ruleInfo?.map(r=>[r.owner,r]));
-  const groups=new Map(p.rules.groups.map(g=>[g.id,g]));
+  const policies=eventPolicies(p.rules.groups,p.rules.retention.map(r=>r.value));
   const prior = new Map<string,VehicleRule[]>();
   const selected = focus ? p.rules.logic.find(r=>r.id===focus) : undefined;
   const reported = new Set<string>();
@@ -137,7 +149,7 @@ export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRul
     if (selected) {
       const scope = new Set(r.scope);
       for (const other of p.rules.logic) if (other!==r && other.trigger===r.trigger && other.scope.some(id=>scope.has(id)))
-        correlate(other,r,report,groups);
+        correlate(other,r,report,policies);
       continue;
     }
     const checked = new Set<string>();
@@ -148,13 +160,13 @@ export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRul
         if (remaining<=0) {report('PARTIAL',[],'同一事件的规则组合过多，未检查其余组合');break;}
         if (checked.has(other.id)) continue;
         checked.add(other.id);
-        correlate(other,r,report,groups); remaining--;
+        correlate(other,r,report,policies); remaining--;
       }
       peers.push(r);
       prior.set(key,peers);
     }
   }
-  for (const issue of priorityIssues(p.rules.logic,previous??focus,false,groups)) {
+  for (const issue of priorityIssues(p.rules.logic,previous??focus,false,policies)) {
     if (issue.partial) report('PARTIAL',issue.rules,issue.target+' 的优先级组合未穷举，请动态核对');
     else report('CONFLICT',issue.rules,'同优先级互斥动作并列最高，指向 '+issue.target,true);
   }
