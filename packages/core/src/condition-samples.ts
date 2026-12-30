@@ -1,4 +1,4 @@
-import type { Condition, StateTest, VehicleRule } from './customer';
+import type { Condition, PassengerGroup, StateTest, VehicleRule } from './customer';
 import { conditionHolds } from './condition';
 
 export function visitTests(c:Condition,visit:(test:StateTest)=>void) {
@@ -25,8 +25,13 @@ function dimensions(conditions:Condition[],trigger:VehicleRule['trigger']) {
   return axes;
 }
 
-export function sampleConditions(conditions:Condition[],trigger:VehicleRule['trigger']) {
-  const dims = dimensions(conditions,trigger);
+function matches(test:StateTest,value:Value) {
+  if (test.kind==='door') return test.phase===value;
+  if (test.kind==='request' || test.kind==='waiting') return (test.kind===value)===test.on;
+  return value===test.on;
+}
+
+function sample<T>(dims:Map<string,Dimension>,row:(values:Map<string,Value>)=>T) {
   const totals = [...dims.values()].reduce((n,axis)=>n*axis.values.length,1);
   const total = Number.isSafeInteger(totals)?totals:Infinity;
   const count = Math.min(total,rowLimit);
@@ -36,13 +41,62 @@ export function sampleConditions(conditions:Condition[],trigger:VehicleRule['tri
       values.set(key,axis.values[index%axis.values.length]!);
       index = Math.floor(index/axis.values.length);
     }
-    const results = conditions.map(c=>conditionHolds(c,t=>{
-      const value = values.get(field(t));
-      if (t.kind==='door') return t.phase===value;
-      if (t.kind==='request' || t.kind==='waiting') return (t.kind===value)===t.on;
-      return value===t.on;
-    }));
-    return {values:[...values.values()],results};
+    return row(values);
   });
   return {dimensions:[...dims.values()],total,unchecked:total-count,rows};
+}
+
+// The editor displays all combinations, including those needing a live check.
+export function sampleConditions(conditions:Condition[],trigger:VehicleRule['trigger']) {
+  return sample(dimensions(conditions,trigger),values=>({
+    values:[...values.values()],
+    results:conditions.map(c=>conditionHolds(c,t=>matches(t,values.get(field(t))!))),
+  }));
+}
+
+export type ClearPolicies=ReadonlyMap<string,Pick<PassengerGroup,'at'|'clear'>>;
+
+// A conflict requires simultaneous proposals on ONE subject. Constrain the
+// trigger before sampling so impossible phases never consume the row budget.
+// An immediate reversal can supersede an in-flight motion before reconcile.
+export function sampleEvent(rules:VehicleRule[],subject:string,groups?:ClearPolicies) {
+  const {trigger}=rules[0]!;
+  const dims=dimensions(rules.map(r=>r.when),trigger);
+  const motion=trigger==='opening'||trigger==='closing';
+  const arrival=trigger==='opened'||trigger==='closed';
+  const door='door/'+subject;
+  const axis=dims.get(door);
+  if (axis && arrival) axis.values=[trigger==='opened'?'open':'closed'];
+  if (axis && motion) axis.values=[trigger,trigger==='opening'?'closing':'opening'];
+
+  // Simulation calls doorEvent before evaluating transition rules.
+  // Pending requests are not included in this automatic release.
+  if (groups) for (const axis of dims.values()) if (axis.kind==='request') {
+    const group=groups.get(axis.id);
+    if (group?.at===trigger && group.clear.includes(subject)) axis.values=['inactive','waiting'];
+  }
+
+  // Conditions share a single preceding state. A press is evaluated before
+  // the default request. A switch or sensor writes only its own input first.
+  const past=dimensions(rules.filter(r=>r.mode==='enter').map(r=>r.when),'power');
+  for (const [key,prior] of past) {
+    if (trigger==='press' || trigger==='switch' || trigger==='sensor') {
+      if (key!==trigger+'/'+subject) continue;
+    } else if (arrival) {
+      if (key===door) prior.values=[trigger==='opened'?'opening':'closing'];
+      else if (trigger==='closed'||(prior.kind!=='request'&&prior.kind!=='light')) continue;
+    } else if (trigger==='power' && key==='power') continue;
+    dims.set('previous/'+key,prior);
+  }
+  return sample(dims,values=>{
+    const current=(t:StateTest)=>matches(t,values.get(field(t))!);
+    const previous=(t:StateTest)=>{
+      const key=field(t);
+      if (trigger==='power' && key==='power') return matches(t,!values.get(key));
+      return matches(t,values.get('previous/'+key)??values.get(key)!);
+    };
+    const branches=rules.map(r=>!conditionHolds(r.when,current)?'miss':
+      r.mode==='enter' && conditionHolds(r.when,previous)?'unchanged':'hit');
+    return {branches,interrupted:motion && !!axis && values.get(door)!==trigger};
+  });
 }

@@ -1,5 +1,5 @@
 import type { Intent, VehicleRule } from './customer';
-import { sampleConditions } from './condition-samples';
+import { sampleEvent, type ClearPolicies } from './condition-samples';
 
 // One resolution policy for live events, preflight and decision tables.
 // A tie matters only between different actions at the winning priority.
@@ -33,62 +33,56 @@ function identicalTie(winners:Candidate[]) {
   }
 }
 
-// A current condition can be true without a new entry. Evaluate all enter
-// guards against one common previous state, never independent skip flags.
-function inspect(target:string,items:Candidate[],staticOnly:boolean):Arbitration|undefined {
+function inspect(subject:string,items:Candidate[],staticOnly:boolean,groups?:ClearPolicies):Arbitration|undefined {
   if (!possibleTie(items)) return;
   const rules=[...new Set(items.map(i=>i.rule))];
   if (rules.length===1) return;
-  // Identical predicates at the top are checked even beyond the sample
-  // budget. A potentially stronger proposal needs the joint table below.
-  const direct=identicalTie(resolveIntents(items).winners);
-  if (direct) return {target,rules:direct,partial:false};
-  const current=sampleConditions(rules.map(r=>r.when),rules[0]!.trigger);
-  const enter=rules.filter(r=>r.mode==='enter');
-  const previous=sampleConditions(enter.map(r=>r.when),'power');
+  const target=items[0]!.intent.id;
   const positions=new Map(rules.map((r,i)=>[r,i]));
-  const earlier=new Map(enter.map((r,i)=>[r,i]));
-  let budget=128;
-  for (const state of current.rows) {
-    const active=items.filter(i=>state.results[positions.get(i.rule)!]===i.branch);
-    if (!possibleTie(active)) continue;
-    for (const prior of previous.rows) {
-      if (budget===0) return {target,rules:rules.map(r=>r.id),partial:true};
-      budget--;
-      const proposals=active.filter(i=>!i.branch || i.rule.mode!=='enter' || !prior.results[earlier.get(i.rule)!]);
-      const {winners,conflict}=resolveIntents(proposals);
-      if (!conflict) continue;
-      // Preserve the M3 file reader's boundary. Different predicates are
-      // reviewed together in Studio and checked again on each live event.
-      if (staticOnly && !identicalTie(winners)) continue;
-      return {target,rules:[...new Set(winners.map(i=>i.rule.id))],partial:false};
-    }
+  const current=sampleEvent(rules,subject,groups);
+  let partial=!!current.unchecked;
+  for (const {branches,interrupted} of current.rows) {
+    const proposals=items.filter(i=>branches[positions.get(i.rule)!]===(i.branch?'hit':'miss'));
+    const {winners,conflict}=resolveIntents(proposals);
+    if (!conflict) continue;
+    // A reversal requires a separate input or protection. Confirm in replay.
+    if (interrupted) {partial=true; continue;}
+    // Keep the M3 file boundary. Different predicates are checked in
+    // Studio and again before any domain handler mutates live state.
+    if (staticOnly && !identicalTie(winners)) continue;
+    return {target,rules:[...new Set(winners.map(i=>i.rule.id))],partial:false};
   }
-  if (current.unchecked || previous.unchecked) return {target,rules:rules.map(r=>r.id),partial:true};
+  if (current.unchecked) {
+    // Keep the structural guard on identical top predicates even outside
+    // the enumeration budget. Never promote a masked, lower-priority pair.
+    const direct=identicalTie(resolveIntents(items).winners);
+    if (direct) return {target,rules:direct,partial:false};
+  }
+  if (partial) return {target,rules:rules.map(r=>r.id),partial:true};
 }
 
 // An edit can leave a group entirely and expose a tie between the
 // remaining lower-priority rules. Check both before and after slots.
-export function priorityIssues(rules:VehicleRule[],focus?:string|VehicleRule,staticOnly=false) {
+export function priorityIssues(rules:VehicleRule[],focus?:string|VehicleRule,staticOnly=false,policies?:ClearPolicies) {
   const id=typeof focus==='string'?focus:focus?.id;
   const affected=new Set<string>();
   const slot=(r:VehicleRule,subject:string,target:string)=>JSON.stringify([r.trigger,subject,target]);
   if (typeof focus==='object') for (const subject of focus.scope)
     for (const intent of [...focus.hit,...focus.miss]) affected.add(slot(focus,subject,intent.id));
-  const groups=new Map<string,Candidate[]>();
+  const groups=new Map<string,{subject:string;items:Candidate[]}>();
   for (const rule of rules) for (const subject of rule.scope) for (const branch of [true,false]) {
     for (const intent of branch?rule.hit:rule.miss) {
       const key=slot(rule,subject,intent.id);
       if (rule.id===id) affected.add(key);
-      const list=groups.get(key)??[];
-      list.push({rule,intent,branch,priority:rule.priority});
-      groups.set(key,list);
+      const group=groups.get(key)??{subject,items:[]};
+      group.items.push({rule,intent,branch,priority:rule.priority});
+      groups.set(key,group);
     }
   }
   const issues:Arbitration[]=[];
-  for (const [key,items] of groups) {
+  for (const [key,{subject,items}] of groups) {
     if (focus && !affected.has(key)) continue;
-    const issue=inspect(items[0]!.intent.id,items,staticOnly);
+    const issue=inspect(subject,items,staticOnly,policies);
     if (issue) issues.push(issue);
   }
   return issues;

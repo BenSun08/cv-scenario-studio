@@ -1,4 +1,4 @@
-import { sampleConditions, type VehicleRule } from '@cv/core';
+import { sampleConditions, sampleEvent, type ClearPolicies, type VehicleRule } from '@cv/core';
 import type { StudioProject } from './engineering';
 
 export type Branch = 'hit' | 'miss' | 'unchanged';
@@ -14,10 +14,22 @@ export function decisionTable(rule:VehicleRule) {
 
 // A witness is a possible current state, not evidence that it was reached.
 // An unsearched range cannot prove that two branches are disjoint.
-export function branchPairs(a:VehicleRule,b:VehicleRule) {
-  const table = sampleConditions([a.when,b.when],a.trigger);
-  const pairs = new Set(table.rows.map(r=>(r.results[0]?'hit':'miss')+'/'+(r.results[1]?'hit':'miss')));
-  return {pairs,partial:!!table.unchecked};
+export function branchPairs(a:VehicleRule,b:VehicleRule,groups:ClearPolicies) {
+  const pairs = new Set<string>();
+  let remaining=128;
+  let partial=false;
+  const shared=new Set(b.scope);
+  for (const id of a.scope) if (shared.has(id)) {
+    if (!remaining) {partial=true;break;}
+    const table=sampleEvent([a,b],id,groups);
+    if (table.unchecked || table.rows.length>remaining) partial=true;
+    for (const {branches,interrupted} of table.rows.slice(0,remaining)) {
+      if (!interrupted && !branches.includes('unchanged')) pairs.add(branches.join('/'));
+    }
+    remaining=Math.max(0,remaining-table.rows.length);
+    if (pairs.size===4) return {pairs,partial:false};
+  }
+  return {pairs,partial};
 }
 
 export function describeBranches(p:StudioProject) {

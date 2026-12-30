@@ -138,3 +138,64 @@ it('checks a newly unmasked loop on edits and removals without blocking unrelate
   const imported=order([shut,raise,top]);
   expect(()=>configureRule(imported,{...ruleSettings(imported,'top'),noop:true,title:'修订'},'top')).not.toThrow();
 });
+
+function afterArrival(trigger:'opened'|'closed'|'opening'|'closing',phase:'closed'|'open'|'opening'|'closing') {
+  const a:VehicleRule={...lower,trigger,scope:['D1'],when:{kind:'door',id:'D1',phase}};
+  const b:VehicleRule={...a,id:'other',when:{kind:'not',test:{kind:'door',id:'D1',phase:phase==='closed'?'open':'closed'}},hit:opposed.hit};
+  return [a,b] as const;
+}
+
+it('plays an older order whose opposing proposals never coincide on the actual door event',()=>{
+  const [a,b]=afterArrival('opened','closed');
+  const p=order([a,b]);
+  const sim=new Simulation(previewOrder(p));
+  sim.advance(0,[{kind:'door',id:'D1',open:true}]);
+  sim.advance(8000);
+  expect(sim.events.filter(e=>e.kind==='rule').map(e=>e.value)).toEqual(['miss','miss']);
+  expect(sim.events.some(e=>e.kind==='intent')).toBe(false);
+});
+
+it('uses each event subject and phase, including miss proposals and scopes shared with another door',()=>{
+  for (const [trigger,phase] of [['opened','open'],['closed','closed'],['opening','opening'],['closing','closing']] as const) {
+    const opposite=phase==='closed'?'open':'closed';
+    const [a,b]=afterArrival(trigger,opposite);
+    expect(diagnoseRules(order([a,b])).some(i=>i.blocking)).toBe(false);
+    expect(priorityIssues([a,{...b,when:a.when}]).some(i=>!i.partial)).toBe(false);
+    const [live,against]=afterArrival(trigger,phase);
+    expect(diagnoseRules(order([live,against])).some(i=>i.blocking&&i.code==='CONFLICT')).toBe(true);
+    expect(diagnoseRules(order([live,{...b,when:{kind:'not',test:live.when},hit:live.hit,miss:opposed.hit}])).some(i=>i.blocking)).toBe(true);
+    const scope=['D1','D2'];
+    expect(diagnoseRules(order([{...a,scope},{...b,scope}])).some(i=>i.blocking)).toBe(true);
+  }
+});
+
+it('only allows an enter proposal when the same input could have changed the condition',()=>{
+  const entered:VehicleRule={...opposed,mode:'enter'};
+  for (const rule of [
+    {...entered,trigger:'press' as const,scope:['stop']},
+    {...entered,scope:['stroller']},
+    {...entered,trigger:'sensor' as const,scope:['D2']},
+    {...entered,trigger:'closed' as const,scope:['D2']},
+  ]) {
+    const match:VehicleRule={...rule,mode:'match',id:'match',when:{kind:'power',on:true},hit:lower.hit};
+    const p=order([rule,match]);
+    expect(diagnoseRules(p).some(i=>i.blocking)).toBe(false);
+  }
+  const current:VehicleRule={...lower,when:{kind:'power',on:true}};
+  expect(diagnoseRules(order([current,entered])).some(i=>i.blocking)).toBe(true);
+});
+
+it('checks proposals after the configured request clear event instead of before it',()=>{
+  const a:VehicleRule={...lower,trigger:'opening',scope:['D1'],when:{kind:'request',id:'ordinary',on:true}};
+  const b:VehicleRule={...a,id:'other',when:{kind:'power',on:true},hit:opposed.hit};
+  const p=order([a,b]);
+  const sim=new Simulation(previewOrder(p));
+  sim.advance(0,[{kind:'press',id:'stop'}]);
+  sim.advance(100,[{kind:'door',id:'D1',open:true}]);
+  expect(sim.events.filter(e=>e.kind==='rule').map(e=>e.value)).toEqual(['miss','hit']);
+  const peer={...b,hit:a.hit};
+  expect(diagnoseRules(order([a,peer])).some(i=>i.code==='OVERLAP')).toBe(false);
+  const q=order([a,b]);
+  q.rules.groups.find(g=>g.id==='ordinary')!.at='opened';
+  expect(diagnoseRules(q).some(i=>i.code==='CONFLICT' && i.blocking)).toBe(true);
+});

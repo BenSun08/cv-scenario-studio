@@ -1,4 +1,4 @@
-import { priorityIssues, type VehicleRule } from '@cv/core';
+import { priorityIssues, type ClearPolicies, type VehicleRule } from '@cv/core';
 import { branchPairs, decisionTable } from './decision-table';
 import type { StudioProject } from './engineering';
 
@@ -88,8 +88,8 @@ function checkCycles(p:StudioProject,report:Report) {
   }
 }
 
-function correlate(a:VehicleRule,b:VehicleRule,report:Report) {
-  const {pairs,partial} = branchPairs(a,b);
+function correlate(a:VehicleRule,b:VehicleRule,report:Report,groups:ClearPolicies) {
+  const {pairs,partial} = branchPairs(a,b,groups);
   const ids = [a.id,b.id];
   if (partial) report('PARTIAL',ids,'组合状态未穷举，互斥性待验证');
   for (const left of choices) for (const right of choices) {
@@ -110,6 +110,7 @@ function correlate(a:VehicleRule,b:VehicleRule,report:Report) {
 export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRule) {
   const findings:RuleIssue[] = [];
   const info = new Map(p.studio.ruleInfo?.map(r=>[r.owner,r]));
+  const groups=new Map(p.rules.groups.map(g=>[g.id,g]));
   const prior = new Map<string,VehicleRule[]>();
   const selected = focus ? p.rules.logic.find(r=>r.id===focus) : undefined;
   const reported = new Set<string>();
@@ -136,7 +137,7 @@ export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRul
     if (selected) {
       const scope = new Set(r.scope);
       for (const other of p.rules.logic) if (other!==r && other.trigger===r.trigger && other.scope.some(id=>scope.has(id)))
-        correlate(other,r,report);
+        correlate(other,r,report,groups);
       continue;
     }
     const checked = new Set<string>();
@@ -147,13 +148,13 @@ export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRul
         if (remaining<=0) {report('PARTIAL',[],'同一事件的规则组合过多，未检查其余组合');break;}
         if (checked.has(other.id)) continue;
         checked.add(other.id);
-        correlate(other,r,report); remaining--;
+        correlate(other,r,report,groups); remaining--;
       }
       peers.push(r);
       prior.set(key,peers);
     }
   }
-  for (const issue of priorityIssues(p.rules.logic,previous??focus)) {
+  for (const issue of priorityIssues(p.rules.logic,previous??focus,false,groups)) {
     if (issue.partial) report('PARTIAL',issue.rules,issue.target+' 的优先级组合未穷举，请动态核对');
     else report('CONFLICT',issue.rules,'同优先级互斥动作并列最高，指向 '+issue.target,true);
   }
