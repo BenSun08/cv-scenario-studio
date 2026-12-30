@@ -248,3 +248,19 @@ test('G1 and G2 show an inherited manual condition and preserve it across a moti
   expect(copy.openingMs).toBe(1720);
   expect(copy.manual).toEqual(d.manual);
 });
+
+test('G3 keeps another door opened by the selected sensor in view',async({page})=>{
+  const {sample,verify}=await import('../studio/m5-orders');
+  const {configureRule,encodeEngineering}=await import('@cv/project');
+  const {sampleResources}=await import('../../tools/m3-sample');
+  const {project}=configureRule(sample(),{title:'中门感应开前门',trigger:'sensor',scope:['D2'],mode:'match',
+    when:{kind:'sensor',id:'D2',on:true},priority:10,noop:true,hit:[{kind:'open',id:'D1'}],miss:[]});
+  await open(page,Buffer.from(await encodeEngineering(verify(project),sampleResources())));
+  await begin(page);
+  await input(page,'sensor','D2');
+  await expect(door(page,1)).toContainText('控制来源 · 手动');
+  await label(page,'按条件查看门组').selectOption('beam-D2');
+  await expect(door(page,1)).toContainText('控制来源 · 手动');
+  await expect(door(page,2)).toContainText('防夹 · 阻挡');
+  await expect(door(page,3)).toHaveCount(0);
+});

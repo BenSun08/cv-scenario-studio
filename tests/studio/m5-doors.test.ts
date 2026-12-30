@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Simulation, type Operation } from '@cv/core';
 import {
-  addDevice, configureDoor, doorSettings, initialChange, previewOrder, relatedDoors, sensorRemoval,
+  addDevice, configureDoor, configureRule, doorSettings, initialChange, previewOrder, relatedDoors, sensorRemoval,
   setInstallation, type StudioProject,
 } from '@cv/project';
 import { OrderDraft } from '../../apps/studio/src/orders/draft';
@@ -190,4 +190,37 @@ it('G1 changes motion on a readable order with a legacy manual interlock without
   sim.advance(1820);
   expect(sim.door('D2').phase).toBe('open');
   expect(doorSettings(old,'D2')).toEqual(fields);
+});
+
+it('G3 follows a sensor to a different door and through a second rule to a passenger opening request',async()=>{
+  const base=sample();
+  const downstream=configureRule(base,{title:'前门带动后门',trigger:'opened',scope:['D1'],mode:'match',
+    when:{kind:'power',on:true},priority:10,noop:true,hit:[{kind:'request',id:'open-out3'}],miss:[]});
+  const changed=configureRule(downstream.project,{title:'中门感应开前门',trigger:'sensor',scope:['D2'],mode:'match',
+    when:{kind:'all',tests:[{kind:'sensor',id:'D2',on:true},{kind:'not',test:{kind:'switch',id:'stroller',on:true}}]},
+    priority:10,noop:true,hit:[{kind:'open',id:'D1'}],miss:[]});
+  const p=await reopen(verify(changed.project));
+  const sim=start(p);
+  sim.advance(0,[enable,sensor()]);
+  expect(sim.door('D1').phase).toBe('opening');
+  sim.advance(doorSettings(p,'D1').openingMs);
+  expect(sim.door('D3')).toMatchObject({phase:'opening',source:'outside'});
+  expect(relatedDoors(p,'beam-D2')).toEqual(['D1','D2','D3']);
+  expect(relatedDoors(p,'stroller')).toEqual(['D1','D2','D3']);
+  expect(relatedDoors(p,'beam-D3')).toEqual(['D3']);
+  expect(relatedDoors(base,'beam-D2')).toEqual(['D2']);
+});
+
+it('G3 includes a possible miss action but keeps the sensor event separate from holds on the same door',()=>{
+  const {project}=configureRule(sample(),{title:'中门解除触发',trigger:'sensor',scope:['D2'],mode:'match',
+    when:{kind:'sensor',id:'D2',on:true},priority:10,noop:false,
+    hit:[{kind:'request',id:'ordinary'}],miss:[{kind:'open',id:'D1'}]});
+  const sim=start(project);
+  sim.advance(0,[sensor()]);
+  expect(sim.door('D1').phase).toBe('closed');
+  sim.advance(100,[sensor(false)]);
+  expect(sim.door('D1').phase).toBe('opening');
+  expect(relatedDoors(project,'beam-D2')).toEqual(['D1','D2']);
+  expect(relatedDoors(project,'stroller')).toEqual(['D2']);
+  expect(relatedDoors(project,'enable')).toEqual(['D2','D3']);
 });

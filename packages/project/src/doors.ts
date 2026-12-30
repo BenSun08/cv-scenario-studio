@@ -1,6 +1,7 @@
 import { byId, id } from '@cv/core';
 import type { z } from 'zod';
 import { invalidate, reviewField } from './authoring';
+import { controlEffects } from './control-links';
 import { removeDevice } from './devices';
 import { studioSchema, type StudioProject } from './engineering';
 import { impactOf, reconcile } from './impact';
@@ -138,9 +139,6 @@ export function sensorRemoval(p:StudioProject,door:string) {
 
 export function relatedDoors(p:StudioProject,key:string) {
   if (key===p.vehicle.id) return p.vehicle.doors.map(d=>d.id);
-  const group = p.rules.inputs.find(i=>i.button===key)?.group;
-  return p.rules.policies.filter(r=>r.door===key || r.sensorId===key || r.holds.includes(key) ||
-    openSources.some(s=>r[s].requires.some(x=>x.id===key) || r[s].close?.requires.some(x=>x.id===key)) ||
-    p.rules.groups.some(g=>g.operate?.door===r.door && (g.id===key || g.id===group || g.requires.some(x=>x.id===key))))
-    .map(r=>r.door);
+  const reached = controlEffects(p,[key]);
+  return p.vehicle.doors.filter(d=>reached.has(d.id)).map(d=>d.id);
 }

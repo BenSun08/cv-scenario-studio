@@ -57,6 +57,7 @@ export function LiveDoors({p,path,power,configure}:{
     <div className="live-labels">
       {p.devices.switches.map(s=><small key={s.id}>{s.name.zh} · {state.switches.includes(s.id)?'开':'关'}</small>)}
     </div>
+    {key!==p.vehicle.id && !!selected.length && <small>包括门控策略、规则及请求可能影响的门。实际执行以事件回放为准。</small>}
     {!selected.length && <p>当前条件未关联车门。</p>}
     <div className="live-doors">
       {state.doors.filter(d=>selected.includes(d.id)).map(d=>{
