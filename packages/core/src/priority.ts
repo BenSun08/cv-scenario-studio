@@ -52,12 +52,6 @@ function inspect(subject:string,items:Candidate[],staticOnly:boolean,groups?:Cle
     if (staticOnly && !identicalTie(winners)) continue;
     return {target,rules:[...new Set(winners.map(i=>i.rule.id))],partial:false};
   }
-  if (current.unchecked) {
-    // Keep the structural guard on identical top predicates even outside
-    // the enumeration budget. Never promote a masked, lower-priority pair.
-    const direct=identicalTie(resolveIntents(items).winners);
-    if (direct) return {target,rules:direct,partial:false};
-  }
   if (partial) return {target,rules:rules.map(r=>r.id),partial:true};
 }
 

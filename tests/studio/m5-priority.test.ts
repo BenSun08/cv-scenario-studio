@@ -199,3 +199,39 @@ it('checks proposals after the configured request clear event instead of before 
   q.rules.groups.find(g=>g.id==='ordinary')!.at='opened';
   expect(diagnoseRules(q).some(i=>i.code==='CONFLICT' && i.blocking)).toBe(true);
 });
+
+it('requires an event witness for a winning tie beyond the enumeration limit',()=>{
+  const tests=Array.from({length:10},(_,i)=>({kind:'switch' as const,id:'s'+i,on:i%3!==0}));
+  const when:VehicleRule['when']={kind:'all',tests};
+  const pressed:VehicleRule={...lower,trigger:'press',scope:['stop'],mode:'enter',when};
+  const flipped:VehicleRule={...pressed,id:'flipped',hit:opposed.hit};
+  for (const staticOnly of [false,true]) {
+    const result=(a:VehicleRule,b:VehicleRule)=>priorityIssues([a,b],undefined,staticOnly);
+    expect(result(pressed,flipped)).toEqual([expect.objectContaining({partial:true})]);
+    expect(result({...pressed,mode:'match'},flipped)).toEqual([expect.objectContaining({partial:true})]);
+    const impossible:VehicleRule['when']={kind:'all',tests:[...tests,{kind:'door',id:'D1',phase:'closed'}]};
+    const asDoor=(r:VehicleRule):VehicleRule=>({...r,trigger:'opened',mode:'match',scope:['D1'],when:impossible});
+    expect(result(asDoor(pressed),asDoor(flipped))).toEqual([expect.objectContaining({partial:true})]);
+    const live=(r:VehicleRule):VehicleRule=>({...r,trigger:'switch',scope:['s8']});
+    expect(result(live(pressed),live(flipped))).toEqual([expect.objectContaining({partial:false})]);
+    const stable=(r:VehicleRule):VehicleRule=>({...r,trigger:'switch',scope:['unrelated']});
+    expect(result(stable(pressed),stable(flipped))).toEqual([expect.objectContaining({partial:true})]);
+  }
+});
+
+it('previews and runs a wide press pair that can only skip its matching branches',()=>{
+  const tests:VehicleRule['when'][]=['D1','D2','D3'].map(id=>({kind:'door',id,phase:'closed'}));
+  tests.push({kind:'switch',id:'enable',on:false},{kind:'switch',id:'stroller',on:false});
+  const a:VehicleRule={...lower,trigger:'press',scope:['stop'],mode:'enter',when:{kind:'all',tests}};
+  const b:VehicleRule={...a,id:'other',hit:opposed.hit};
+  const p=order([a,b]);
+  const issues=diagnoseRules(p);
+  expect(issues.some(i=>i.blocking)).toBe(false);
+  expect(issues.some(i=>i.code==='PARTIAL')).toBe(true);
+  const sim=new Simulation(previewOrder(p));
+  sim.advance(0,[{kind:'press',id:'stop'}]);
+  expect(sim.events.filter(e=>e.kind==='rule').map(e=>e.value)).toEqual(['unchanged','unchanged']);
+  expect(sim.requests.map(r=>r.group)).toEqual(['ordinary']);
+  const live=order([{...a,mode:'match'},{...b,mode:'match'}]);
+  expect(()=>previewOrder(live)).toThrow(/互斥|conflict/);
+});

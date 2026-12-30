@@ -31,18 +31,53 @@ function matches(test:StateTest,value:Value) {
   return value===test.on;
 }
 
-function sample<T>(dims:Map<string,Dimension>,row:(values:Map<string,Value>)=>T) {
+// On a wide table, seed a few candidate rows from the conditions. Treat
+// these only as inputs to the ordinary evaluator. Never assert reachability
+// from equal predicates or assign values outside the event's own axes.
+function suggest(c:Condition,want:boolean,axes:Map<string,Dimension>,values:Map<string,Value>) {
+  if ('tests' in c) {
+    for (const child of c.tests) suggest(child,want,axes,values);
+    return;
+  }
+  if ('test' in c) return suggest(c.test,!want,axes,values);
+  const key=field(c);
+  for (const k of [key,'previous/'+key]) {
+    const expected=k===key?want:!want;
+    const choice=axes.get(k)?.values.find(v=>matches(c,v)===expected);
+    if (choice!==undefined) values.set(k,choice);
+  }
+}
+
+function sample<T>(dims:Map<string,Dimension>,row:(values:Map<string,Value>)=>T,hints?:Condition[]) {
   const totals = [...dims.values()].reduce((n,axis)=>n*axis.values.length,1);
   const total = Number.isSafeInteger(totals)?totals:Infinity;
   const count = Math.min(total,rowLimit);
-  const rows = Array.from({length:count},(_,index)=>{
+  const rows:T[]=[];
+  const seen=total>count && hints?new Set<string>():undefined;
+  function append(values:Map<string,Value>) {
+    if (seen) {
+      const key=JSON.stringify([...values.values()]);
+      if (seen.has(key)) return;
+      seen.add(key);
+    }
+    rows.push(row(values));
+  }
+  // Reserve at most a quarter of the budget for hints. Fill the rest
+  // with distinct combinations, even if several rules suggest the same row.
+  if (seen) for (const hint of hints!.slice(0,rowLimit/8)) for (const want of [true,false]) {
+    const values=new Map([...dims].map(([key,axis])=>[key,axis.values[0]!]));
+    suggest(hint,want,dims,values);
+    append(values);
+  }
+  for (let n=0;rows.length<count;n++) {
+    let index=n;
     const values = new Map<string,Value>();
     for (const [key,axis] of dims) {
       values.set(key,axis.values[index%axis.values.length]!);
       index = Math.floor(index/axis.values.length);
     }
-    return row(values);
-  });
+    append(values);
+  }
   return {dimensions:[...dims.values()],total,unchecked:total-count,rows};
 }
 
@@ -61,7 +96,8 @@ export type ClearPolicies=ReadonlyMap<string,Pick<PassengerGroup,'at'|'clear'>>;
 // An immediate reversal can supersede an in-flight motion before reconcile.
 export function sampleEvent(rules:VehicleRule[],subject:string,groups?:ClearPolicies) {
   const {trigger}=rules[0]!;
-  const dims=dimensions(rules.map(r=>r.when),trigger);
+  const conditions=rules.map(r=>r.when);
+  const dims=dimensions(conditions,trigger);
   const motion=trigger==='opening'||trigger==='closing';
   const arrival=trigger==='opened'||trigger==='closed';
   const door='door/'+subject;
@@ -98,5 +134,5 @@ export function sampleEvent(rules:VehicleRule[],subject:string,groups?:ClearPoli
     const branches=rules.map(r=>!conditionHolds(r.when,current)?'miss':
       r.mode==='enter' && conditionHolds(r.when,previous)?'unchanged':'hit');
     return {branches,interrupted:motion && !!axis && values.get(door)!==trigger};
-  });
+  },conditions);
 }
