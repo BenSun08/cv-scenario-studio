@@ -11,6 +11,8 @@ export * from './playback';
 
 export * from './customer';
 export * from './condition';
+export * from './condition-samples';
+export { priorityIssues } from './priority';
 export * from './validate';
 export * from './simulation';
 export * from './observation';

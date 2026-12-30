@@ -1,5 +1,6 @@
 import type { Intent, VehicleRule } from './customer';
 import { drive } from './gates';
+import { resolveIntents } from './priority';
 import { byId } from './order';
 import { cancelWaiting, release, request } from './riders';
 import type { Cause, RuleVisit, World } from './world';
@@ -45,9 +46,8 @@ export function evaluate(w: World, trigger: VehicleRule['trigger'], target: stri
   // Resolve the complete set before any domain handler can mutate state.
   const chosen: Proposal[] = [];
   for (const [id, items] of proposals) {
-    const best = Math.max(...items.map(p => p.priority));
-    const winners = items.filter(p => p.priority === best);
-    if (new Set(winners.map(p => p.intent.kind)).size !== 1)
+    const { best, winners, conflict } = resolveIntents(items);
+    if (conflict)
       throw new Error('Unresolved intent conflict for ' + id);
     if (w.visits) for (const item of items) if (item.priority < best)
       item.visit?.blocked.push({ target: id, winner: winners[0]!.rule!, priority: best });

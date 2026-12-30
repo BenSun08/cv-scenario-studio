@@ -1,4 +1,4 @@
-import { customerSchema, id, type Condition, type StateTest, type VehicleRule } from '@cv/core';
+import { customerSchema, id, visitTests, type VehicleRule } from '@cv/core';
 import { z } from 'zod';
 
 export const ruleCapability = 'rule-authoring-v1';
@@ -17,11 +17,7 @@ export const ruleInfo = z.strictObject({
 });
 export type RuleInfo = z.infer<typeof ruleInfo>;
 
-export function visitTests(c:Condition,visit:(test:StateTest)=>void) {
-  if (c.kind==='all' || c.kind==='any') for (const t of c.tests) visitTests(t,visit);
-  else if (c.kind==='not') visitTests(c.test,visit);
-  else if ('on' in c || 'phase' in c) visit(c);
-}
+export { visitTests };
 
 // A pin is historical data. Remap declared object references in the new
 // order, without turning the pinned values into active runtime bindings.

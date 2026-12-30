@@ -1,4 +1,4 @@
-import type { VehicleRule } from '@cv/core';
+import { priorityIssues, type VehicleRule } from '@cv/core';
 import { branchPairs, decisionTable } from './decision-table';
 import type { StudioProject } from './engineering';
 
@@ -37,6 +37,14 @@ function checkCycles(p:StudioProject,report:Report) {
   const chains = new Map<string,Edge[]>();
   const operations = new Map(p.rules.groups.map(g=>[g.id,g.operate]));
   const edges = new Map<string,{id:string;opening:boolean;certain:boolean}[]>();
+  // A syntactically unconditional transition is not a guaranteed edge
+  // when a higher-priority intent can supersede it on the same event.
+  const priorities=new Map<string,number>();
+  const slot=(trigger:string,from:string,id:string)=>trigger+'/'+from+'/'+id;
+  for (const r of p.rules.logic) for (const from of r.scope) for (const a of [...r.hit,...r.miss]) {
+    const key=slot(r.trigger,from,a.id);
+    priorities.set(key,Math.max(priorities.get(key)??-1,r.priority));
+  }
   for (const r of p.rules.logic) {
     if (!['opening','opened','closing','closed'].includes(r.trigger)) continue;
     const opening = r.trigger.startsWith('open');
@@ -48,10 +56,10 @@ function checkCycles(p:StudioProject,report:Report) {
         const op = a.kind==='request' ? operations.get(a.id) : null;
         const target = op?.door ?? a.id;
         if (!op && a.kind!=='open' && a.kind!=='close') continue;
-        const certain = !op && r.mode==='match' && !table.unchecked && table.rows.every(row=>row.branch===key);
+        const certain = (from:string) => priorities.get(slot(r.trigger,from,a.id))===r.priority && !op && r.mode==='match' && !table.unchecked && table.rows.every(row=>row.branch===key);
         for (const from of r.scope) if (from!==target) {
           report('DYNAMIC',[r.id],'跨门触发，请动态检查连续开关与回路');
-          if (certain && (r.trigger==='opened' || r.trigger==='closed')) {
+          if (certain(from) && (r.trigger==='opened' || r.trigger==='closed')) {
             const node = from+(opening?'+':'-');
             const list=chains.get(node) ?? [];
             list.push({to:target+(a.kind==='open'?'+':'-'),rule:r.id});
@@ -60,7 +68,7 @@ function checkCycles(p:StudioProject,report:Report) {
         }
         if (!r.scope.includes(target) || opening === (a.kind==='open' || !!op)) continue;
         const list = edges.get(target) ?? [];
-        list.push({id:r.id,opening,certain});
+        list.push({id:r.id,opening,certain:certain(target)});
         edges.set(target,list);
       }
     }
@@ -87,8 +95,7 @@ function correlate(a:VehicleRule,b:VehicleRule,report:Report) {
       const op = writes.get(action.id);
       if (!op) {report('PARALLEL',ids,label+' · 不同目标可并行');continue;}
       if (op===action.kind) report('OVERLAP',ids,label+' · 相同意图重叠，执行一次');
-      else if (a.priority!==b.priority) report('PRIORITY',ids,label+' · 互斥时优先级 '+Math.max(a.priority,b.priority)+' 胜出');
-      else report('CONFLICT',ids,label+' · 同优先级互斥动作指向 '+action.id,true);
+      if (a.priority!==b.priority) report('PRIORITY',ids,label+' · 两者中优先级 '+Math.max(a.priority,b.priority)+' 胜出，最终按同一目标全部生效意图判断');
     }
   }
 }
@@ -140,6 +147,10 @@ export function diagnoseRules(p:StudioProject,focus?:string) {
       peers.push(r);
       prior.set(key,peers);
     }
+  }
+  for (const issue of priorityIssues(p.rules.logic,focus)) {
+    if (issue.partial) report('PARTIAL',issue.rules,issue.target+' 的优先级组合未穷举，请动态核对');
+    else report('CONFLICT',issue.rules,'同优先级互斥动作并列最高，指向 '+issue.target,true);
   }
   checkCycles(p,report);
   return findings.sort((a,b)=>Number(b.blocking)-Number(a.blocking));

@@ -1,5 +1,6 @@
 import { customerSchema, doorClearance, type Customer, type SceneCode, type Operation, type Condition, type EventMatch,
   type CustomerButton, type DemoFlow, type Initial } from './customer';
+import { priorityIssues } from './priority';
 import { byId } from './order';
 
 export function supportedScenes(doors: Pick<Customer['doors'][number], 'id' | 'section'>[],
@@ -214,7 +215,6 @@ function validateDevices(o: Customer) {
 function validateLogic(o: Customer) {
   // Identical predicates can be checked at load time. Different predicates
   // can still coincide, so K3 resolves actual hits again at the input edge.
-  const writes = new Map<string, string>();
   for (const rule of o.rules) {
     const path = 'rules.' + rule.id;
     validateCondition(o, rule.when, path);
@@ -233,14 +233,11 @@ function validateLogic(o: Customer) {
         else byId(o.groups, action.id, path);
         if (seen.has(action.id) && seen.get(action.id) !== action.kind) fail(path, 'conflicting intents');
         seen.set(action.id, action.kind);
-        for (const subject of rule.scope) {
-          const key = JSON.stringify([rule.trigger, subject, rule.priority, rule.when, actions === rule.hit, action.id]);
-          if (writes.has(key) && writes.get(key) !== action.kind) fail(path, 'conflicting intents for ' + action.id);
-          writes.set(key, action.kind);
-        }
       }
     }
   }
+  const conflict = priorityIssues(o.rules, undefined, true).find(issue => !issue.partial);
+  if (conflict) fail('rules.' + conflict.rules[0], 'conflicting intents for ' + conflict.target);
   unique(o.retention.map(p => p.kind + '.' + p.id), 'retention');
   for (const p of o.retention) {
     const path = 'retention.' + p.kind + '.' + p.id;
