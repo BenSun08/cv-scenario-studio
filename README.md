@@ -80,6 +80,10 @@ Open **请求与反馈** to select or add a request. **编辑反馈** changes cl
 
 Under **业务规则**, choose **功能预设** to link a switch to an existing request. **L1 规则** edits the conditions and branches. **L2 判定表** lists the states checked, any unexamined combinations and branches to try. After source verification, open **L3 事件回放**, start from the order’s initial state and turn the switch on. Select the condition, lamp or timer in the trace to edit it. Verify the change and use **从同一初态重放** to repeat the same timed inputs. A matching local reference shows both event sequences in order. Reset discards the current trial’s inputs.
 
+Choose **车门控制**. Select door 2 in G2 to change its travel time, hold switches or obstruction protection. Open a source cell to change permission, request memory, closing or takeover. The same delay is visible under **参数矩阵**. Removing a sensor lists every automatic source it will turn manual. Check the impact first and use one undo to restore the sensor and all three strategies.
+
+After verification, select **G3 实时门控**. Trigger the outside request before enabling it, advance the clock, then enable it. Compare the last operation with the source that controls closing. Release holds one at a time to see when a fresh countdown starts. Under **断电保持**, add an object, choose its clock and restoration policy, then review the entire list before applying. Use power off and on in G3 to compare the state before and after each transition.
+
 ### M4 workspace
 
 Build with `npm run build:studio`. The [desktop trial](#desktop-trial) opens the order library. In Windows PowerShell, start a separate workspace with `.\CV-Scenario-Studio.exe --workspace "D:\订单试验\样例"`. Use **工作空间与诊断** to switch to another folder or inspect the loaded resources. When moving between computers, close Studio and copy the entire workspace to a separate writable location.

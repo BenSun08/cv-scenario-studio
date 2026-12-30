@@ -1,5 +1,6 @@
 import { id, type Customer, type Initial } from '@cv/core';
 import { checkEngineering, sampleCapabilities, type ResourceReference, type StudioProject } from './engineering';
+import { powerIssues } from './power';
 import { diagnoseRules } from './logic-diagnostics';
 import { compileGraph } from './exchange';
 import { inventory } from './exchange-map';
@@ -157,9 +158,17 @@ export function setInstallation(p: StudioProject, owner: string, status: Status,
 export function previewOrder(p: StudioProject) {
   const issues = checkEngineering(p);
   if (issues.length) throw Error(issues.join(' · '));
+  const power = powerIssues(p);
+  if (power.length) throw Error(power.join(' · '));
   const blocked = diagnoseRules(p).find(r=>r.blocking);
   if (blocked) throw Error(blocked.rules.join('、')+' · '+blocked.detail);
-  return compileGraph(p);
+  try {
+    return compileGraph(p);
+  } catch (e) {
+    if (e instanceof Error && e.message.endsWith(' needs sensor'))
+      throw Error(e.message.slice(0,-' needs sensor'.length)+' · 缺少防夹传感器，请重新安装或核对关联');
+    throw e;
+  }
 }
 
 export function deviceRecord(p: StudioProject, id: string) {

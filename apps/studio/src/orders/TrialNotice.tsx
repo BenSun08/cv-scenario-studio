@@ -1,4 +1,4 @@
-import type { StudioProject } from '@cv/project';
+import { powerIssues, previewOrder, type StudioProject } from '@cv/project';
 import { objectName } from './labels';
 
 export type Locate = (id: string, device: boolean) => void;
@@ -19,12 +19,19 @@ export function blocker(p: StudioProject) {
     message: '有 ' + reviews.length + ' 项来源待核实。请核对后填写依据。',
     owner: reviews[0]!.owner, action: '去核实来源', device: false,
   };
+  const power = powerIssues(p)[0];
+  if (power) return {message:'请在车门控制中核对断电保持 · '+power,owner:p.vehicle.id,action:'查看关联',device:false};
   const flows = [...p.scenarios.flows,...p.verification.cases.map(c => c.sequence)];
   const inactive = p.studio.inactiveScenes?.find(s => flows.some(f => f.related.some(key => key === s.id)));
   if (inactive) return {
     message: '流程使用的场景 ' + inactive.id + ' 已停用，请检查场景和代表按钮。',
     owner: inactive.id, action: '查看关联', device: false,
   };
+  try {previewOrder(p);} catch (e) {
+    if (e instanceof Error && e.message.includes('缺少防夹传感器')) return {
+      message:e.message.slice(0,240),owner:p.vehicle.id,action:'查看设备',device:true,
+    };
+  }
 }
 
 export function TrialNotice({ p, locate }: { p: StudioProject; locate: Locate }) {

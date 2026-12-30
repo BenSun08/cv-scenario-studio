@@ -4,6 +4,7 @@ import {
   type DeviceRole, type Identifier, type StudioProject,
 } from '@cv/project';
 import { DeviceFace } from '@cv/visuals';
+import { removeSensorPlan } from './DoorSheet';
 import { TemplateSheet } from './TemplateSheet';
 import { ProfileSheet } from './ProfileSheet';
 import { AddDeviceSheet, DoorChecks, type EntryPoint } from './AddDeviceSheet';
@@ -59,6 +60,11 @@ function DeviceDetail({ p, row, apply, locate, sources, trace, offer, locked, ed
   const face = publicFace(details?.face ?? null,p.assets.icons);
   function remove() {
     try {
+      const sensor=p.devices.sensors.find(s=>s.id===id);
+      if (sensor && p.rules.policies.some(r=>r.door===sensor.door && r.sensorId===id)) {
+        offer(removeSensorPlan(p,sensor.door));
+        return;
+      }
       const next = removeDevice(p,id);
       offer({ title: '移除设备 · ' + row.label, next, rows: links });
     } catch (e) { setError(String(e).slice(0,240)); }

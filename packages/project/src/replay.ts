@@ -3,7 +3,32 @@ import type { StudioProject } from './engineering';
 import { previewOrder } from './orders';
 
 export type TrialStep = { at: number; action?: Operation };
-export type TrialPath = { sim: Simulation; visits: RuleVisit[] };
+export function liveState(sim: Simulation) {
+  return {
+    power: sim.power,
+    at: sim.now,
+    switches: [...sim.switches],
+    channels: [...sim.channels],
+    ringing: sim.ringing,
+    requests: sim.requests.map(r => ({
+      group: r.group, pending: r.pending, paused: r.paused, frozen: r.remaining !== null,
+      remaining: r.due !== null ? r.due - sim.now : r.remaining, missing: sim.missing(r.group),
+    })),
+    lamps: sim.demands.map(d => ({group:d.group, channel:d.channel, frozen:d.remaining!==null,
+      remaining:d.due!==null ? d.due - sim.now : d.remaining})),
+    doors: sim.order.doors.map(({id}) => {
+      const door = sim.door(id);
+      const running = !sim.power && sim.order.retention.some(r=>r.id===id && r.kind==='door' && r.clock==='continue');
+      const remaining = door.due !== null ? door.due - sim.now :
+        running && door.remaining !== null ? Math.max(0, door.remaining - (sim.now - door.since)) : door.remaining;
+      return { ...door, position: sim.position(id), holds: sim.holds(id), remaining,
+        frozen: !running && door.remaining!==null };
+    }),
+  };
+}
+export type TrialState = ReturnType<typeof liveState>;
+export type PowerChange = { before: TrialState; after: TrialState };
+export type TrialPath = { sim: Simulation; visits: RuleVisit[]; powerChange?: PowerChange };
 type Difference = { left: VehicleEvent | undefined; right: VehicleEvent | undefined };
 export type Replay = { current: TrialPath; comparison?: {
   reference: TrialPath; different: boolean; differences: Difference[];
@@ -11,18 +36,22 @@ export type Replay = { current: TrialPath; comparison?: {
 
 function run(p: StudioProject, initial: Initial, steps: TrialStep[]): TrialPath {
   const visits: RuleVisit[] = [];
+  let powerChange: PowerChange | undefined;
   const sim = new Simulation(previewOrder(p), initial, 'explore', visits);
   // Phase 2 (automatic closes) follows ALL inputs at the same instant.
   for (let i = 0; i < steps.length;) {
     const at = steps[i]!.at;
-    const actions: Operation[] = [];
+    sim.begin(at);
     do {
       const action = steps[i++]!.action;
-      if (action) actions.push(action);
+      if (!action) continue;
+      const before = action.kind === 'power' && sim.power !== action.on ? liveState(sim) : undefined;
+      sim.input(action);
+      if (before) powerChange = {before, after: liveState(sim)};
     } while (steps[i]?.at === at);
-    sim.advance(at, actions);
+    sim.settle();
   }
-  return { sim, visits };
+  return { sim, visits, ...(powerChange && { powerChange }) };
 }
 
 const reserved = ['power', 'sensor', 'permission', 'held', 'rule'];

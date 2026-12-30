@@ -34,4 +34,19 @@
 .event-log li:is([data-kind=rejected],[data-kind=pending]) { background:#fff7eb; }
 .event-log button { margin-top:6px; }
 .event-time { text-align:right; font-variant-numeric:tabular-nums; padding-right:14px; color:#135691; }
+.strategy-grid :is(button,th small,td small) { display:block; }
+.strategy-grid td button { height:auto; min-height:98px; display:grid; width:100%; text-align:left; white-space:normal;
+  align-content:center; justify-items:start; gap:4px; font-size:14px; padding:12px; }
+.strategy-grid td button span { font-size:17px; color:#115a9d; font-variant-numeric:tabular-nums; }
+.strategy-grid small { margin-top:4px; font-weight:400; color:var(--muted); }
+.live-doors { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(216px,100%),1fr)); gap:10px; }
+.live-doors article { align-content:start; gap:6px; }
+.live-doors article .row { justify-content:space-between; }
+.live-doors meter { width:100%; }
+.live-labels { display:flex; gap:8px 14px; flex-wrap:wrap; font-size:14px; align-items:center; }
+.live-labels small { display:block; }
+@media(max-width:1350px) {
+  .working-order .work-tabs nav { gap:3px; }
+  .working-order .work-tabs nav button { padding:9px 7px; }
+}
 .logic-notes { display:grid; gap:8px; max-height:205px; overflow:auto; }
