@@ -90,3 +90,39 @@ test('a recovery trial rejects the manual branch, reused identities or a lost in
   recovered.order.initial.on = [];
   assert.throws(() => verifyRecovery(manual,automatic,recovered));
 });
+
+test('a native M5 rehearsal must retain its original and produce exactly one separate edited copy', async t => {
+  const { mkdtempSync, rmSync, writeFileSync, copyFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { readRuleCopy } = await import('../../tools/windows-orders.mjs');
+  const dir = mkdtempSync(join(tmpdir(),'cv-native-rule-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const original = join(dir,'ORBIT-417.cvproj');
+  const save = join(dir,'ORBIT-417-save-10.cvproj');
+  const input = Buffer.from('source');
+  writeFileSync(original,input);
+  assert.throws(()=>readRuleCopy(dir,input),/one manual/);
+  copyFileSync(original,save);
+  assert.throws(()=>readRuleCopy(dir,input),/unchanged/);
+  writeFileSync(save,'edited');
+  assert.equal(readRuleCopy(dir,input).toString(),'edited');
+  writeFileSync(original,'lost');
+  assert.throws(()=>readRuleCopy(dir,input),/original/);
+  writeFileSync(original,input);
+  writeFileSync(join(dir,'extra.cvproj'),'other');
+  assert.throws(()=>readRuleCopy(dir,input),/one manual/);
+});
+
+test('a Windows scale sample needs the matching tier and distinguishes refusal from playable feedback', async () => {
+  const { verifyScalePreview } = await import('../../tools/windows-scale.mjs');
+  const ok = 'M5 scale UIA small preview ms 2391 D3 response ms 327';
+  const refusal = 'M5 scale UIA large refused encoded payload ms 9401';
+  verifyScalePreview('small',ok+'\r\n');
+  verifyScalePreview('medium',ok.replace('small','medium'));
+  verifyScalePreview('large',refusal);
+  for (const incomplete of ['',ok.replace('small','medium'),ok.slice(0,-4),ok+'\n'+ok,refusal])
+    assert.throws(()=>verifyScalePreview('small',incomplete));
+  assert.throws(()=>verifyScalePreview('large',ok.replace('small','large')));
+  assert.throws(()=>verifyScalePreview('medium',refusal.replace('large','medium')));
+});

@@ -1,13 +1,13 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { verifyDelivery } from './windows-delivery.mjs';
 import { verifyEmbedded } from './embedded.mjs';
 import { trialOrders } from './windows-orders.mjs';
-import { trialScale } from './windows-scale.mjs';
+import { trialScale, verifyScalePreview } from './windows-scale.mjs';
 import { verifyZip, verifiedFiles, executable, sha } from './portable.mjs';
 
 assert.equal(process.platform, 'win32');
@@ -62,6 +62,7 @@ async function trial(dir, userDir, mode, runtime) {
     { timeout: mode === 'orders-scale' ? 360000 : 100000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
     console.log(log);
     assert.match(log, /Confirmed clean editor exit and WebView2 processes closed/);
+    if (mode === 'orders-scale') verifyScalePreview(basename(userDir), log);
     // UI Automation has already observed the normal exit. Let Node collect
     // the actual status before leaving the failure-only cleanup below.
     assert.deepEqual(await exit, [0, null], 'Unexpected desktop exit status');

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src 'self' file:;base-uri 'none';form-action 'none'">
+<title>试演手册 · M5 · CV Scenario Studio</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f4;--paper:#fff;--text:#142f36;--sub:#526467;--rule:#cad5d4;--sea:#066859;--link:#085f80;--wash:#e0efea}
+@media(prefers-color-scheme:dark){:root{--bg:#0f191d;--paper:#16252b;--text:#f1f4ef;--sub:#b2c5c6;--rule:#354b50;--sea:#83e6c5;--link:#9bd7ff;--wash:#203d39}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,sans-serif}
+main{width:min(1120px,92%);margin:auto}header,footer,.lines{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header,footer{padding:20px 0}header{border-bottom:1px solid var(--rule);font-weight:680}
+header span,.num{color:var(--sea);font-weight:700;letter-spacing:.06em}p{margin:10px 0}small,footer,figcaption{color:var(--sub);font-size:14px}
+a{color:var(--link);text-underline-offset:4px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--sea);outline-offset:4px}
+.launch{display:inline-block;background:var(--sea);color:var(--paper);text-decoration:none;padding:11px 23px;border-radius:7px;font-weight:650}
+h1,h2,h3{line-height:1.3;letter-spacing:-.02em}h1{font-size:clamp(28px,4vw,48px);margin:12px 0 20px}h2{font-size:24px;margin:6px 0 16px}
+h3{font-size:17px}section{border-bottom:1px solid var(--rule);padding:32px 0}section.split{display:grid;grid-template-columns:1fr minmax(300px,41%);gap:32px;align-items:center}
+figure{margin:0}img{max-width:100%;display:block;border:1px solid var(--rule);border-radius:7px}figcaption{margin-top:8px}
+li{padding:2px 0}ol,ul{padding-left:24px}.guide{max-width:860px}.lines{justify-content:flex-start;font-size:15px;margin-top:14px}
+details{background:var(--paper);border:1px solid var(--rule);margin-top:14px;padding:12px 20px;border-radius:8px}
+summary{cursor:pointer;font-weight:650}strong{font-weight:660}aside{padding:12px 16px;border-left:4px solid var(--sea);background:var(--wash);margin:16px 0}
+.routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:20px 30px;margin-top:16px}
+.routes article{border-top:1px solid var(--rule);padding-top:12px;min-width:0}
+.routes h3{color:var(--sea);margin:0 0 12px}.routes em{font-weight:650;font-style:normal}
+.routes ol{list-style:none;margin:0;padding:0}.routes li{display:grid;grid-template-columns:3.5em 1fr;gap:10px;font-size:15px}
+.routes b{font-variant-numeric:tabular-nums;text-align:right;color:var(--sea)}
+.routes p{font-size:15px}.routes ol+p{color:var(--sub)}
+@media(max-width:800px){section.split{grid-template-columns:1fr;gap:16px}header,footer{gap:4px}section{padding:24px 0}}
+</style>
+<main>
+<header>CV Scenario Studio <span>M5　内部试用 · 合成订单</span></header>
+<section>
+<h1>从一条请求追到一扇门</h1>
+<div class="guide">
+<p>在 Chrome 或 Edge 中离线打开工作台。首次试用请先完成前两项，记录你找不到的入口、第一次实际结果和解释。需要对照时再展开参考订单。</p>
+<div class="lines"><a class="launch" href="Studio-M5.html" target="_blank" rel="noopener">打开 Studio ↗</a>
+<span>导入工程 → 选择 project 目录内的文件 → 打开工程</span></div>
+<p><small>浏览器把保存结果下载为新副本。桌面程序提供独立工作区、自动恢复和交换。保留原件，勿输入真实客户资料。</small></p>
+</div></section>
+<section class="split"><div>
+<span class="num">01　共用按键</span><h2>同一次按下，两盏灯何时熄灭？</h2>
+<ol>
+<li>新建「单节三门」。在「试演与反查」从轮椅通道找到 S05、S13 的共用组合键，进入该请求的反馈编辑。</li>
+<li>把轮椅与婴儿车通道分别定为 12000 和 15000 毫秒。在「来源核实」批量核实，依据填「本次合成试验」。</li>
+<li>进入「设备与场景」，选组合键，在「按钮属性 → 请求与背光」复核。回到反查，开始试演。按一次轮椅上车键，切到婴儿车上车场景，记录请求实例、剩余时间及按键次数。</li>
+<li>重新试演，先按普通下车，再按轮椅下车。依次开 1、2 号门，记录司机 STOP 和各自的需求方。</li>
+</ol>
+</div><figure><a href="checks/feedback.png"><img src="checks/feedback.png" alt="在试演中对照轮椅通道和实际请求"></a><figcaption>正式播放器与反查面板。点击图像放大。</figcaption></figure></section>
+<section>
+<span class="num">02　独立制单</span><h2>给一辆港区四门摆渡车配置规则</h2>
+<div class="guide"><p>从空白「铰接四门」开始。保留默认设备，初态上电、所有开关关闭、门全关且无阻挡。保存首次尝试的工程和解释。</p>
+<ul>
+<li><strong>跨设备联动</strong>　4 号门车内按钮在开启乘客使能时提出开门请求，未开启时由规则拒绝。分别试按并说明命中与未命中原因。</li>
+<li><strong>共享 STOP</strong>　普通下车在 1 或 2 号门开始开启时清除。轮椅下车仅在 2 号门全开时清除。两组共享司机灯，各响一声和两声，每声 240 毫秒，间隔 160 毫秒，重叠排队。门已开时普通请求保持 1.6 秒，重按不重计、不再响。</li>
+<li><strong>车外开门</strong>　2、3 号门均需使能。2 号门不记忆，开关运动分别为 1700、2200 毫秒，车外全开后等 4100 毫秒。3 号门记忆 8600 毫秒，重按刷新，开关运动 1500、2400 毫秒，车外等待 4700 毫秒。两门车内均为 6600 毫秒。比较关闭使能时按两门，再过 1600 毫秒开启使能的结果。</li>
+<li><strong>保持与接管</strong>　仅 2 号门受婴儿车开关保持，允许手动开后由车外接管。两门均保留防夹。3 号门的车外暂存请求在断电时冻结，上电后复核许可。</li>
+</ul></div>
+<details><summary>做完后对照 · HARBOR-518 的首次结果与复验</summary>
+<p>使能关闭时规则拒绝，打开后再按才请求开门。普通下车清除后，轮椅组仍需要司机灯。3 号门在记忆期内等到许可，2 号门需重按。</p>
+<p>首轮 1 号门沿用模板，通勤轨迹的全开时刻为第 5200 毫秒。独立订单规定第 5000 毫秒。用界面把 1 号门运动调为开 1800、关 2100 毫秒后重放。四段既有轨迹共 15 条命令、96 个事件按明确的对象映射核对。对照流程仅用于内存中的技术核验，工程仍为零流程。</p>
+<p>另查三段 M5 轨迹。3 号门的请求在第 2 秒刷新，第 3 秒断电，断电 12 秒后还剩 7600 毫秒。两门车内全开后均等 6600 毫秒。2 号门由车外接管后，两个保持解除，再过 4100 毫秒开始关门，关到一半触发防夹时重新打开。可在调整后轨迹的 doors 项核对命令和逻辑时间。</p>
+<div class="lines"><a href="project/HARBOR-518-first.cvproj" download>首次工程</a><a href="project/HARBOR-518.cvproj" download>调整后工程</a>
+<a href="checks/permissions.png">判定表</a><a href="checks/harbor-first.json">首次轨迹</a><a href="checks/harbor.json">映射、命令、分支和复验轨迹</a></div>
+<h3>在事件回放中逐条复核</h3>
+<p>每组重新打开「调整后工程」，保持初态上电，无阻挡。如果有加粗的初态要求，先在「订单与初态」勾选对应项，其他门和开关关闭。进入「事件回放」，选择「以订单初态开始」。每行左侧填入「经过时间（毫秒）」，再按右侧依次选输入类型、操作对象和目标状态，点「执行输入」。时间从上一步算起。组末观察累计时刻，撤销临时初态修改，不必保存。</p>
+<div class="routes">
+<article data-run="commute">
+<h3>通勤　·　共享司机灯</h3>
+<ol>
+<li><b>900</b><span>按下按钮 · 普通下车请求</span></li>
+<li><b>1200</b><span>按下按钮 · 轮椅下车请求</span></li>
+<li><b>1100</b><span>手动开关门 · 1 号门 · 开门</span></li>
+<li><b>2500</b><span>手动开关门 · 2 号门 · 开门</span></li>
+<li><b>1700</b><span>仅推进时间</span></li>
+</ol>
+<p>3200 毫秒时普通请求清除，司机灯仍亮。7400 毫秒时 2 号门全开，司机灯熄灭。</p>
+</article>
+<article data-run="release">
+<h3>许可　·　暂存与重按</h3>
+<ol>
+<li><b>1000</b><span>按下按钮 · 2 号门车外自助开门</span></li>
+<li><b>1000</b><span>按下按钮 · 3 号门车外自助开门</span></li>
+<li><b>1600</b><span>开关输入 · 乘客自助开门使能 · 开启</span></li>
+<li><b>1200</b><span>按下按钮 · 2 号门车外自助开门</span></li>
+<li><b>5800</b><span>仅推进时间</span></li>
+</ol>
+<p>3 号门在 3600 毫秒开始开门，2 号门等到 4800 毫秒。分别在 9800、10600 毫秒开始关闭。</p>
+</article>
+<article data-run="care">
+<h3>保护　·　两项保持</h3>
+<p>勾选初态 <em>乘客自助开门使能</em></p>
+<ol>
+<li><b>700</b><span>按下按钮 · 2 号门车外自助开门</span></li>
+<li><b>6200</b><span>防夹输入 · 2 号门 · 有阻挡</span></li>
+<li><b>1300</b><span>开关输入 · 婴儿车模式 · 开启</span></li>
+<li><b>800</b><span>防夹输入 · 2 号门 · 无阻挡</span></li>
+<li><b>1200</b><span>开关输入 · 婴儿车模式 · 关闭</span></li>
+</ol>
+<p>6900 毫秒时保护重开。解除防夹后婴儿车仍保持，10200 毫秒才重新计时。</p>
+</article>
+<article data-run="pulse">
+<h3>重按　·　不延长灯光</h3>
+<p>勾选初态 <em>1 号门打开</em></p>
+<ol>
+<li><b>800</b><span>按下按钮 · 普通下车请求</span></li>
+<li><b>900</b><span>按下按钮 · 普通下车请求</span></li>
+<li><b>900</b><span>仅推进时间</span></li>
+</ol>
+<p>1700 毫秒时重按，没有第二次蜂鸣，2400 毫秒时灯灭。到 2600 毫秒仍保持熄灭。</p>
+</article>
+<article data-run="tail">
+<h3>末门使能许可　·　规则版本 1</h3>
+<ol>
+<li><b>0</b><span>按下按钮 · 4 号门车内自助开门</span></li>
+<li><b>1200</b><span>开关输入 · 乘客自助开门使能 · 开启</span></li>
+<li><b>300</b><span>按下按钮 · 4 号门车内自助开门</span></li>
+</ol>
+<p>首次未命中，拒绝请求。开启使能后再按，1500 毫秒时命中并开门。该项单独核对两条分支，不计入前四段的 96 个事件。</p>
+</article>
+</div>
+</details></section>
+<section class="split"><div>
+<span class="num">03　独立预期</span><h2>为什么 3 秒仍显示「提前」？</h2>
+<p>分别导入 ORBIT-417 原件与 early 副本，在「试演与反查」选中「使能前按键的两种结果」，点「复验当前流程」。查看重按车外按钮后的全开、关门事件。</p>
+<aside>原件的预期为 4100 ± 80 毫秒。副本实际等待 3000 毫秒。保留差异，独立预期、译文和核实用例均未随参数改写。</aside>
+<div class="lines"><a href="project/ORBIT-417.cvproj" download>原件</a><a href="project/ORBIT-417-early.cvproj" download>提前副本</a><a href="checks/orbit.json">两次结果和时间</a></div>
+</div><figure><a href="checks/early.png"><img src="checks/early.png" alt="已有流程的本次响应差异及对应事件"></a><figcaption>工作台单条流程复验。客户预览可另行播放。</figcaption></figure></section>
+<section><span class="num">04　连续订单</span><h2>从 M4 副本复查参数、门控与反馈</h2>
+<div class="guide">
+<p>导入 DEMO-ARCH-001。参数矩阵中 2 号门车外从 5 秒调到 3 秒，车内为 7 秒。分别从「业务规则 → L3 事件回放」与「车门控制」核对。3 号门保留 8 秒记忆，同时受后门试验保持与婴儿车模式影响。</p>
+<p>组合键产生一次请求，轮椅与婴儿车通道分别在 12、15 秒结束。看司机灯时，开 1 号门清掉普通请求后轮椅组仍在，开 2 号门后最后一组清除。</p>
+<div class="lines"><a href="project/DEMO-ARCH-001-base.cvproj" download>基线工程</a><a href="project/DEMO-ARCH-001.cvproj" download>当前工程</a><a href="checks/demo.json">输入、逻辑时间和分支</a></div>
+<p><small>轨迹的 observed 仅表示对应输入在所列试验中经过该分支。任意组合、多次循环、复杂时序与现场设备体验仍需逐项验证。</small></p>
+</div></section>
+<footer><a href="checks/verification.json">工程身份、版本与记录</a><span>仅供内部复核。负责人体验与正式验收单独记录。</span></footer>
+</main>
+</html>

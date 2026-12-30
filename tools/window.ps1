@@ -206,6 +206,50 @@ if ($Mode -eq 'orders-restore') {
     exit 0
 }
 
+if ($Mode -eq 'orders-rules') {
+    $null = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    Invoke-Button '打开工程'
+    Select-Workbench '业务规则'
+    Invoke-Button '编辑规则'
+    $title = Find-Element '规则名称' ([System.Windows.Automation.ValuePattern]::Pattern)
+    $title.SetValue('M5-TAIL')
+    Invoke-Button '展开判定表'
+    Invoke-Button '核对规则'
+    Invoke-Button '确认变更'
+    $null = Find-Element '选择规则 M5-TAIL' ([System.Windows.Automation.TogglePattern]::Pattern)
+    Select-Workbench '参数矩阵'
+    $outside = Find-Element '2 号门车外延时（秒）' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($outside.Current.Value -ne '4.1') { throw 'Unexpected ORBIT timer' }
+    $outside.SetValue('3')
+    Invoke-Button '核对修改'
+    Invoke-Button '确认套用'
+    Select-Workbench '车门控制'
+    Invoke-Button '编辑 2 号门车外'
+    $duration = Find-Element '关门延时（毫秒）'
+    $delay = $null
+    if (!$duration.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$delay) -and
+        !$duration.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$delay)) {
+        throw 'Door duration is not readable'
+    }
+    if ($delay.Current.Value -ne '3000') { throw 'Door control disagrees with matrix' }
+    Invoke-Button '取消'
+    Select-Workbench '来源核实'
+    Invoke-Button '批量核实'
+    $basis = Find-Element '核实依据' ([System.Windows.Automation.ValuePattern]::Pattern)
+    $basis.SetValue('M5-ORBIT-SYNTHETIC')
+    Invoke-Button '确认所选'
+    Select-Workbench '试演与反查'
+    Invoke-Button '开始试演'
+    $null = Find-Element '试演中'
+    Invoke-Button '关闭试演'
+    $null = Find-Element '试演已关闭'
+    Invoke-Button '保存工程'
+    $null = Find-Element '保存成功 · 已回读验证'
+    Close-TrialEditor (Get-Process -Id $AppId)
+    exit 0
+}
+
 if ($Mode -eq 'orders-scale') {
     $open = Find-Element '打开工程' ([System.Windows.Automation.InvokePattern]::Pattern)
     Write-Host "Usable controls observed at epoch ms" ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
@@ -226,6 +270,23 @@ if ($Mode -eq 'orders-scale') {
     $switched = $watch.ElapsedMilliseconds
     $shown = Find-Element '车辆与门' ([System.Windows.Automation.TogglePattern]::Pattern)
     if ($shown.Current.ToggleState -ne 'On') { throw 'Vehicle workbench was not selected' }
+    # Exercise L1 then cancel so the independent M4 disk comparison stays exact.
+    Select-Workbench '业务规则'
+    Invoke-Button '编辑规则'
+    $title = Find-Element '规则名称' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($title.Current.Value -eq 'M5-SCALE') { throw 'Stale rule title' }
+    $watch.Restart()
+    $title.SetValue('M5-SCALE')
+    $title = Find-Element '规则名称' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($title.Current.Value -ne 'M5-SCALE') { throw 'Rule edit did not reach the input' }
+    $ruleMs = $watch.ElapsedMilliseconds
+    Invoke-Button '取消'
+    $watch.Restart()
+    Select-Workbench '参数矩阵'
+    $outside = Find-Element '2 号门车外延时（秒）' ([System.Windows.Automation.ValuePattern]::Pattern)
+    if ($outside.Current.Value -ne '5') { throw 'Unexpected scale matrix value' }
+    $matrixMs = $watch.ElapsedMilliseconds
+    Write-Host 'M5 scale UIA ms rule title input' $ruleMs 'matrix' $matrixMs
     # An automatic recovery write may already be in progress.
     $watch.Restart()
     $save = Find-Element '保存工程' ([System.Windows.Automation.InvokePattern]::Pattern)
@@ -234,6 +295,38 @@ if ($Mode -eq 'orders-scale') {
     $save.Invoke()
     $null = Find-Element '保存成功 · 已回读验证'
     $saved = $watch.ElapsedMilliseconds
+
+    # Keep the original save and its independent readback unchanged. Time
+    # preview readiness separately from an actual key press reaching D3.
+    $tier = Split-Path -Leaf $Workspace
+    Select-Workbench '试演与反查'
+    $startPreview = Find-Element '开始试演' ([System.Windows.Automation.InvokePattern]::Pattern)
+    $watch.Restart()
+    $startPreview.Invoke()
+    if ($tier -eq 'large') {
+        $null = Find-Element '播放器数据超过 64,000,000 个编码字符。请减少已用图案的大小后重试。草稿仍在。'
+        $refusalMs = $watch.ElapsedMilliseconds
+        $null = Find-Element '开始试演' ([System.Windows.Automation.InvokePattern]::Pattern)
+        Write-Host 'M5 scale UIA large refused encoded payload ms' $refusalMs
+    } else {
+        $null = Find-Element '试演中'
+        $null = Find-Element '当前无生效来源'
+        $scene = Find-Element '前厢普通下车' ([System.Windows.Automation.TogglePattern]::Pattern)
+        $previewMs = $watch.ElapsedMilliseconds
+        if ($scene.Current.ToggleState -ne 'Off') { throw 'Unexpected initial player scene' }
+        $scene.Toggle()
+        $press = Find-Element '按下普通下车请求' ([System.Windows.Automation.InvokePattern]::Pattern)
+        $watch.Restart()
+        $press.Invoke()
+        $null = Find-Element '普通下车请求 · #1'
+        $responseMs = $watch.ElapsedMilliseconds
+        Invoke-Button '关闭试演'
+        $null = Find-Element '试演已关闭'
+        Write-Host 'M5 scale UIA' $tier 'preview ms' $previewMs 'D3 response ms' $responseMs
+    }
+    Select-Workbench '订单与初态'
+    $again = Find-Element '初态 · 乘客自助开门使能' ([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($again.Current.ToggleState -ne 'On') { throw 'Scale preview changed the draft' }
     $editor = Get-Process -Id $AppId
     Write-Host 'M4 scale UIA ms indexed-open' $opened 'edit' $edited 'view' $switched 'save-wait' $wait 'save' $saved 'editor process peak bytes' $editor.PeakWorkingSet64
     Close-TrialEditor $editor
