@@ -61,6 +61,21 @@ export function presetRule(raw:RulePreset):RuleSettings {
     miss:code==='permission'?[{kind:'reject',id:target}]:[],noop:code==='signal'});
 }
 
+// A changed winner can reveal a conflict or a cycle between other rules.
+// Keep unrelated existing findings out of the editor for an imported order.
+function editIssues(p:StudioProject,draft:StudioProject,key:string) {
+  const previous=p.rules.logic.find(r=>r.id===key);
+  const findings=diagnoseRules(draft,key,previous);
+  const signature=(i:typeof findings[number])=>JSON.stringify([i.code,i.rules,i.detail]);
+  let existing:Set<string>|undefined;
+  return findings.filter(i=>{
+    if (!i.rules.length || i.rules.includes(key) || i.code==='PARTIAL') return true;
+    if (!i.blocking || !previous) return false;
+    existing??=new Set(diagnoseRules(p,key).filter(issue=>issue.blocking).map(signature));
+    return !existing.has(signature(i));
+  });
+}
+
 export function ruleCandidate(p:StudioProject,raw:RuleSettings,key:string) {
   const {title,noop,...data} = ruleFields.parse(raw);
   const rule:VehicleRule = {id:key,...data};
@@ -72,7 +87,7 @@ export function ruleCandidate(p:StudioProject,raw:RuleSettings,key:string) {
   const logic = rules.length===p.rules.logic.length ? [...rules,rule] : p.rules.logic.map(r=>r.id===key?rule:r);
   const ruleInfo = [...p.studio.ruleInfo?.filter(i=>i.owner!==key)??[],info];
   const draft = {...p,rules:{...p.rules,logic},studio:{...p.studio,ruleInfo}};
-  const issues = diagnoseRules(draft,key).filter(i=>!i.rules.length || i.rules.includes(key));
+  const issues = editIssues(p,draft,key);
   return {rule,info,issues};
 }
 
@@ -121,6 +136,8 @@ export function removeRule(p:StudioProject,id:string) {
   const q = structuredClone(p);
   q.rules.logic = q.rules.logic.filter(r=>r.id!==id);
   if (q.studio.ruleInfo) q.studio.ruleInfo = q.studio.ruleInfo.filter(i=>i.owner!==id);
+  const blocked=editIssues(p,q,id).find(i=>i.blocking);
+  if (blocked) throw Error(blocked.detail);
   const roots = [id,...revisitRepresentatives(p,q)];
   invalidate(q,roots,p);
   return reconcile(p,q,roots,'规则移除，核对代表与响应');

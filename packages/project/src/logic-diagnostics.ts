@@ -35,6 +35,9 @@ function checkChains(edges:Map<string,Edge[]>,report:Report) {
 // involving other mutable inputs is a replay target, never a proof by itself.
 function checkCycles(p:StudioProject,report:Report) {
   const chains = new Map<string,Edge[]>();
+  // drive() checks manual permits for rule openings. A required switch
+  // could hold this or another door open. Such loops need a live replay.
+  const guarded = new Set(p.rules.policies.filter(d=>d.manual.requires.length).map(d=>d.door));
   const operations = new Map(p.rules.groups.map(g=>[g.id,g.operate]));
   const edges = new Map<string,{id:string;opening:boolean;certain:boolean}[]>();
   // A syntactically unconditional transition is not a guaranteed edge
@@ -56,7 +59,9 @@ function checkCycles(p:StudioProject,report:Report) {
         const op = a.kind==='request' ? operations.get(a.id) : null;
         const target = op?.door ?? a.id;
         if (!op && a.kind!=='open' && a.kind!=='close') continue;
-        const certain = (from:string) => priorities.get(slot(r.trigger,from,a.id))===r.priority && !op && r.mode==='match' && !table.unchecked && table.rows.every(row=>row.branch===key);
+        const automatic = !op && !(a.kind==='open' && guarded.has(target)) && r.mode==='match' &&
+          !table.unchecked && table.rows.every(row=>row.branch===key);
+        const certain = (from:string) => automatic && priorities.get(slot(r.trigger,from,a.id))===r.priority;
         for (const from of r.scope) if (from!==target) {
           report('DYNAMIC',[r.id],'跨门触发，请动态检查连续开关与回路');
           if (certain(from) && (r.trigger==='opened' || r.trigger==='closed')) {
@@ -102,7 +107,7 @@ function correlate(a:VehicleRule,b:VehicleRule,report:Report) {
 
 // Index by actual event and subject. Cap pair expansion independently of
 // the table bound. The runtime still resolves every live proposal.
-export function diagnoseRules(p:StudioProject,focus?:string) {
+export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRule) {
   const findings:RuleIssue[] = [];
   const info = new Map(p.studio.ruleInfo?.map(r=>[r.owner,r]));
   const prior = new Map<string,VehicleRule[]>();
@@ -115,7 +120,7 @@ export function diagnoseRules(p:StudioProject,focus?:string) {
     reported.add(key);findings.push({code,rules,detail,blocking});
   };
   for (const r of p.rules.logic) {
-    if (selected && selected!==r) continue;
+    if (focus && selected!==r) continue;
     const table = decisionTable(r);
     if (!r.miss.length && !info.get(r.id)?.noop) report('MISSING_BRANCH',[r.id],'未命中未配置，请选择无动作或指定处理');
     if (table.unchecked) report('PARTIAL',[r.id],'条件未穷举，余下状态须动态核对');
@@ -148,7 +153,7 @@ export function diagnoseRules(p:StudioProject,focus?:string) {
       prior.set(key,peers);
     }
   }
-  for (const issue of priorityIssues(p.rules.logic,focus)) {
+  for (const issue of priorityIssues(p.rules.logic,previous??focus)) {
     if (issue.partial) report('PARTIAL',issue.rules,issue.target+' 的优先级组合未穷举，请动态核对');
     else report('CONFLICT',issue.rules,'同优先级互斥动作并列最高，指向 '+issue.target,true);
   }

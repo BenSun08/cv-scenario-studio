@@ -67,19 +67,27 @@ function inspect(target:string,items:Candidate[],staticOnly:boolean):Arbitration
   if (current.unchecked || previous.unchecked) return {target,rules:rules.map(r=>r.id),partial:true};
 }
 
-export function priorityIssues(rules:VehicleRule[],focus?:string,staticOnly=false) {
+// An edit can leave a group entirely and expose a tie between the
+// remaining lower-priority rules. Check both before and after slots.
+export function priorityIssues(rules:VehicleRule[],focus?:string|VehicleRule,staticOnly=false) {
+  const id=typeof focus==='string'?focus:focus?.id;
+  const affected=new Set<string>();
+  const slot=(r:VehicleRule,subject:string,target:string)=>JSON.stringify([r.trigger,subject,target]);
+  if (typeof focus==='object') for (const subject of focus.scope)
+    for (const intent of [...focus.hit,...focus.miss]) affected.add(slot(focus,subject,intent.id));
   const groups=new Map<string,Candidate[]>();
   for (const rule of rules) for (const subject of rule.scope) for (const branch of [true,false]) {
     for (const intent of branch?rule.hit:rule.miss) {
-      const key=JSON.stringify([rule.trigger,subject,intent.id]);
+      const key=slot(rule,subject,intent.id);
+      if (rule.id===id) affected.add(key);
       const list=groups.get(key)??[];
       list.push({rule,intent,branch,priority:rule.priority});
       groups.set(key,list);
     }
   }
   const issues:Arbitration[]=[];
-  for (const items of groups.values()) {
-    if (focus && !items.some(i=>i.rule.id===focus)) continue;
+  for (const [key,items] of groups) {
+    if (focus && !affected.has(key)) continue;
     const issue=inspect(items[0]!.intent.id,items,staticOnly);
     if (issue) issues.push(issue);
   }

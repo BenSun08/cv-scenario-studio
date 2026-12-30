@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { priorityIssues, Simulation, type VehicleRule } from '@cv/core';
-import { diagnoseRules, previewOrder } from '@cv/project';
+import { configureRule, diagnoseRules, previewOrder, removeRule, ruleCandidate, ruleSettings, type RuleSettings } from '@cv/project';
 import { syncRecords } from '../../packages/project/src/order-records';
 import { sample, verify } from './m5-orders';
 
@@ -82,4 +82,59 @@ it('does not infer an unconditional door loop from a suppressed lower-priority t
   const allowed=order([first,second,mask]);
   expect(diagnoseRules(allowed).filter(i=>i.blocking)).toEqual([]);
   expect(()=>previewOrder(allowed)).not.toThrow();
+});
+
+it('blocks editing or deleting a suppressing rule when the remaining winners now conflict',()=>{
+  const p=order([lower,opposed,top]);
+  const before=structuredClone(p);
+  const base={...ruleSettings(p,'top'),noop:true};
+  for (const change of [
+    {mode:'enter'},{priority:0},{scope:['stroller']},{trigger:'press',scope:['stop']},
+    {when:{kind:'switch',id:'stroller',on:true}},{hit:[{kind:'request',id:'accessible'}]},
+  ]) {
+    const edit={...base,...change} as RuleSettings;
+    const found=ruleCandidate(p,edit,'top').issues.find(i=>i.blocking);
+    expect(found?.rules).toEqual(expect.arrayContaining(['lower','opposed']));
+    expect(()=>configureRule(p,edit,'top')).toThrow(/互斥/);
+  }
+  expect(()=>removeRule(p,'top')).toThrow(/互斥/);
+  expect(p).toEqual(before);
+  expect(()=>configureRule(p,{...base,title:'改名'},'top')).not.toThrow();
+  expect(()=>removeRule(p,'opposed')).not.toThrow();
+});
+
+const shut:VehicleRule={...lower,trigger:'opened',scope:['D2'],when:{kind:'power',on:true},hit:[{kind:'close',id:'D2'}]};
+const raise:VehicleRule={...shut,id:'raise',trigger:'closed',hit:[{kind:'open',id:'D2'}]};
+
+it('keeps a terminating imported door policy playable when its opening permit also blocks closing',()=>{
+  const p=order([shut,raise]);
+  const door=p.rules.policies.find(policy=>policy.door==='D2')!;
+  door.manual.requires=[{id:'stroller',on:true}];
+  expect(door.holds).toContain('stroller');
+  syncRecords(p);
+  const sim=new Simulation(previewOrder(verify(p)));
+  sim.advance(0,[{kind:'door',id:'D2',open:true}]);
+  sim.advance(10,[{kind:'switch',id:'stroller',on:true},{kind:'door',id:'D2',open:true}]);
+  sim.advance(10000,[]);
+  expect(sim.events.filter(e=>e.kind==='rejected').map(e=>e.value)).toEqual(['stroller','held']);
+  expect(sim.events.filter(e=>e.kind==='opened')).toHaveLength(1);
+  expect(sim.events.some(e=>e.kind==='closed')).toBe(false);
+});
+
+it('marks a guarded door loop for replay and retains the blocking proof on an unguarded one',()=>{
+  const p=order([shut,raise]);
+  expect(diagnoseRules(p).some(i=>i.blocking && i.code==='CYCLE')).toBe(true);
+  p.rules.policies.find(policy=>policy.door==='D2')!.manual.requires=[{id:'stroller',on:true}];
+  const issues=diagnoseRules(p);
+  expect(issues.filter(i=>i.blocking)).toEqual([]);
+  expect(issues.some(i=>i.code==='DYNAMIC')).toBe(true);
+});
+
+it('checks a newly unmasked loop on edits and removals without blocking unrelated repairs',()=>{
+  const keep={...shut,id:'keep',hit:raise.hit,priority:3};
+  const p=order([shut,raise,keep]);
+  expect(()=>configureRule(p,{...ruleSettings(p,'keep'),noop:true,priority:0},'keep')).toThrow(/循环/);
+  expect(()=>removeRule(p,'keep')).toThrow(/循环/);
+  const imported=order([shut,raise,top]);
+  expect(()=>configureRule(imported,{...ruleSettings(imported,'top'),noop:true,title:'修订'},'top')).not.toThrow();
 });

@@ -64,7 +64,7 @@ export function LogicPanel({p,selected,select,apply,replay}:Props) {
         <div className="pane-body">
           {error && <p className="order-issue" role="alert">{error}</p>}
           <RuleSummary p={p} r={rule}/>
-          {table ? <DecisionTable p={p} r={rule} issues={issues.filter(i=>!i.rules.length || i.rules.includes(rule.id))}/> :
+          {table ? <DecisionTable p={p} r={rule} issues={issues.filter(i=>i.code==='CONFLICT' || i.code==='PARTIAL' || !i.rules.length || i.rules.includes(rule.id))}/> :
             <div className="row"><small className="grow">同目标的互斥意图按优先级取最高者。数字越大越优先。</small>
               <button onClick={retire}>移除规则</button></div>}
         </div>

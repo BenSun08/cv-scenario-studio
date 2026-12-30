@@ -103,3 +103,35 @@ test('L1 exposes controlled intents and blocks an equal-priority conflict until 
   await click(page,'确认变更');
   expect((await readOrder(page)).project.rules.logic).toHaveLength(1);
 });
+
+test('L2 names the lower winning pair exposed by entering or deleting a stronger rule',async({page})=>{
+  await create(page);
+  await click(page,'业务规则');
+  for (const name of ['先决条件','受理','拒绝']) {
+    await click(page,'功能预设');
+    await label(page,'预设规则名').fill(name);
+    await label(page,'关联请求').selectOption('ordinary');
+    await click(page,'按值复制');
+    await click(page,'确认变更');
+    if (name==='受理') continue;
+    await click(page,'编辑规则');
+    if (name==='先决条件') await label(page,'互斥优先级').fill('20');
+    else await label(page,'命中 1 · 意图').selectOption('reject');
+    await click(page,'展开判定表');
+    await click(page,'核对规则');
+    await click(page,'确认变更');
+  }
+  await click(page,'选择规则 先决条件');
+  await click(page,'编辑规则');
+  await label(page,'触发方式').selectOption('enter');
+  await click(page,'展开判定表');
+  const issue=page.getByRole('dialog').locator('.logic-notes .order-issue');
+  await expect(issue).toContainText('同优先级互斥');
+  await expect(issue).toContainText('受理 · 拒绝');
+  await expect(button(page,'核对规则')).toBeDisabled();
+  await click(page,'返回规则');
+  await click(page,'取消');
+  await click(page,'移除规则');
+  await expect(page.getByRole('alert')).toContainText('同优先级互斥');
+  await expect(page.locator('[data-rule-id]')).toHaveCount(3);
+});
