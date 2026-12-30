@@ -13,7 +13,7 @@ const reason = {
 type Feedback = ReturnType<typeof feedbackPaths>[number];
 type Props = {
   p: StudioProject; id:string; live:ObservationReply | undefined;
-  locate:(id:string,device:boolean)=>void;
+  locate:(id:string,device:boolean)=>void; request:(id:string)=>void;
 };
 
 function clearing(p:StudioProject, g:Feedback['group']) {
@@ -25,7 +25,7 @@ function clearing(p:StudioProject, g:Feedback['group']) {
     g.operate ? '执行开门后结束' : '手动清除或规则解除';
 }
 
-export function TrialFeedback({ p, id, live, locate }:Props) {
+export function TrialFeedback({ p, id, live, locate, request }:Props) {
   const paths = useMemo(()=>feedbackPaths(p,id),[p,id]);
   const data = live?.data;
   const sound = id === p.devices.buzzer.id;
@@ -63,12 +63,15 @@ export function TrialFeedback({ p, id, live, locate }:Props) {
       {!paths.length && <p className="muted">当前设备没有绑定请求。</p>}
       {paths.map(({group:g, buttons, rules, lights, triggers}) => <article key={g.id}>
         <button className="link" aria-label={'定位请求 ' + g.name.zh} onClick={()=>locate(g.id,false)}>{g.name.zh} ↗</button>
+        <button className="link" onClick={()=>request(g.id)} aria-label={'配置请求 '+g.name.zh}>配置反馈 ↗</button>
+        <small>{p.scenarios.scenes.filter(s=>s.buttons.some(k=>buttons.some(b=>b.id===k))).map(s=>s.id).join('、') || '无直接场景'}</small>
         {buttons.map(b=><button className="path-button" key={b.id} data-device-id={b.id} aria-label={'定位设备 ' + b.name.zh}
           onClick={()=>locate(b.id,true)}>{b.name.zh} ↗</button>)}
         {triggers.map(b=><button className="path-button" key={b.id} data-device-id={b.id} aria-label={'定位规则触发设备 ' + b.name.zh}
           onClick={()=>locate(b.id,true)}>经规则　{b.name.zh} ↗</button>)}
         {sound && g.sound && <small>{g.sound.count === 'continuous' ? '持续' : g.sound.count + ' 次，每次 ' + g.sound.ms + ' ms'}</small>}
         {lights.map(l=><small key={l.id}>{l.ms ? '点亮 ' + l.ms + ' ms' + (l.residual ? ' · 可独立延续' : '') : '跟随请求'}
+          {g.repeat.retime && l.retime ? ' · 运行中可重计' : ' · 不重计'}
           {g.whenOpenMs && !l.ms ? ' · 门已开时 ' + g.whenOpenMs + ' ms' : ''}</small>)}
         <small>{clearing(p,g)}</small>
         {rules.map(r=><button className="link" key={r.id} onClick={()=>locate(r.id,false)}>关联{objectName(p,r.id)} ↗</button>)}

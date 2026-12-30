@@ -10,14 +10,14 @@ import './trial.css';
 
 type Props = {
   p:StudioProject; version:number; selected:string; pending:boolean; previous:number | undefined;
-  remember:(v:number)=>void; select:(id:string)=>void; locate:Locate;
+  remember:(v:number)=>void; select:(id:string)=>void; locate:Locate; request:(id:string)=>void;
 };
 const runState = {
   running:'流程运行',paused:'已暂停',free:'自由操作',timeout:'等待超时',difference:'有差异',
   interval:'轮次间隔',done:'流程结束',fault:'运行异常',
 };
 
-export function TrialPanel({ p, version, selected, select, previous, remember, pending, locate }:Props) {
+export function TrialPanel({ p, version, selected, select, previous, remember, pending, locate, request }:Props) {
   const [trial, setTrial] = useState<Trial>();
   const [problem, error] = useState<string | { version:number }>('');
   const failure = typeof problem === 'string' || problem.version === version ? problem : '';
@@ -97,7 +97,7 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
             查看设备 · {channelName(p,id)} ↗
           </button>
           <details key={id}><summary>查看工程标识</summary><code>{id}</code></details>
-          <TrialFeedback p={p} id={id} live={live} locate={locate} />
+          <TrialFeedback request={request} p={p} id={id} live={live} locate={locate} />
         </div>
       </aside>
     </div>

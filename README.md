@@ -76,6 +76,8 @@ Create a **单节三门** order. Under **参数矩阵**, change the outside time
 
 Open **设备与场景 → 按钮属性** for the selected button. Compare a saved reference, change its request group or link other backlights. Use **车辆与门 → 快速修改** for the same quantity, symbol and accepted color checks. To make only three of twelve units independent, use **拆分与合并** first. Review the count and affected references, then change the new unit’s logic. An equivalent group needs one scene representative. The physical STOP label never creates a driver light.
 
+Open **请求与反馈** to select or add a request. **编辑反馈** changes clearing doors, repeat behavior, each lamp’s duration and buzzer overlap. A finite lamp can finish its remaining time after release. Choose **恢复默认** on one lamp to follow its request again. In **试演与反查** select 轮椅, locate 上车辅助请求 and compare S05 with S13. Switching scenes keeps one request. With 普通下车 and 轮椅下车 active, opening door 1 clears only the ordinary request. Driver STOP stays on until door 2 opens. See the [customer acceptance examples](docs/product/customer-demo/requests.md#验收示例).
+
 ### M4 workspace
 
 Build with `npm run build:studio`. The [desktop trial](#desktop-trial) opens the order library. In Windows PowerShell, start a separate workspace with `.\CV-Scenario-Studio.exe --workspace "D:\订单试验\样例"`. Use **工作空间与诊断** to switch to another folder or inspect the loaded resources. When moving between computers, close Studio and copy the entire workspace to a separate writable location.

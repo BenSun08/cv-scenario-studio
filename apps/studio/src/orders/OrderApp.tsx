@@ -12,6 +12,7 @@ import type { EntryPoint } from './AddDeviceSheet';
 import { ButtonSheet } from './ButtonSheet';
 import { DelayPanel } from './DelayPanel';
 import { DevicePanel } from './DevicePanel';
+import { RequestPanel } from './RequestPanel';
 import { TrialPanel } from './TrialPanel';
 import { objectName } from './labels';
 import { VehiclePanel } from './VehiclePanel';
@@ -20,7 +21,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '试演与反查', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '试演与反查', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -65,6 +66,10 @@ function EditOrder({ draft, workspace, close }: {
   function locate(id: string, device: boolean) {
     select(id);
     switchTab(device ? '设备与场景' : '来源核实');
+  }
+
+  function request(id:string) {
+    select(id); switchTab('请求与反馈');
   }
 
   const apply: Edit = change => {
@@ -169,7 +174,9 @@ function EditOrder({ draft, workspace, close }: {
       <DelayPanel p={p} reference={draft.reference} selected={selected} select={select} apply={apply} pending={setMatrixInput} />
     </div>}
     {matrixInput && tab !== '参数矩阵' && <p className="order-issue">参数矩阵有未应用的输入，返回矩阵核对或清空。</p>}
-    {tab === '试演与反查' && <TrialPanel p={p} version={version} selected={selected} select={select} pending={pending}
+    {tab === '请求与反馈' && <RequestPanel p={p} selected={selected} select={select} apply={apply}
+      trace={id=>{select(id);switchTab('试演与反查');}} locate={id=>locate(id,true)}/>}
+    {tab === '试演与反查' && <TrialPanel request={request} p={p} version={version} selected={selected} select={select} pending={pending}
       previous={lastTrial} remember={rememberTrial} locate={locate} />}
     {tab === '设备与场景' && <DevicePanel editButton={()=>editButton('full')} trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
       add={begin} locked={geometryInput} sources={() => switchTab('来源核实')} locate={id => {
@@ -199,7 +206,7 @@ function EditOrder({ draft, workspace, close }: {
       </details>}
     </div>}
     <div className="order-message" role="status">{busy ? '正在校验写入…' : message}</div>
-    {properties && <ButtonSheet p={p} reference={draft.reference} id={selected} apply={apply} select={select}
+    {properties && <ButtonSheet request={request} p={p} reference={draft.reference} id={selected} apply={apply} select={select}
       locate={()=>{setInspected(true); switchTab('车辆与门');}} quick={properties==='quick'} close={()=>editButton(undefined)} />}
     {external && <Sheet title="比较" onClose={() => setExternal(undefined)}>
       <h2>{relations[external.relation]} · 磁盘原件 → 当前草稿</h2>
