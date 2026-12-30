@@ -18,10 +18,13 @@ function Find-Element([string]$Name, $Pattern = $null) {
             $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
             $matches = $script:window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $filter)
             foreach ($item in $matches) {
-                $action = $null
-                if ($item.Current.IsEnabled -and (!$Pattern -or $item.TryGetCurrentPattern($Pattern, [ref]$action))) {
-                    if ($Pattern) { return $action }
-                    return $item
+                if (!$item.Current.IsEnabled) { continue }
+                if (!$Pattern) { return $item }
+                # A label can precede its input and have the same accessible name.
+                # Only accept a control implementing one of the requested patterns.
+                foreach ($candidate in $Pattern) {
+                    $action = $null
+                    if ($item.TryGetCurrentPattern($candidate, [ref]$action)) { return $action }
                 }
             }
         }
@@ -226,13 +229,14 @@ if ($Mode -eq 'orders-rules') {
     Invoke-Button '确认套用'
     Select-Workbench '车门控制'
     Invoke-Button '编辑 2 号门车外'
-    $duration = Find-Element '关门延时（毫秒）'
-    $delay = $null
-    if (!$duration.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$delay) -and
-        !$duration.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$delay)) {
-        throw 'Door duration is not readable'
-    }
-    if ($delay.Current.Value -ne '3000') { throw 'Door control disagrees with matrix' }
+    $numeric = @(
+        [System.Windows.Automation.RangeValuePattern]::Pattern
+        [System.Windows.Automation.ValuePattern]::Pattern
+    )
+    $delay = Find-Element '关门延时（毫秒）' $numeric
+    $ms = $delay.Current.Value
+    if ($ms -ne '3000') { throw 'Door control disagrees with matrix' }
+    Write-Host 'M5 verified G2 delay ms' $ms 'via' ($delay.GetType().Name)
     Invoke-Button '取消'
     Select-Workbench '来源核实'
     Invoke-Button '批量核实'
