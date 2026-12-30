@@ -237,7 +237,7 @@ function validateLogic(o: Customer) {
       }
     }
   }
-  const conflict = priorityIssues(o.rules, undefined, true, eventPolicies(o.groups,o.retention)).find(issue => !issue.partial);
+  const conflict = priorityIssues(o.rules, undefined, true, eventPolicies(o.groups,o.retention,o.doors)).find(issue => !issue.partial);
   if (conflict) fail('rules.' + conflict.rules[0], 'conflicting intents for ' + conflict.target);
   unique(o.retention.map(p => p.kind + '.' + p.id), 'retention');
   for (const p of o.retention) {

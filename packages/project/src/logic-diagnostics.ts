@@ -122,7 +122,8 @@ function correlate(a:VehicleRule,b:VehicleRule,report:Report,policies:EventPolic
 export function diagnoseRules(p:StudioProject,focus?:string,previous?:VehicleRule) {
   const findings:RuleIssue[] = [];
   const info = new Map(p.studio.ruleInfo?.map(r=>[r.owner,r]));
-  const policies=eventPolicies(p.rules.groups,p.rules.retention.map(r=>r.value));
+  const policies=eventPolicies(p.rules.groups,p.rules.retention.map(r=>r.value),
+    p.rules.policies.map(d=>({id:d.door,inside:d.inside,outside:d.outside})));
   const prior = new Map<string,VehicleRule[]>();
   const selected = focus ? p.rules.logic.find(r=>r.id===focus) : undefined;
   const reported = new Set<string>();
