@@ -9,7 +9,7 @@ import { customerLoad, type Load } from './customer-load';
 // Scale uses the same invented inputs, rules and expectations as M3.
 // Only the M4 engineering model is serialized. Each 100 kB of pixels is
 // a distinct, validated graphic. Unused assets model swap alternatives.
-export async function orderLoad(size: Load) {
+export async function orderLoad(size: Load, ruleProfile=false) {
   const source = customerLoad(size);
   const p = createOrder({ number:source.id, layout:source.layout, language:'zh' },studioResources());
   p.manifest.id = 'load-project';
@@ -43,6 +43,11 @@ export async function orderLoad(size: Load) {
       face:{shape:'round',color:'#194576',finish:'matte',pattern:'custom',asset:icon.id},
     });
   }
+  // The unchanged M4 large-all file exercises BOTH production size limits
+  // in the pressure test. Use the same pixel and graph counts, with 100
+  // fitted icons and 400 alternates, for the separate playable M5 profile.
+  const alternates = ruleProfile && size.tier==='large' && size.axis==='all';
+  if (alternates) for (const row of p.studio.profiles.slice(100)) row.face=null;
   // Short, repeatable IDs and locators keep a large fixture inside the
   // production size ceiling without changing any object or payload counts.
   syncRecords(p,'template');
@@ -51,7 +56,7 @@ export async function orderLoad(size: Load) {
   syncRecords(p,'template');
   p.sources.records.forEach((r,i)=>{
     r.id='R'+i.toString(36);
-    r.locator='scale/'+i.toString(36);
+    r.locator=(alternates?'S':'scale/')+i.toString(36);
     r.note='P1-09';
   });
   return p;

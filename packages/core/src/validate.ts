@@ -281,7 +281,10 @@ export function parseCustomer(input: unknown): Customer {
   return o;
 }
 
+export class CustomerPayloadSizeError extends Error {}
+
 export function parseCustomerPayload(value: string | null) {
-  if (!value || value.length > 64_000_000) fail('order', 'invalid length');
+  if (!value) fail('order', 'invalid length');
+  if (value.length > 64_000_000) throw new CustomerPayloadSizeError('order · invalid length · limit 64,000,000');
   return parseCustomer(JSON.parse(decodeURIComponent(value)));
 }

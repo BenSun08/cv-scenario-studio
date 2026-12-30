@@ -44,6 +44,12 @@
 .input-notice { color: #89510f; padding: 10px 15px; background: #fff4d8; border-radius: 8px; font-size: 13px; }
 .map-row, .impact-list > div { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; }
 .map-row small, .impact-list small { display: block; margin-top: 4px; }
+.order-sheet:has(.impact-kinds) { width: min(910px,94vw); }
+.sheet-body:has(> .impact-kinds) { gap: 10px; }
+.sheet-body:has(> .impact-kinds) > .reference-intro { padding: 10px 14px; gap: 4px; }
+.sheet-body:has(> .impact-kinds) .impact-issues { max-height: 5em; }
+.row.impact-kinds { flex-wrap: wrap; gap: 6px; }
+.impact-kinds button { height: auto; min-height: 30px; padding: 4px 9px; font-size: 13px; }
 .impact-list { max-height: 33vh; overflow: auto; }
 .impact-list > div { border-bottom: 1px solid var(--line); grid-template-columns: 6em minmax(0,1fr); padding: 9px 5px; font-size: 13px; }
 .impact-issues { max-height: 96px; overflow: auto; font-size: 13px; }

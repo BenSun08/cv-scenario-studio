@@ -42,6 +42,7 @@
     "measure:m3": "node tools/measure-m3.mjs",
     "handoff:m4": "node tools/handoff-m4.mjs",
     "measure:m4": "node tools/measure-m4.mjs",
+    "measure:m5": "node tools/measure-m4.mjs --rules",
     "replay:m3": "node tools/replay-m3.mjs",
     "replay:m2": "node tools/measure.mjs --replay",
     "measure:m2": "node tools/measure.mjs",

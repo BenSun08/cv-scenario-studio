@@ -66,6 +66,7 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run handoff:m3` | After building the customer files, verify the ORBIT-417 projection and three M4-00 samples. Write a fresh internal copy with a bilingual start page, schemas, checklists, traces and file digests |
 | `npm run handoff:m4` | After the Studio build, create and verify an internal order pack across four layouts, forks, a pending draft and protected originals |
 | `npm run measure:m4` | After the Studio build, measure five cold starts and 13 offline authoring profiles. See [inputs, timing boundaries and limitations](docs/qa/m4-measurement.md) |
+| `npm run measure:m5` | After the Studio build, check startup, two size protections, and 13 profiles covering rule changes, matrix switching, preview and save. See [M5 measurements and limits](docs/qa/m5-measurement.md) |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
 
 ### M5 workbench
