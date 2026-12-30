@@ -1,3 +1,4 @@
+import { remapRule } from './rule-contract';
 import { id } from '@cv/core';
 import { checkEngineering, type StudioProject } from './engineering';
 import { inventory } from './exchange-map';
@@ -93,6 +94,10 @@ export function referenceOrder(p: StudioProject, raw: string, flows = p.scenario
   copy.studio = { ...copy.studio, number, history: [], savedAt: null, reference: parentOf(p),
     mapping: [...map].map(([from, to]) => ({ from, to })) };
   delete copy.studio.referenceDigest;
+  for (const info of copy.studio.ruleInfo ?? []) {
+    info.owner = mapped(info.owner);
+    if (info.preset) remapRule(info.preset.values,mapped);
+  }
   if (copy.studio.recheck) copy.studio.recheck = copy.studio.recheck.filter(id => map.has(id)).map(mapped);
   if (copy.studio.installations) for (const r of copy.studio.installations) r.owner = mapped(r.owner);
   if (copy.studio.initialSource) {

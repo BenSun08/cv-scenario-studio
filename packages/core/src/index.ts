@@ -10,7 +10,10 @@ export * from './engine';
 export * from './playback';
 
 export * from './customer';
+export * from './condition';
+export * from './condition-samples';
+export { priorityIssues } from './priority';
 export * from './validate';
 export * from './simulation';
 export * from './observation';
-export type { VehicleEvent } from './world';
+export type { VehicleEvent, RuleVisit } from './world';

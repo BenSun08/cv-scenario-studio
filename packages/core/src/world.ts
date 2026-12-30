@@ -1,5 +1,6 @@
+import { conditionHolds } from './condition';
 import { Clock } from './clock';
-import type { Condition, Customer, Initial, Observable, Operation, PassengerGroup, ServiceDoor } from './customer';
+import type { Condition, StateTest, Customer, Initial, Observable, Operation, PassengerGroup, ServiceDoor } from './customer';
 import { byId, type Source } from './order';
 
 export type Cause = { command: string; parents: number[]; step: string | null };
@@ -7,6 +8,12 @@ type Value = string | number | boolean | null;
 export type VehicleEvent = Cause & {
   id: number; at: number; task: number; attempt: number; session: string;
   kind: Observable; subject: string; value: Value; previous: Value; instance: number | null;
+};
+// Optional diagnostics are kept out of the customer event stream and snapshots.
+export type RuleVisit = {
+  event: number; rule: string; previous: boolean; branch: 'hit' | 'miss' | 'unchanged';
+  reads: { test: StateTest; matched: boolean }[];
+  blocked: { target: string; winner: string; priority: number }[];
 };
 export type Scheduled = {
   kind: 'motion' | 'auto' | 'request' | 'light' | 'pulse' | 'gap';
@@ -43,7 +50,7 @@ export class World {
   state: LiveState;
   task = 0;
   attempt = 1;
-  constructor(readonly order: Customer, initial: Initial, readonly session: string) {
+  constructor(readonly order: Customer, initial: Initial, readonly session: string, readonly visits?: RuleVisit[]) {
     this.state = {
       power: initial.power, switches: [...initial.on], requests: [], demands: [], sounds: [],
       events: [], commands: [], serial: 0, edges: {}, lights: {}, channels: [],
@@ -110,12 +117,16 @@ export class World {
     return [...new Set([...(this.state.power ? [] : ['power']), ...this.missing(g.requires),
       ...(op ? this.missing(this.config(op.door)[op.source].requires) : [])])];
   }
-  test(c: Condition): boolean {
+  test(c: Condition, reads?: RuleVisit['reads']): boolean {
+    return conditionHolds(c, test => {
+      const matched = this.readTest(test);
+      reads?.push({ test, matched });
+      return matched;
+    });
+  }
+  private readTest(c:StateTest):boolean {
     const s = this.state;
     switch (c.kind) {
-      case 'all': return c.tests.every(t => this.test(t));
-      case 'any': return c.tests.some(t => this.test(t));
-      case 'not': return !this.test(c.test);
       case 'power': return s.power === c.on;
       case 'door': return this.gate(c.id).phase === c.phase;
       case 'switch': return s.switches.includes(c.id) === c.on;

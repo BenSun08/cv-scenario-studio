@@ -5,7 +5,7 @@ import { arm, arrive, closeIfDue, drive, holds, recheck, restoreDoors, stopDoors
 import { evaluate, rememberConditions } from './intents';
 import { cancelWaiting, clear, doorEvent, expire, powerDown, powerUp, reevaluate } from './riders';
 import { parseCustomer, validateInitial, validateOperation } from './validate';
-import { World, from, origin, type Cause, type Scheduled, type VehicleEvent } from './world';
+import { World, from, origin, type Cause, type RuleVisit, type Scheduled, type VehicleEvent } from './world';
 
 function freeze<T>(input: T): T {
   if (input && typeof input === 'object') {
@@ -27,7 +27,7 @@ export class Simulation {
   private readonly signature: string;
   private w: World;
 
-  constructor(input: Customer, initial?: Initial, readonly session = 'explore') {
+  constructor(input: Customer, initial?: Initial, readonly session = 'explore', private visits?: RuleVisit[]) {
     this.order = checked.has(input) ? input : freeze(parseCustomer(input));
     this.signature = checked.get(this.order) ?? JSON.stringify(this.order);
     checked.set(this.order, this.signature);
@@ -36,13 +36,16 @@ export class Simulation {
   }
 
   private create(initial: Initial) {
-    const w = new World(this.order, initial, this.session);
+    const w = new World(this.order, initial, this.session, this.visits);
     for (const gate of w.state.gates) arm(w, gate, origin);
     backlights(w, origin, true);
     rememberConditions(w);
     return w;
   }
-  reset() { this.w = this.create(this.order.initial); }
+  reset() {
+    if (this.visits) this.visits.length = 0;
+    this.w = this.create(this.order.initial);
+  }
   get now() { return this.w.now; }
   get next() { return this.w.clock.next; }
   get power() { return this.w.state.power; }
@@ -70,6 +73,7 @@ export class Simulation {
     this.w.attempt++;
     this.w.clock.restore(saved.clock);
     this.w.state = copyState(saved.state);
+    if (this.visits) this.visits.length = 0;
     this.w.task = 0;
   }
   trace() {

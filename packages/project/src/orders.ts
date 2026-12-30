@@ -1,5 +1,6 @@
 import { id, type Customer, type Initial } from '@cv/core';
 import { checkEngineering, sampleCapabilities, type ResourceReference, type StudioProject } from './engineering';
+import { diagnoseRules } from './logic-diagnostics';
 import { compileGraph } from './exchange';
 import { inventory } from './exchange-map';
 import { fleet } from './model-template';
@@ -156,6 +157,8 @@ export function setInstallation(p: StudioProject, owner: string, status: Status,
 export function previewOrder(p: StudioProject) {
   const issues = checkEngineering(p);
   if (issues.length) throw Error(issues.join(' · '));
+  const blocked = diagnoseRules(p).find(r=>r.blocking);
+  if (blocked) throw Error(blocked.rules.join('、')+' · '+blocked.detail);
   return compileGraph(p);
 }
 

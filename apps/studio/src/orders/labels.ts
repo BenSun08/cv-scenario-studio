@@ -56,7 +56,8 @@ export function sourceLabels(p: StudioProject): ReadonlyMap<string,string> {
   p.devices.types.forEach((t,i) => names.set(t.id,'设备类型 ' + (i+1)));
   p.rules.inputs.forEach((r,i) => names.set(r.id,(names.get(r.button) ?? '按钮 ' + (i+1)) + ' · 输入关联'));
   p.rules.policies.forEach((r,i) => names.set(r.id,(names.get(r.door) ?? '车门 ' + (i+1)) + ' · 门策略'));
-  p.rules.logic.forEach((r,i) => names.set(r.id,'规则 ' + (i+1)));
+  const titles = new Map(p.studio.ruleInfo?.map(r=>[r.owner,r.title]));
+  p.rules.logic.forEach((r,i) => names.set(r.id,titles.get(r.id) ?? '规则 ' + (i+1)));
   p.rules.retention.forEach((r,i) => names.set(r.id,'断电策略 ' + (i+1)));
   for (const g of p.rules.groups) {
     names.set(g.id,g.name.zh + ' · 请求组');
