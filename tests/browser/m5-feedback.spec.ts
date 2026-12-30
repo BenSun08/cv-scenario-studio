@@ -91,7 +91,11 @@ test('TEST-002 shared STOP remains lit when the first of two owners withdraws an
   const rows = page.getByTestId('current-demands');
   await scene(page,'S01'); await scene(page,'S02');
   await expect(rows.locator('article')).toHaveCount(2);
+  const ordinary = rows.getByRole('article',{name:'普通下车请求 · #1',exact:true});
+  await expect(ordinary).toBeVisible();
+  await expect(ordinary.locator('strong')).toHaveText('普通下车请求 · #1');
   await guest.locator('.gate-area[data-id="D1"]').click();
+  await expect(ordinary).toHaveCount(0);
   await expect(rows.locator('article')).toHaveCount(1);
   await expect(rows).toContainText('轮椅下车请求');
   await expect(guest.locator('.driver-lamp')).toHaveAttribute('data-lit','true');
