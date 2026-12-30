@@ -75,7 +75,11 @@ export function RequestSheet({p,apply,close,group:g}:EditorProps & {group:Group}
     {section===0 && <div className="field-block">
       <div className="row">
         <button onClick={()=>{
-          try { set(ordinaryPreset(p,g.id)); applied(true);fail(''); } catch(e) {fail(String(e));}
+          try {
+            const {requires,linked,operate}=v;
+            set({...ordinaryPreset(p,g.id),requires,linked,operate});
+            applied(true);fail('');
+          } catch(e) {fail(String(e));}
         }}>套用普通下车</button>
         {preset && <small>已载入预设，可继续修改</small>}
       </div>

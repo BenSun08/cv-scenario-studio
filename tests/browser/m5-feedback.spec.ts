@@ -126,3 +126,34 @@ test('a new request can be configured with an installed door and buzzer, cancele
   await click(page,'撤销');
   await expect(button(page,'选择请求 换乘提示')).toHaveCount(0);
 });
+
+test('FP01 preserves unsaved permission, lamp links and door action across a preset and cancel-back review',async({page})=>{
+  await create(page);
+  await click(page,'请求与反馈');
+  await click(page,'编辑反馈');
+  await click(page,'声音与开门');
+  await label(page,'请求许可 · 乘客自助开门使能').selectOption('on');
+  await label(page,'开门动作').selectOption('D2');
+  await label(page,'开门来源').selectOption('outside');
+  await click(page,'灯光与背光');
+  await page.getByText(/联动背光 · .* 个/).click();
+  await label(page,'轮椅下车请求').check();
+  await label(page,'启用司机 STOP').uncheck();
+  await click(page,'重复与清除');
+  await click(page,'套用普通下车');
+  await click(page,'声音与开门');
+  await expect(label(page,'开门动作')).toHaveValue('D2');
+  await expect(label(page,'开门来源')).toHaveValue('outside');
+  await expect(label(page,'请求许可 · 乘客自助开门使能')).toHaveValue('on');
+  await click(page,'核对反馈');
+  await click(page,'取消');
+  await click(page,'灯光与背光');
+  await expect(label(page,'启用司机 STOP')).toBeChecked();
+  await page.getByText(/联动背光 · .* 个/).click();
+  await expect(label(page,'轮椅下车请求')).toBeChecked();
+  await click(page,'核对反馈');
+  await click(page,'确认变更');
+  const {project}=await readOrder(page);
+  expect(project.rules.groups[0]).toMatchObject({requires:[{id:'enable',on:true}],linked:['access'],
+    operate:{door:'D2',source:'outside'},lights:[{channel:'bell'},{channel:'driver'}]});
+});
