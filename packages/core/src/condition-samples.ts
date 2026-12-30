@@ -1,6 +1,6 @@
 import type { Condition, StateTest, VehicleRule } from './customer';
 import { conditionHolds } from './condition';
-import { powerEdge, type Dimension, type EventPolicies, type ConditionValue as Value } from './event-policies';
+import { consistentFeedback, powerEdge, stillWaiting, type Dimension, type EventPolicies, type ConditionValue as Value } from './event-policies';
 export { eventPolicies, type ConditionValue, type Dimension, type EventPolicies } from './event-policies';
 
 export function visitTests(c:Condition,visit:(test:StateTest)=>void) {
@@ -105,6 +105,18 @@ export function sampleEvent(rules:VehicleRule[],subject:string,policies?:EventPo
   if (axis && arrival) axis.values=[trigger==='opened'?'open':'closed'];
   if (axis && motion) axis.values=[trigger,trigger==='opening'?'closing':'opening'];
 
+  // A hold prevents a close and reverses an ongoing one. The two
+  // sensor settings can independently guard departure and arrival.
+  const gate=policies?.gates.get(subject);
+  if (gate && (trigger==='closing' || trigger==='closed')) {
+    for (const id of gate.holds) {
+      const hold=dims.get('switch/'+id);
+      if (hold) hold.values=[false];
+    }
+    const sensor=dims.get('sensor/'+subject);
+    if (sensor && (trigger==='closing'?gate.sensor?.before:gate.sensor?.during)) sensor.values=[false];
+  }
+
   // doorEvent runs before evaluation. A full-open arrival can withdraw
   // existing demand, never accept a new request or activate another lamp.
   const clears=(id:string)=>{
@@ -142,18 +154,28 @@ export function sampleEvent(rules:VehicleRule[],subject:string,policies?:EventPo
     } else if (trigger==='power') continue;
     dims.set('previous/'+key,prior);
   }
-  return sample(dims,values=>{
+  const lights=[...dims.keys()].filter(k=>k.startsWith('light/'));
+  const previousLights=lights.filter(k=>past.has(k));
+  const table=sample(dims,values=>{
     const edge=trigger==='power'?powerEdge(values,dims,policies):undefined;
-    const current=(t:StateTest)=>matches(t,(edge?.after??values).get(field(t))!);
-    const previous=(t:StateTest)=>{
-      const key=field(t);
-      if (edge) return matches(t,edge.before.get(key)!);
-      const now=values.get(key)!;
-      if (arrival && (now==='waiting' || now===true)) return matches(t,now);
-      return matches(t,values.get('previous/'+key)??now);
+    const now=edge?.after??values;
+    const before=(key:string)=>{
+      if (edge) return edge.before.get(key);
+      const value=values.get(key);
+      if (arrival && (value==='waiting' || value===true)) return value;
+      return values.get('previous/'+key)??value;
     };
+    if (policies && trigger!=='switch' && trigger!=='power' && !stillWaiting(policies,now)) return;
+    if (policies && lights.length) {
+      if (now.get('power')!==false && !consistentFeedback(policies,lights,k=>now.get(k),clears)) return;
+      if (previousLights.length && before('power')!==false &&
+        !consistentFeedback(policies,previousLights,k=>past.has(k)?before(k):undefined)) return;
+    }
+    const current=(t:StateTest)=>matches(t,now.get(field(t))!);
+    const previous=(t:StateTest)=>matches(t,before(field(t))!);
     const branches=rules.map(r=>!conditionHolds(r.when,current)?'miss':
       r.mode==='enter' && conditionHolds(r.when,previous)?'unchanged':'hit');
     return {branches,dynamic:!!edge?.dynamic || (motion && !!axis && values.get(door)!==trigger)};
   },conditions);
+  return {...table,rows:table.rows.filter(row=>row!==undefined)};
 }
