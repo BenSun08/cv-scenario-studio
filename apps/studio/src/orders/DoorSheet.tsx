@@ -117,7 +117,13 @@ export function DoorSheet({p,door,initial,close,apply}:Props) {
       const next = configureDoor(p,door,v);
       if (next===p) throw Error('没有实际变化');
       const key=p.rules.policies.find(r=>r.door===door)!.id;
-      prepare({next,title:objectName(p,door)+' · '+openSources.map(s=>sourceLabel[s]+(v[s].close?' '+v[s].close!.ms+' ms':'手动关闭')).join(' / '),
+      const summary=openSources.map(source=>{
+        const timer=v[source].close;
+        const opening=sourceLabel[source]+'开门 → ';
+        if (!timer) return opening+'手动关闭';
+        return opening+(timer.requires.length?'条件满足后延时 '+timer.ms+' ms 关闭':timer.ms+' ms 后关闭');
+      });
+      prepare({next,title:objectName(p,door)+' · '+summary.join(' / '),
         rows:impactOf(p,[door,key])});
     } catch (e) {fail(String(e).slice(0,240));}
   }

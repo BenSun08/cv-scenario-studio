@@ -18,9 +18,12 @@ export function Quantity({label,value,set,min=1,max=3600000}:{
 export function Choice<T extends string>({label,value,set,options,disabled=false}:{
   label:string;value:T;set:(v:T)=>void;options:Record<T,string>;disabled?:boolean;
 }) {
-  return <label>{label}<select value={value} aria-label={label} disabled={disabled}
+  // A native picker can remember its last item index when the list changes.
+  // Give each ordered set of targets its own select, keeping focus on edits.
+  const keys=Object.keys(options);
+  return <label>{label}<select key={JSON.stringify(keys)} value={value} aria-label={label} disabled={disabled}
     onChange={e=>set(e.target.value as T)}>
-    {Object.keys(options).map(k=><option key={k} value={k}>{options[k as T]}</option>)}
+    {keys.map(k=><option key={k} value={k}>{options[k as T]}</option>)}
   </select></label>;
 }
 
