@@ -16,6 +16,15 @@ export function impactOf(p: StudioProject, roots: string[]): Impact[] {
     rows.push({ id, path });
     next.set(from, rows);
   };
+  // Power commands carry no object ID. Only an explicit vehicle scope
+  // reaches them, not a change to a mount contained in the vehicle.
+  if (roots.includes(p.vehicle.id)) {
+    for (const flow of [...p.scenarios.flows,...p.verification.cases.map(c=>c.sequence)]) {
+      for (const step of flow.steps) if (step.command?.kind==='power') {
+        append(p.vehicle.id,step.id,byId.get(step.id)!.path + '/command');
+      }
+    }
+  }
   for (const edge of linksOf(p)) {
     const path = edge.item.path + edge.field;
     append(edge.target, edge.owner, path);

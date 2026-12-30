@@ -13,4 +13,16 @@ async function read(bytes: Uint8Array) {
   return doc.project;
 }
 export const orbit = async () => read(await packageSample(makeSample()));
+// An independent check with no scene or explicit device reference.
+export async function quietStartup() {
+  const p=await orbit();
+  const flow=p.scenarios.flows.find(f=>f.id==='private-trip')!;
+  flow.initial.power=false;
+  flow.related=[];
+  const step=flow.steps[0]!;
+  step.command={kind:'power',on:true};
+  step.checks[0]!.expect={kind:'silent',scope:'caused',within:400};
+  p.scenarios.selected.push(flow.id);
+  return verify(p);
+}
 export const reopen = async (p: StudioProject) => read(await encodeEngineering(p, sampleResources()));

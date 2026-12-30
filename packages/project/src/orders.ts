@@ -1,5 +1,6 @@
 import { id, type Customer, type Initial } from '@cv/core';
 import { checkEngineering, sampleCapabilities, type ResourceReference, type StudioProject } from './engineering';
+import { invalidate } from './authoring';
 import { powerIssues } from './power';
 import { diagnoseRules } from './logic-diagnostics';
 import { compileGraph } from './exchange';
@@ -150,6 +151,8 @@ export function setInstallation(p: StudioProject, owner: string, status: Status,
     if (copy.studio.initialSource) copy.studio.initialSource.after = initial;
   }
   const next = refreshFields(copy, copy.order);
+  const prior = deviceRecord(p,owner);
+  if (prior && (prior.status!==status || prior.quantity!==count)) invalidate(next,[owner]);
   syncRecords(next);
   checkEngineering(next);
   return next;
