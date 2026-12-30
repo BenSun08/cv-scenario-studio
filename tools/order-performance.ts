@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Locator, type Page } from '@playwright/test';
 import { studioResources } from './resource-catalog';
 import { verifyMeasuredSave } from './order-load';
+import type { RulePhase, ruleCycle, rulePhases, verifyRuleSave } from './rule-performance';
 import type { Load } from './customer-load';
 import { report, sample, type Sample } from './measurement';
 import { browserSample, resources } from './profile-browser';
@@ -18,9 +19,10 @@ const paint = (page:Page) => page.evaluate(()=>new Promise<void>(done=>
   requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
 const control = '初态 · 乘客自助开门使能';
 type Save = (stage:string,data:unknown)=>void;
-type Phase = 'open' | 'edit' | 'view' | 'save';
+type Phase = 'open' | 'edit' | 'view' | 'save' | RulePhase;
+type RuleProfile = { rulePhases:typeof rulePhases; ruleCycle: typeof ruleCycle; verifyRuleSave: typeof verifyRuleSave };
 
-async function library(browser:Browser, fault:()=>void) {
+export async function library(browser:Browser, fault:()=>void) {
   const page = await browser.newPage({offline:true,viewport:{width:1366,height:768}});
   page.on('pageerror',fault);
   page.on('request',r=>{ if (/^(https?|wss?):/.test(r.url())) fault(); });
@@ -101,12 +103,13 @@ export async function startOrders(smoke:boolean, save:Save) {
   return report('startup',startup,'cold');
 }
 
-export async function measureOrders(size:Load, file:string, smoke:boolean, save:Save) {
+export async function measureOrders(size:Load, file:string, smoke:boolean, save:Save, rules?:RuleProfile) {
   const {tier,axis,...counts} = size;
   const catalog = studioResources();
   const browser = await chromium.launch({channel});
-  const records: Record<Phase,Sample[]> = {open:[],edit:[],view:[],save:[]};
-  const harness: Record<'edit' | 'view',Sample[]> = {edit:[],view:[]};
+  const phases:Phase[]=['open',...(rules?.rulePhases ?? ['edit','view'] as const),'save'];
+  const records = new Map<Phase,Sample[]>(phases.map(phase=>[phase,[]]));
+  const harness: Partial<Record<Phase,Sample[]>> = {};
   const memory: {at:number;phase:string;bytes:number|null;cpuSeconds:number;processes:number}[] = [];
   const renderings:Awaited<ReturnType<typeof rendering>>[] = [];
   const reads:{downloadMs:number;readMs:number;validateMs:number;bytes:number;digest:string}[] = [];
@@ -125,7 +128,7 @@ export async function measureOrders(size:Load, file:string, smoke:boolean, save:
   const snapshot = () => ({
     tier,axis,counts,smoke,channel,version:browser.version(),failed,reads,misses,renderings,harness,
     peakBrowserBytes:memory.reduce<number|null>((m,s)=>s.bytes===null?m:Math.max(m??0,s.bytes),null),
-    operations:Object.entries(records).map(([name,rows])=>report(name,rows)),
+    operations:[...records].map(([name,rows])=>report(name,rows)),
     peakHarnessBytes:process.resourceUsage().maxRSS*1024,
   });
   try {
@@ -139,16 +142,17 @@ export async function measureOrders(size:Load, file:string, smoke:boolean, save:
         let observed = 0;
         const wall = await browserSample(browser,async()=>{
           const ms = await action();
-          if (phase==='view'||phase==='edit') {
+          if (ms !== undefined) {
             assert.ok(typeof ms==='number' && ms>0 && Number.isFinite(ms));
             observed=ms;
           }
           assert.ok(!failed);
         },120000);
-        if (phase==='view'||phase==='edit') harness[phase].push(wall);
+        if (!['open','save','preview'].includes(phase)) (harness[phase]??=[]).push(wall);
         const row:Sample = wall.ok && observed ? {ok:true,ms:observed} : wall;
-        records[phase].push(row);
+        records.get(phase)!.push(row);
         save(phase+'-'+(i+1),row);
+        if (!row.ok) failed=true;
         assert.ok(row.ok);
       };
       try {
@@ -160,23 +164,26 @@ export async function measureOrders(size:Load, file:string, smoke:boolean, save:
           await paint(page);
         });
         await observe();
-        // Measure from issuing the edit, without Playwright's scrolling
-        // and pointer stability delays. Use the real React input handler.
-        await enabled.scrollIntoViewIfNeeded();
-        await run('edit',async()=>{
-          const elapsed = await feedback(enabled,'edit');
-          assert.ok(await enabled.isChecked());
-          assert.equal(await enabled.locator('..').locator('small').innerText(),'开');
-          assert.ok(await page.getByText('有未保存修改',{exact:true}).isVisible());
-          return elapsed;
-        });
-        await run('view',async()=>{
-          const elapsed = await feedback(button(page,'车辆与门'),'view');
-          assert.ok(await page.locator(vehicle).isVisible());
-          assert.equal(await label(page,'2 号门中心 mm').inputValue(),'6400');
-          return elapsed;
-        });
-        renderings.push(await rendering(page));
+        if (rules) await rules.ruleCycle(page,run);
+        else {
+          // Measure from issuing the edit, without Playwright's scrolling
+          // and pointer stability delays. Use the real React input handler.
+          await enabled.scrollIntoViewIfNeeded();
+          await run('edit',async()=>{
+            const elapsed = await feedback(enabled,'edit');
+            assert.ok(await enabled.isChecked());
+            assert.equal(await enabled.locator('..').locator('small').innerText(),'开');
+            assert.ok(await page.getByText('有未保存修改',{exact:true}).isVisible());
+            return elapsed;
+          });
+          await run('view',async()=>{
+            const elapsed = await feedback(button(page,'车辆与门'),'view');
+            assert.ok(await page.locator(vehicle).isVisible());
+            assert.equal(await label(page,'2 号门中心 mm').inputValue(),'6400');
+            return elapsed;
+          });
+          renderings.push(await rendering(page));
+        }
         await observe();
         await run('save',async()=>{
           const begin = performance.now();
@@ -187,7 +194,8 @@ export async function measureOrders(size:Load, file:string, smoke:boolean, save:
           const written = performance.now();
           const bytes = await readFile(path);
           const read = performance.now();
-          await verifyMeasuredSave(size,bytes,catalog);
+          if (rules) await rules.verifyRuleSave(size,bytes,catalog);
+          else await verifyMeasuredSave(size,bytes,catalog);
           const digest = createHash('sha256').update(bytes).digest('hex');
           reads.push({downloadMs:written-begin,readMs:read-written,validateMs:performance.now()-read,bytes:bytes.length,digest});
         });
@@ -195,9 +203,21 @@ export async function measureOrders(size:Load, file:string, smoke:boolean, save:
         save('cycle-'+(i+1),snapshot());
       } finally { await page.close(); }
     }
+  } catch(error) {
+    failed=true;
+    throw error;
   } finally {
     clearInterval(timer);
-    await sampling;
+    // Closing a timed-out renderer can strand an in-flight CDP sample.
+    // Keep the failure log even if the process no longer answers.
+    if (sampling) {
+      let guard:ReturnType<typeof setTimeout>|undefined;
+      try {
+        await Promise.race([sampling,new Promise<void>(done=>{
+          guard=setTimeout(()=>{misses++;done();},2000);
+        })]);
+      } finally {clearTimeout(guard);}
+    }
     save('memory',memory);
     save('results',snapshot());
     await browser.close();

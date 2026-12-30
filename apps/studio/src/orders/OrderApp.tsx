@@ -13,6 +13,7 @@ import { ButtonSheet } from './ButtonSheet';
 import { DelayPanel } from './DelayPanel';
 import { DoorPanel } from './DoorPanel';
 import { DevicePanel } from './DevicePanel';
+import { RecheckList } from './ImpactSheet';
 import { LogicPanel } from './LogicPanel';
 import { PathPanel } from './PathPanel';
 import { RequestPanel } from './RequestPanel';
@@ -208,12 +209,7 @@ function EditOrder({ draft, workspace, close }: {
       })} />}
     {tab === '差异' && <div className="panel pane-body">
       <h2>与上次保存或打开的工程比较</h2>
-      {!!p.studio.recheck?.length && <details className="reference-intro">
-        <summary>待复验 · 相关流程、预期、用例与文案共 {p.studio.recheck.length} 项</summary>
-        <p>已有验证已过期。重新核实来源不会修改独立预期，也不会使原试演重新有效。</p>
-        {p.studio.recheck.slice(0,100).map(id=><p key={id}>{objectName(p,id)}</p>)}
-        {p.studio.recheck.length > 100 && <small>仅列前 100 项</small>}
-      </details>}
+      {!!p.studio.recheck?.length && <RecheckList p={p} />}
       <Differences entries={changes(draft.baseline, p)} />
       {p.studio.reference && <details>
         <summary>参考对象映射 · {p.studio.mapping?.length}</summary>

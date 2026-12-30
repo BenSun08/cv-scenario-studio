@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ObservationReply } from '@cv/core';
+import { CustomerPayloadSizeError, type ObservationReply } from '@cv/core';
 import { orderNumber, type StudioProject } from '@cv/project';
 import { Icon } from '../Icons';
 import { makeTrial, TrialFrame, type Trial } from './TrialFrame';
@@ -47,8 +47,9 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
       if (nonce.current !== attempt) return;
       setTrial(next);
       wait(false);
-    } catch {
-      if (nonce.current === attempt) stop({version});
+    } catch(e) {
+      if (nonce.current === attempt) stop(e instanceof CustomerPayloadSizeError ?
+        '播放器数据超过 64,000,000 个编码字符。请减少已用图案的大小后重试。草稿仍在。' : {version});
     }
   }
   const accept = useCallback((value:ObservationReply) => {

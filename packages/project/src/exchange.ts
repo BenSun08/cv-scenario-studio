@@ -69,19 +69,31 @@ function index(p: ExchangeSample, items: Items) {
 // upstream parameter, missing side or pending review invalidates a label.
 function resolveText(p: EngineeringGraph, items: Items) {
   const labels = p.translations.entries;
+  // A large order has tens of thousands of translated steps and
+  // observations. Resolve each owner once, retaining uniqueness checks.
+  const byOwner = new Map(labels.map(t=>[t.owner,t]));
+  requireValue(byOwner.size===labels.length,'translations · duplicate owner');
+  const sources = new Map<string,EngineeringGraph['sources']['records']>();
+  for (const r of p.sources.records) {
+    if (r.field!=='/override/en' && r.field!=='/override/zh') continue;
+    const rows = sources.get(r.owner) ?? [];
+    rows.push(r);
+    sources.set(r.owner,rows);
+  }
   const owners = items.filter(x => x.kind === 'Order' || 'name' in x.node);
   requireValue(owners.length === labels.length, 'translations · incomplete');
   const length = (p.vehicle.body.sections.reduce((n, s) => n + s.lengthMm, 0) + p.vehicle.body.jointMm) / 1000;
   for (const { node, id, kind } of owners) {
     const field = kind === 'Order' ? 'model' : 'name';
-    const text = one(labels.filter(t => t.owner === id && t.field === field), 'translations · ' + id);
+    const text = byOwner.get(id);
+    requireValue(text && text.field===field, 'translations · ' + id);
     const owner = node as unknown as Record<typeof field, Words>;
     requireValue(text.verified, text.id);
     const base = text.override ?? owner[field];
     for (const lang of ['en', 'zh'] as const) {
       if (text.override) {
-        const source = one(p.sources.records.filter(r =>
-          r.owner === text.id && r.field === '/override/' + lang), text.id + ' · override source');
+        const source = one((sources.get(text.id) ?? []).filter(r =>
+          r.field === '/override/' + lang), text.id + ' · override source');
         requireValue(source.overridden && source.reference === owner[field][lang], text.id + ' · template changed');
       }
       let value = base[lang];

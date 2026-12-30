@@ -1,7 +1,8 @@
 export type Sample = { ms: number; ok: true } |
   { ms: number; ok: false; code: 'timeout' | 'assertion' | 'operation' };
 
-const phases = ['startup', 'open', 'edit', 'view', 'save', 'batch', 'preview', 'export', 'play', 'language', 'frame'];
+const phases = ['startup', 'open', 'edit', 'view', 'save', 'batch', 'preview', 'export', 'play', 'language', 'frame',
+  'decision', 'impact', 'confirm', 'matrix', 'response'];
 const codes = ['timeout', 'assertion', 'operation', 'missing', 'mismatch'];
 
 // Only finite sample indices and a small enumerated vocabulary leave the
