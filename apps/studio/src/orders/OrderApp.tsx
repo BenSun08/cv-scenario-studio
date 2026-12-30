@@ -9,6 +9,8 @@ import { WorkspaceSettings } from './WorkspaceSettings';
 import { Differences, Sheet, SheetGuard } from './OrderControls';
 import { InitialPanel, type Edit } from './InitialPanel';
 import type { EntryPoint } from './AddDeviceSheet';
+import { ButtonSheet } from './ButtonSheet';
+import { DelayPanel } from './DelayPanel';
 import { DevicePanel } from './DevicePanel';
 import { TrialPanel } from './TrialPanel';
 import { objectName } from './labels';
@@ -18,7 +20,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '试演与反查', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '试演与反查', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -47,11 +49,14 @@ function EditOrder({ draft, workspace, close }: {
   const [lastTrial, rememberTrial] = useState<number>();
   const [dialog, guard] = useState(false);
   const [inspected, setInspected] = useState(false);
+  const [properties,editButton] = useState<'quick'|'full'>();
+  const [matrix, visitMatrix] = useState(false);
+  const [matrixInput, setMatrixInput] = useState(false);
   const [geometryInput, setGeometryInput] = useState(false);
   const [recovered, setRecovered] = useState(-1);
   const [external, setExternal] = useState<ReturnType<typeof compareOrders>>();
   const p = draft.project;
-  const pending = geometryInput || choices.size > 0 || note !== undefined && note !== p.order.note;
+  const pending = matrixInput || geometryInput || choices.size > 0 || note !== undefined && note !== p.order.note;
   const dirty = draft.dirty || pending || dialog;
   const session = workspace?.id ?? '';
   const version = draft.version;
@@ -143,7 +148,7 @@ function EditOrder({ draft, workspace, close }: {
       {draft.original && desktop && <button onClick={() => void compareOriginal()}>与磁盘原件比较</button>}</div>}
     <div className="work-tabs">
       <nav aria-label="工作台">
-        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { if (t === '车辆与门') setInspected(true); switchTab(t); }}>{t}</button>)}
+        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { if (t === '车辆与门') setInspected(true); if (t === '参数矩阵') visitMatrix(true); switchTab(t); }}>{t}</button>)}
       </nav>
       <div className="row">
         <span className="current-object">选中 · <strong data-testid="selected-id" data-id={selected}>{objectName(p,selected)}</strong></span>
@@ -157,12 +162,16 @@ function EditOrder({ draft, workspace, close }: {
         locate={locate} addSensor={door => { begin({door, sensor:true}); switchTab('设备与场景'); }} />
     </div>
     {inspected && <div hidden={tab !== '车辆与门'}>
-      <VehiclePanel add={door => { begin({ door }); switchTab('设备与场景'); }} p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
+      <VehiclePanel quick={()=>editButton('quick')} add={door => { begin({ door }); switchTab('设备与场景'); }} p={p} apply={apply} selected={selected} select={select} pending={setGeometryInput}
         sources={() => switchTab('来源核实')} />
     </div>}
+    {matrix && <div hidden={tab !== '参数矩阵'}>
+      <DelayPanel p={p} reference={draft.reference} selected={selected} select={select} apply={apply} pending={setMatrixInput} />
+    </div>}
+    {matrixInput && tab !== '参数矩阵' && <p className="order-issue">参数矩阵有未应用的输入，返回矩阵核对或清空。</p>}
     {tab === '试演与反查' && <TrialPanel p={p} version={version} selected={selected} select={select} pending={pending}
       previous={lastTrial} remember={rememberTrial} locate={locate} />}
-    {tab === '设备与场景' && <DevicePanel trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
+    {tab === '设备与场景' && <DevicePanel editButton={()=>editButton('full')} trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
       add={begin} locked={geometryInput} sources={() => switchTab('来源核实')} locate={id => {
         select(id); setInspected(true); switchTab('车辆与门');
       }} />}
@@ -176,6 +185,12 @@ function EditOrder({ draft, workspace, close }: {
       })} />}
     {tab === '差异' && <div className="panel pane-body">
       <h2>与上次保存或打开的工程比较</h2>
+      {!!p.studio.recheck?.length && <details className="reference-intro">
+        <summary>待复验 · 相关流程、预期、用例与文案共 {p.studio.recheck.length} 项</summary>
+        <p>已有验证已过期。重新核实来源不会修改独立预期，也不会使原试演重新有效。</p>
+        {p.studio.recheck.slice(0,100).map(id=><p key={id}>{objectName(p,id)}</p>)}
+        {p.studio.recheck.length > 100 && <small>仅列前 100 项</small>}
+      </details>}
       <Differences entries={changes(draft.baseline, p)} />
       {p.studio.reference && <details>
         <summary>参考对象映射 · {p.studio.mapping?.length}</summary>
@@ -184,6 +199,8 @@ function EditOrder({ draft, workspace, close }: {
       </details>}
     </div>}
     <div className="order-message" role="status">{busy ? '正在校验写入…' : message}</div>
+    {properties && <ButtonSheet p={p} reference={draft.reference} id={selected} apply={apply} select={select}
+      locate={()=>{setInspected(true); switchTab('车辆与门');}} quick={properties==='quick'} close={()=>editButton(undefined)} />}
     {external && <Sheet title="比较" onClose={() => setExternal(undefined)}>
       <h2>{relations[external.relation]} · 磁盘原件 → 当前草稿</h2>
       <Differences entries={external.differences} />
@@ -211,7 +228,7 @@ export function OrderApp() {
         <span className="connection">{desktop ? '桌面工作区' : '离线文件模式'}</span>
         {!draft && <button onClick={() => setSettings(v => !v)}>工作空间与诊断</button>}
         <button onClick={() => notices.current?.showModal()}>资源许可</button>
-        <span className="edition">M4</span>
+        <span className="edition">M5</span>
       </div>
     </header>
     <dialog ref={notices} className="notices panel" aria-label="资源许可">

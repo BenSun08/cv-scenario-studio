@@ -22,7 +22,7 @@ export function fleet(layout: Customer['layout'] = 'solo-3'): Customer {
         requires: permission, memory: number === 3 ? 8000 : 0, close: timed(5000), renew: true,
       },
       inside: number === 1 ? { ...manual } : {
-        requires: permission, memory: 0, close: timed(7000), renew: true,
+        requires: permission.map(s => ({ ...s })), memory: 0, close: timed(7000), renew: true,
       },
     });
   }
@@ -41,7 +41,7 @@ export function fleet(layout: Customer['layout'] = 'solo-3'): Customer {
       backlight: { off: 'dark', standby: 'dark', ready: 'green', waiting: 'red', active: 'red' },
     });
     groups.push({
-      id: group, name, clear, at: 'opening', whenOpenMs: ordinary ? 1300 : null, onClosing: 'finish',
+      id: group, name: { ...name }, clear, at: 'opening', whenOpenMs: ordinary ? 1300 : null, onClosing: 'finish',
       operate: service === 'door' ? { door, source: mount === 'leaf' ? 'outside' : 'inside' } : null,
       requires: [], repeat: { retime: false, ring: false, refresh: false }, linked: [],
       lights: outputs.map(channel => ({

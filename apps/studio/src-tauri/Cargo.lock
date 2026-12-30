@@ -442,7 +442,7 @@ dependencies = [
 
 [[package]]
 name = "cv-studio"
-version = "0.4.0-m4"
+version = "0.5.0-m5"
 dependencies = [
  "base64 0.23.1",
  "rfd",

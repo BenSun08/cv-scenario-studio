@@ -92,6 +92,8 @@ export function referenceOrder(p: StudioProject, raw: string, flows = p.scenario
   m.workingSave = 0;
   copy.studio = { ...copy.studio, number, history: [], savedAt: null, reference: parentOf(p),
     mapping: [...map].map(([from, to]) => ({ from, to })) };
+  delete copy.studio.referenceDigest;
+  if (copy.studio.recheck) copy.studio.recheck = copy.studio.recheck.filter(id => map.has(id)).map(mapped);
   if (copy.studio.installations) for (const r of copy.studio.installations) r.owner = mapped(r.owner);
   if (copy.studio.initialSource) {
     copy.studio.initialSource = { ...copy.studio.initialSource, after: copy.order.initial };
