@@ -2,9 +2,9 @@ import type { Intent, VehicleRule } from './customer';
 import { drive } from './gates';
 import { byId } from './order';
 import { cancelWaiting, release, request } from './riders';
-import type { Cause, World } from './world';
+import type { Cause, RuleVisit, World } from './world';
 
-type Proposal = { intent: Intent; priority: number; cause: Cause; rule: string | null };
+type Proposal = { intent: Intent; priority: number; cause: Cause; rule: string | null; visit?: RuleVisit };
 
 export function rememberConditions(w: World) {
   for (const rule of w.order.rules) w.state.edges[rule.id] = w.test(rule.when);
@@ -26,13 +26,21 @@ export function evaluate(w: World, trigger: VehicleRule['trigger'], target: stri
   });
   for (const rule of w.order.rules) {
     if (rule.trigger !== trigger || !rule.scope.includes(target)) continue;
-    const matches = w.test(rule.when);
-    const entered = matches && !w.state.edges[rule.id];
+    const reads = w.visits ? [] as RuleVisit['reads'] : undefined;
+    const matches = w.test(rule.when, reads);
+    const previous = !!w.state.edges[rule.id];
+    const entered = matches && !previous;
     const skip = rule.mode === 'enter' && matches && !entered;
-    const branch = w.emit(cause, 'rule', rule.id, skip ? 'unchanged' : matches ? 'hit' : 'miss');
+    const value = skip ? 'unchanged' : matches ? 'hit' : 'miss';
+    const branch = w.emit(cause, 'rule', rule.id, value);
+    let visit: RuleVisit | undefined;
+    if (reads && w.visits) {
+      visit = { event: branch.parents[0]!, rule: rule.id, previous, branch: value, reads, blocked: [] };
+      w.visits.push(visit);
+    }
     if (skip) continue;
     for (const intent of matches ? rule.hit : rule.miss)
-      offer({ intent, priority: rule.priority, cause: branch, rule: rule.id });
+      offer({ intent, priority: rule.priority, cause: branch, rule: rule.id, ...(visit && { visit }) });
   }
   // Resolve the complete set before any domain handler can mutate state.
   const chosen: Proposal[] = [];
@@ -41,6 +49,8 @@ export function evaluate(w: World, trigger: VehicleRule['trigger'], target: stri
     const winners = items.filter(p => p.priority === best);
     if (new Set(winners.map(p => p.intent.kind)).size !== 1)
       throw new Error('Unresolved intent conflict for ' + id);
+    if (w.visits) for (const item of items) if (item.priority < best)
+      item.visit?.blocked.push({ target: id, winner: winners[0]!.rule!, priority: best });
     chosen.push({ ...winners[0]!, cause: { ...cause, parents: winners.flatMap(p => p.cause.parents) } });
   }
   for (const proposal of chosen) {

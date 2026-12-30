@@ -5,6 +5,7 @@ import {
   iconSchema, profileCapability, profileSchema, verifyIcons, matchesResource, templateAsset, templateCapability,
   type Profile, type TemplateRole,
 } from './profile-contract';
+import { ruleInfo, ruleCapability } from './rule-contract';
 import { inventory, references } from './exchange-map';
 import { readMembers, writeMembers } from './engineering-zip';
 
@@ -43,6 +44,7 @@ export const studioSchema = exchangeSchema.extend({
     reference: exchangeSchema.shape.manifest.shape.parent.optional(),
     referenceDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     recheck: z.array(id).optional(),
+    ruleInfo: z.array(ruleInfo).max(4096).optional(),
     mapping: z.array(z.strictObject({ from: id, to: id })).optional(),
     installations: z.array(z.strictObject({
       owner: id, status: z.enum(['present', 'absent', 'unknown']), quantity: z.int().positive().nullable(),
@@ -71,7 +73,7 @@ function unique(ids: string[], path: string) {
 function resourceGaps(p: StudioProject, available: ResourceReference[]) {
   const required = unique(p.manifest.required, 'manifest.required');
   for (const c of sampleCapabilities) check(required.has(c), 'manifest.required · ' + c);
-  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
+  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && c !== ruleCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
   const assets = p.assets.references;
   unique(assets.map(a => a.id), 'assets/references');
   for (const a of assets) {
@@ -131,6 +133,16 @@ export function checkEngineering(p: StudioProject) {
     check(p.studio.reference && p.studio.reference.project !== m.id, 'studio.mapping · parent');
     unique(p.studio.mapping.map(m => m.from), 'studio.mapping · from');
     unique(p.studio.mapping.map(m => m.to), 'studio.mapping · to');
+  }
+  const info = p.studio.ruleInfo ?? [];
+  unique(info.map(i=>i.owner),'studio.ruleInfo');
+  for (const {owner,preset} of info) {
+    check(objects.get(owner)?.kind==='Rule' && m.required.includes(ruleCapability),'规则版本与编辑能力 · '+owner);
+    if (preset) {
+      const needs = unique(preset.required,'功能预设 · '+owner);
+      check(preset.values.id===owner && needs.has(ruleCapability) && needs.has('rule-branches') && needs.has('request-bindings')
+        && preset.required.every(c=>m.required.includes(c)),'功能预设依赖 · '+owner);
+    }
   }
   const profiles = p.studio.profiles ?? [];
   if (profiles.length || p.assets.icons?.length) check(m.required.includes(profileCapability), 'manifest.required · ' + profileCapability);

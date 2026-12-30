@@ -78,6 +78,8 @@ Open **设备与场景 → 按钮属性** for the selected button. Compare a sav
 
 Open **请求与反馈** to select or add a request. **编辑反馈** changes clearing doors, repeat behavior, each lamp’s duration and buzzer overlap. A finite lamp can finish its remaining time after release. Choose **恢复默认** on one lamp to follow its request again. In **试演与反查** select 轮椅, locate 上车辅助请求 and compare S05 with S13. Switching scenes keeps one request. With 普通下车 and 轮椅下车 active, opening door 1 clears only the ordinary request. Driver STOP stays on until door 2 opens. See the [customer acceptance examples](docs/product/customer-demo/requests.md#验收示例).
 
+Under **业务规则**, choose **功能预设** to link a switch to an existing request. **L1 规则** edits the conditions and branches. **L2 判定表** lists the states checked, any unexamined combinations and branches to try. After source verification, open **L3 事件回放**, start from the order’s initial state and turn the switch on. Select the condition, lamp or timer in the trace to edit it. Verify the change and use **从同一初态重放** to repeat the same timed inputs. A matching local reference shows both event sequences in order. Reset discards the current trial’s inputs.
+
 ### M4 workspace
 
 Build with `npm run build:studio`. The [desktop trial](#desktop-trial) opens the order library. In Windows PowerShell, start a separate workspace with `.\CV-Scenario-Studio.exe --workspace "D:\订单试验\样例"`. Use **工作空间与诊断** to switch to another folder or inspect the loaded resources. When moving between computers, close Studio and copy the entire workspace to a separate writable location.

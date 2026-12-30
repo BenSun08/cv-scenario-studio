@@ -12,6 +12,8 @@ import type { EntryPoint } from './AddDeviceSheet';
 import { ButtonSheet } from './ButtonSheet';
 import { DelayPanel } from './DelayPanel';
 import { DevicePanel } from './DevicePanel';
+import { LogicPanel } from './LogicPanel';
+import { PathPanel } from './PathPanel';
 import { RequestPanel } from './RequestPanel';
 import { TrialPanel } from './TrialPanel';
 import { objectName } from './labels';
@@ -21,7 +23,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '试演与反查', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '业务规则', '事件回放', '试演与反查', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -51,6 +53,7 @@ function EditOrder({ draft, workspace, close }: {
   const [dialog, guard] = useState(false);
   const [inspected, setInspected] = useState(false);
   const [properties,editButton] = useState<'quick'|'full'>();
+  const [path, visitPath] = useState(false);
   const [matrix, visitMatrix] = useState(false);
   const [matrixInput, setMatrixInput] = useState(false);
   const [geometryInput, setGeometryInput] = useState(false);
@@ -153,7 +156,7 @@ function EditOrder({ draft, workspace, close }: {
       {draft.original && desktop && <button onClick={() => void compareOriginal()}>与磁盘原件比较</button>}</div>}
     <div className="work-tabs">
       <nav aria-label="工作台">
-        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { if (t === '车辆与门') setInspected(true); if (t === '参数矩阵') visitMatrix(true); switchTab(t); }}>{t}</button>)}
+        {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { if (t === '车辆与门') setInspected(true); if (t === '参数矩阵') visitMatrix(true); if (t === '事件回放') visitPath(true); switchTab(t); }}>{t}</button>)}
       </nav>
       <div className="row">
         <span className="current-object">选中 · <strong data-testid="selected-id" data-id={selected}>{objectName(p,selected)}</strong></span>
@@ -174,6 +177,13 @@ function EditOrder({ draft, workspace, close }: {
       <DelayPanel p={p} reference={draft.reference} selected={selected} select={select} apply={apply} pending={setMatrixInput} />
     </div>}
     {matrixInput && tab !== '参数矩阵' && <p className="order-issue">参数矩阵有未应用的输入，返回矩阵核对或清空。</p>}
+    {tab === '业务规则' && <LogicPanel p={p} selected={selected} select={select} apply={apply}
+      replay={id=>{select(id);visitPath(true);switchTab('事件回放');}}/>}
+    {path && <div hidden={tab !== '事件回放'}>
+      <PathPanel p={p} version={version} reference={draft.reference} selected={selected} select={select}
+        apply={apply} pending={pending} sources={()=>switchTab('来源核实')}
+        matrix={id=>{select(id);visitMatrix(true);switchTab('参数矩阵');}}/>
+    </div>}
     {tab === '请求与反馈' && <RequestPanel p={p} selected={selected} select={select} apply={apply}
       trace={id=>{select(id);switchTab('试演与反查');}} locate={id=>locate(id,true)}/>}
     {tab === '试演与反查' && <TrialPanel request={request} p={p} version={version} selected={selected} select={select} pending={pending}

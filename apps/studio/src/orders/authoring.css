@@ -17,3 +17,21 @@
   .authoring-panes { grid-template-columns:minmax(0,1fr); }
   .choice-list { max-height:180px; }
 }
+.authoring-panes .section-title button[aria-pressed=true] { color:#064c9d; background:#e1efff; border-color:#3983d4; }
+.test-block { display:grid; gap:10px; min-width:0; padding-left:12px; border-left:3px solid #abc9e9; }
+.test-block > button { justify-self:start; }
+.intent-row { display:grid; gap:10px; align-items:end; grid-template-columns:1fr 1.4fr auto; }
+.intent-row label { font-size:13px; }
+.intent-row :is(select,button) { height:38px; }
+.logic-table { max-height:365px; }
+.logic-table thead { position:sticky; top:0; }
+.logic-table td:last-child { min-width:160px; }
+.event-log { margin:0; padding:0; list-style:none; font-size:14px; line-height:1.55; }
+.event-log li { display:grid; grid-template-columns:95px minmax(0,1fr); border-bottom:1px solid var(--line); padding:12px 0; }
+.event-log small { display:block; line-height:1.6; color:var(--muted); }
+.event-log p { margin:3px 0; overflow-wrap:anywhere; }
+.event-log li[data-kind=rule] { background:#eff6ff; }
+.event-log li:is([data-kind=rejected],[data-kind=pending]) { background:#fff7eb; }
+.event-log button { margin-top:6px; }
+.event-time { text-align:right; font-variant-numeric:tabular-nums; padding-right:14px; color:#135691; }
+.logic-notes { display:grid; gap:8px; max-height:205px; overflow:auto; }
