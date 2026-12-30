@@ -11,6 +11,7 @@ import { InitialPanel, type Edit } from './InitialPanel';
 import type { EntryPoint } from './AddDeviceSheet';
 import { ButtonSheet } from './ButtonSheet';
 import { DelayPanel } from './DelayPanel';
+import { DoorPanel } from './DoorPanel';
 import { DevicePanel } from './DevicePanel';
 import { LogicPanel } from './LogicPanel';
 import { PathPanel } from './PathPanel';
@@ -23,7 +24,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '业务规则', '事件回放', '试演与反查', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -53,6 +54,7 @@ function EditOrder({ draft, workspace, close }: {
   const [dialog, guard] = useState(false);
   const [inspected, setInspected] = useState(false);
   const [properties,editButton] = useState<'quick'|'full'>();
+  const [liveDoors, showDoors] = useState(false);
   const [path, visitPath] = useState(false);
   const [matrix, visitMatrix] = useState(false);
   const [matrixInput, setMatrixInput] = useState(false);
@@ -178,9 +180,13 @@ function EditOrder({ draft, workspace, close }: {
     </div>}
     {matrixInput && tab !== '参数矩阵' && <p className="order-issue">参数矩阵有未应用的输入，返回矩阵核对或清空。</p>}
     {tab === '业务规则' && <LogicPanel p={p} selected={selected} select={select} apply={apply}
-      replay={id=>{select(id);visitPath(true);switchTab('事件回放');}}/>}
+      replay={id=>{select(id);showDoors(false);visitPath(true);switchTab('事件回放');}}/>}
+    {tab==='车门控制' && <DoorPanel p={p} selected={selected} select={select} apply={apply} locked={pending}
+      live={()=>{showDoors(true);visitPath(true);switchTab('事件回放');}} request={request}
+      sources={id=>locate(id,false)} add={door=>{begin({door,sensor:true});switchTab('设备与场景');}}/>}
     {path && <div hidden={tab !== '事件回放'}>
-      <PathPanel p={p} version={version} reference={draft.reference} selected={selected} select={select}
+      <PathPanel active={tab==='事件回放'} doors={liveDoors} showDoors={showDoors}
+        configure={id=>{select(id);switchTab('车门控制');}} p={p} version={version} reference={draft.reference} selected={selected} select={select}
         apply={apply} pending={pending} sources={()=>switchTab('来源核实')}
         matrix={id=>{select(id);visitMatrix(true);switchTab('参数矩阵');}}/>
     </div>}

@@ -18,6 +18,8 @@ export * from './profiles';
 export * from './device-template';
 export * from './feedback-paths';
 export * from './matrix';
+export * from './doors';
+export * from './power';
 export * from './buttons';
 export * from './representatives';
 export { affectedChecks, mappedOrigin, type ReferenceCopy } from './authoring';

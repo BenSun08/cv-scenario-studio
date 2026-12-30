@@ -3,12 +3,15 @@ import type { Initial } from '@cv/core';
 import { replayPath, type ReferenceCopy, type Replay, type StudioProject, type TrialStep } from '@cv/project';
 import type { Edit } from './InitialPanel';
 import { objectName } from './labels';
+import { LiveDoors } from './LiveDoors';
+import { PowerSheet } from './PowerSheet';
 import { Comparison, PathEvents } from './PathEvents';
 import { PathInputs, stepName } from './PathInputs';
 import { RequestSheet } from './RequestPanel';
 import { RuleSheet } from './RuleSheet';
 
-type Props = {p:StudioProject;version:number;reference:ReferenceCopy;selected:string;select:(id:string)=>void;
+type Props = {active:boolean;doors:boolean;showDoors:(v:boolean)=>void;configure:(id:string)=>void;
+  p:StudioProject;version:number;reference:ReferenceCopy;selected:string;select:(id:string)=>void;
   pending:boolean;apply:Edit;matrix:(door:string)=>void;sources:()=>void};
 type Session = {initial:Initial;steps:TrialStep[];version:number;run:Replay;serial:number};
 
@@ -17,10 +20,12 @@ function describe(p:StudioProject,s:Initial) {
   return [s.power?'上电':'断电','开启开关 '+names(s.on),'全开门 '+names(s.open),'阻挡 '+names(s.obstructed)].join(' · ');
 }
 
-export function PathPanel({p,version,reference,selected,select,pending,apply,matrix,sources}:Props) {
+export function PathPanel({active,doors,showDoors,configure,p,version,reference,selected,select,pending,apply,matrix,sources}:Props) {
   const [session,save] = useState<Session>();
   const [failure,fail] = useState('');
+  const [power,showPower] = useState(false);
   const [editor,edit] = useState<string>();
+  if (!active) return null;
   const live = session && version===session.version && !pending ? session : undefined;
   const current = live?.run.current;
   const group = p.rules.groups.find(g=>g.id===editor);
@@ -53,7 +58,9 @@ export function PathPanel({p,version,reference,selected,select,pending,apply,mat
       </div>
     </aside>
     <section className="panel">
-      <div className="section-title"><h2>L3 · 实际路径</h2>
+      <div className="section-title"><div className="row">
+        <button aria-pressed={!doors} onClick={()=>showDoors(false)}>L3 实际路径</button>
+        <button aria-pressed={doors} onClick={()=>showDoors(true)}>G3 实时门控</button></div>
         {current && <strong>{current.sim.now} ms · {current.sim.events.length} 项事件</strong>}</div>
       <div className="pane-body">
         {!session && <p>从订单初态开始，选择按钮、开关或车门操作。输入记录仅用于本次试演。</p>}
@@ -66,10 +73,12 @@ export function PathPanel({p,version,reference,selected,select,pending,apply,mat
           </div>
           {reference.reason && <small>{reference.reason}</small>}
           <Comparison key={'c'+live.serial} p={p} other={reference.project} run={live.run}/>
-          <PathEvents key={live.serial} p={p} path={current} edit={edit} timer={matrix}/>
+          {doors?<LiveDoors p={p} path={current} power={()=>showPower(true)} configure={configure}/>:
+            <PathEvents key={live.serial} p={p} path={current} edit={edit} timer={matrix}/>}
         </>}
       </div>
     </section>
+    {power && <PowerSheet p={p} apply={apply} close={()=>showPower(false)}/>}
     {editor && group && <RequestSheet {...props} group={group}/>}
     {editor && !group && <RuleSheet {...props} id={editor}/>}
   </div>;
