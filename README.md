@@ -84,6 +84,8 @@ Choose **车门控制**. Select door 2 in G2 to change its travel time, hold swi
 
 After verification, select **G3 实时门控**. Trigger the outside request before enabling it, advance the clock, then enable it. Compare the last operation with the source that controls closing. Release holds one at a time to see when a fresh countdown starts. Under **断电保持**, add an object, choose its clock and restoration policy, then review the entire list before applying. Use power off and on in G3 to compare the state before and after each transition.
 
+To check a change against an existing flow, import the complete ORBIT-417 sample and choose **继续修订 → 试演与反查**. Select **使能前按键的两种结果 → 复验当前流程**. Change door 2 outside from 4.1 to 3 seconds and verify its source. Run the same flow again and compare the two event times. The saved expectation stays at 4.1 ± 0.08 seconds. The customer player reports the early response as well. This local check uses the selected flow's own initial state and leaves the order’s independent checks and review evidence intact.
+
 ### M4 workspace
 
 Build with `npm run build:studio`. The [desktop trial](#desktop-trial) opens the order library. In Windows PowerShell, start a separate workspace with `.\CV-Scenario-Studio.exe --workspace "D:\订单试验\样例"`. Use **工作空间与诊断** to switch to another folder or inspect the loaded resources. When moving between computers, close Studio and copy the entire workspace to a separate writable location.

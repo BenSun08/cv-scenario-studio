@@ -6,6 +6,7 @@ import { makeTrial, TrialFrame, type Trial } from './TrialFrame';
 import { TrialFeedback } from './TrialFeedback';
 import { TrialNotice, type Locate } from './TrialNotice';
 import { channelName } from './labels';
+import { FlowReview } from './FlowReview';
 import './trial.css';
 
 type Props = {
@@ -71,6 +72,7 @@ export function TrialPanel({ p, version, selected, select, previous, remember, p
     {pending && <p className="order-issue">请先处理未应用输入。</p>}
     {failure && (typeof failure === 'string' ? <p role="alert" className="order-issue">{failure}</p> :
       <TrialNotice p={p} locate={locate} />)}
+    {!!p.scenarios.selected.length && <FlowReview key={version} p={p} pending={pending} />}
     <div className="trial-layout">
       <section className="trial-sheet panel">
         <div className="section-title"><h2>正式播放器</h2>

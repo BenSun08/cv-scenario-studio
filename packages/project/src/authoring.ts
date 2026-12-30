@@ -1,5 +1,6 @@
 import type { StudioProject } from './engineering';
 import { impactOf } from './impact';
+import { controlEffects } from './control-links';
 import { getField, type OriginRecord } from './order-records';
 
 // A normalized content hash is checked by the library when it resolves a
@@ -18,25 +19,33 @@ export function mappedOrigin(p: StudioProject, id: string, reference?: StudioPro
 
 // Keep independent checks and their wording untouched. Business changes
 // invalidate the use of previous evidence, including the explained path.
-// Follow both ends of an input binding and the group reached through a rule.
+// Use the same possible effects as G3. For a change review we also
+// invalidate references to inputs and bindings, even without a new event.
 export function affectedChecks(p: StudioProject, ids: string[]) {
-  const dirty = new Set(ids);
-  for (const policy of p.rules.policies) if (dirty.has(policy.id)) dirty.add(policy.door);
-  for (const rule of p.rules.logic) if (dirty.has(rule.id)) {
-    for (const subject of rule.scope) dirty.add(subject);
-    for (const op of [...rule.hit, ...rule.miss]) dirty.add(op.id);
-  }
-  for (const group of p.rules.groups) {
-    if (dirty.has(group.operate?.door ?? '') || group.lights.some(l => dirty.has(l.id))) dirty.add(group.id);
-    if (dirty.has(group.id)) {
-      if (group.operate) dirty.add(group.operate.door);
-      for (const lamp of group.lights) dirty.add(lamp.channel);
+  const dirty = controlEffects(p,ids,link=>{
+    for (const rule of p.rules.logic) {
+      for (const subject of rule.scope) link(rule.id,subject);
     }
-  }
-  for (const input of p.rules.inputs) if (dirty.has(input.id) || dirty.has(input.group)) dirty.add(input.button);
-  const impacts = impactOf(p,[...dirty]);
-  const scopes = new Set(['Flow','Expectation','Text','VerificationCase']);
-  return impacts.filter(i => scopes.has(i.kind));
+    for (const group of p.rules.groups) {
+      if (group.operate) link(group.operate.door,group.id);
+      for (const button of group.linked) link(group.id,button);
+      for (const lamp of group.lights) {
+        link(lamp.id,group.id);
+        link(group.id,lamp.id);
+      }
+      if (group.sound) {
+        link(group.sound.id,group.id);
+        link(group.id,group.sound.id);
+        link(group.id,group.sound.device);
+      }
+    }
+    for (const input of p.rules.inputs) {
+      link(input.id,input.button);
+      link(input.group,input.button);
+    }
+  });
+  const scopes = new Set(['Flow','Step','Expectation','Text','VerificationCase']);
+  return impactOf(p,[...dirty]).filter(i=>scopes.has(i.kind));
 }
 
 export function invalidate(p: StudioProject, ids: string[], before?: StudioProject) {

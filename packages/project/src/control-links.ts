@@ -1,9 +1,11 @@
 import { visitTests } from '@cv/core';
 import type { StudioProject } from './engineering';
 
+type Link = (from:string,to:string)=>void;
+
 // Possible effects only. The simulation determines which branch actually
 // ran. A rule may precede its input in the order or feed another rule.
-export function controlEffects(p:StudioProject,ids:string[]) {
+export function controlEffects(p:StudioProject,ids:string[],includeReferences?:(link:Link)=>void) {
   const edges = new Map<string,string[]>();
   const link = (from:string,to:string)=>{
     const next = edges.get(from) ?? [];
@@ -35,6 +37,7 @@ export function controlEffects(p:StudioProject,ids:string[]) {
     for (const lamp of group.lights) link(group.id,lamp.channel);
   }
   for (const {button,group} of p.rules.inputs) link(button,group);
+  includeReferences?.(link);
   const reached = new Set(ids);
   // Set iteration also visits newly inserted items, at most once each.
   for (const id of reached) for (const next of edges.get(id) ?? []) reached.add(next);
