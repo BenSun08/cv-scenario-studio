@@ -43,7 +43,7 @@ function EditOrder({ draft, workspace, close }: {
   draft: OrderDraft; workspace: Folder | null; close: () => void;
 }) {
   const [, refresh] = useReducer(n => n + 1, 0);
-  const [busy, setBusy] = useState(false);
+  const busy = draft.busy;
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [note, setNote] = useState<string>();
@@ -101,11 +101,13 @@ function EditOrder({ draft, workspace, close }: {
   }
 
   async function save(mode: Destination | 'copy') {
-    if (busy) return;
-    setBusy(true);
+    // The recovery timer may have fired before the previous render committed.
+    if (draft.saving || (mode === 'recovery' && (draft.busy || !draft.dirty || draft.version !== version))) return;
     setError(''); setMessage('');
     try {
-      const file = await draft.save(writer(session), mode);
+      const job = draft.save(writer(session), mode);
+      refresh();
+      const file = await job;
       if (mode === 'recovery') {
         setRecovered(version);
         setMessage('自动恢复副本已写入');
@@ -114,8 +116,11 @@ function EditOrder({ draft, workspace, close }: {
           mode === 'exchange' ? '交换副本已写入 exchange/' + file.name : '保存成功 · 已回读验证');
       }
     } catch (e) {
-      setError(e instanceof ProjectSizeError ? e.message : '写入失败，请重试或另存。' + String(e).slice(0, 240));
-    } finally { setBusy(false); refresh(); }
+      setMessage('');
+      const reason = e instanceof ProjectSizeError ? e.message : String(e).slice(0, 240);
+      setError(mode === 'recovery' ? '自动恢复写入失败。' + reason :
+        e instanceof ProjectSizeError ? reason : '写入失败，请重试或另存。' + reason);
+    } finally { refresh(); }
   }
 
   useEffect(() => {
@@ -126,6 +131,7 @@ function EditOrder({ draft, workspace, close }: {
   useCloseGuard(session, dirty, busy, setError);
 
   function back() {
+    if (draft.busy) return;
     if (dirty && !window.confirm('尚有未保存修改或未应用输入。确定离开当前工程？')) return;
     if (session) void setGuard(session, false, false).catch(() => setError('关闭保护状态未更新'));
     close();
@@ -149,10 +155,10 @@ function EditOrder({ draft, workspace, close }: {
         <button aria-label="撤销" title="撤销" disabled={!draft.canUndo || pending} onClick={() => history('undo')}><Icon name="undo" /></button>
         <button aria-label="重做" title="重做" disabled={!draft.canRedo || pending} onClick={() => history('redo')}><Icon name="redo" /></button>
         {desktop && <>
-          <button onClick={() => void save('exchange')} disabled={busy || pending}>写出交换副本</button>
-          <button onClick={() => void save('copy')} disabled={busy || pending}>另存为副本</button>
+          <button onClick={() => void save('exchange')} disabled={draft.saving || pending}>写出交换副本</button>
+          <button onClick={() => void save('copy')} disabled={draft.saving || pending}>另存为副本</button>
         </>}
-        <button className="primary" disabled={busy || pending} onClick={() => void save('orders')}><Icon name="save" />保存工程</button>
+        <button className="primary" disabled={draft.saving || pending} onClick={() => void save('orders')}><Icon name="save" />保存工程</button>
       </div>
     </section>
     {error && <div role="alert" className="error">{error}
@@ -217,7 +223,7 @@ function EditOrder({ draft, workspace, close }: {
         {p.studio.mapping?.map(row => <p key={row.from}>{row.from} → {row.to}</p>)}
       </details>}
     </div>}
-    <div className="order-message" role="status">{busy ? '正在校验写入…' : message}</div>
+    <div className="order-message" role="status">{draft.saving ? '正在校验写入…' : busy ? '正在写入自动恢复副本…' : message}</div>
     {properties && <ButtonSheet request={request} p={p} reference={draft.reference} id={selected} apply={apply} select={select}
       locate={()=>{setInspected(true); switchTab('车辆与门');}} quick={properties==='quick'} close={()=>editButton(undefined)} />}
     {external && <Sheet title="比较" onClose={() => setExternal(undefined)}>

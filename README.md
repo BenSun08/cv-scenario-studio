@@ -74,6 +74,8 @@ Use the same clean install from the root. These commands cover the Studio worksp
 
 Run `npm run build:studio` and open a copy of `apps/studio/dist/index.html` named `Studio-M5.html` in Chrome or Edge. The [workspace](#m4-workspace) and original order files remain available. Use a separate directory for each internal Windows build.
 
+On the M5 desktop, you can select **保存工程** while automatic recovery is writing. One manual save waits for that write to finish and uses the changes applied when you clicked. Wait for **保存成功 · 已回读验证**. If you kept editing, **有未保存修改** means the newer changes still need saving.
+
 Create a **单节三门** order. Under **参数矩阵**, change the outside timer of door 2 from 5 to 3 seconds. Select **核对修改** and review the exclusions before **确认套用**. The inside timer stays at 7 seconds. Use **来源核实** to confirm the new value with a basis before trying it. Undo changes the latest transaction, including a verification. For a reference order, import its original snapshot into the same library to restore a mapped field. [W2-06](docs/product/studio/workbench.md#w2-06-恢复与撤销对照) distinguishes the inherited 4.1 seconds from the 5 second field basis. Review the [execution record](docs/planning/todo.md#当前状态) for checks and open trial work.
 
 Open **设备与场景 → 按钮属性** for the selected button. Compare a saved reference, change its request group or link other backlights. Use **车辆与门 → 快速修改** for the same quantity, symbol and accepted color checks. To make only three of twelve units independent, use **拆分与合并** first. Review the count and affected references, then change the new unit’s logic. An equivalent group needs one scene representative. The physical STOP label never creates a driver light.
