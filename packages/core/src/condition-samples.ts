@@ -175,7 +175,7 @@ export function sampleEvent(rules:VehicleRule[],subject:string,policies?:EventPo
     const previous=(t:StateTest)=>matches(t,before(field(t))!);
     const branches=rules.map(r=>!conditionHolds(r.when,current)?'miss':
       r.mode==='enter' && conditionHolds(r.when,previous)?'unchanged':'hit');
-    return {branches,dynamic:!!edge?.dynamic || (motion && !!axis && values.get(door)!==trigger)};
+    return {branches,powered:now.get('power')!==false,dynamic:!!edge?.dynamic || (motion && !!axis && values.get(door)!==trigger)};
   },conditions);
   return {...table,rows:table.rows.filter(row=>row!==undefined)};
 }

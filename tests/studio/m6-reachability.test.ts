@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import type { Observation } from '@cv/core';
+import { Simulation, type Observation } from '@cv/core';
 import { addRequest, applyRulePreset, configureDoor, configurePower, configureRequest, configureRule,
-  doorSettings, editCase, makeCase, requestSettings, validateProject, validationTargets, type RuleSettings, type StudioProject } from '@cv/project';
+  doorSettings, editCase, makeCase, previewOrder, requestSettings, validateProject, validationTargets, type RuleSettings, type StudioProject } from '@cv/project';
 import { eventCount, pressStop, step } from '../../tools/m3-cases';
 import { reopen, sample, verify } from './m5-orders';
 
@@ -69,6 +69,70 @@ it('does not activate a source via an impossible press miss or an unconditionall
   const sometimes=configureRule(p,{...base,
     when:{kind:'switch',id:'stroller',on:true}}).project;
   expect(targets(sometimes,'takeover').map(t=>t.device)).toEqual(['D1','D2']);
+});
+
+it('does not count an explicit door request that always loses arbitration, but keeps its rule branch',async()=>{
+  const order=sample(),d=doorSettings(order,'D2');
+  d.takeover=[{from:'manual',to:'outside'}];
+  const p=configureDoor(order,'D2',d);
+  const request:RuleSettings={title:'车外开门',trigger:'press',scope:['out2'],mode:'match',
+    when:{kind:'power',on:true},priority:3,noop:true,hit:[{kind:'request',id:'open-out2'}],miss:[]};
+  const commanded=configureRule(p,request);
+  const block:RuleSettings={...request,title:'车外禁用',priority:4,hit:[{kind:'reject',id:'open-out2'}]};
+  const q=await reopen(verify(configureRule(commanded.project,block).project));
+  const sim=new Simulation(previewOrder(q));
+  sim.advance(0,[{kind:'switch',id:'enable',on:true},{kind:'press',id:'out2'}]);
+  expect(sim.events.some(e=>e.kind==='rule' && e.subject===commanded.id && e.value==='hit')).toBe(true);
+  expect(sim.events.some(e=>e.kind==='rejected' && e.subject==='open-out2')).toBe(true);
+  expect(sim.events.some(e=>e.kind==='accepted' && e.subject==='open-out2')).toBe(false);
+  expect(targets(q,'hit').map(t=>t.goal.rule)).toContain(commanded.id);
+  expect(targets(q,'takeover')).toHaveLength(0);
+  const unrelated=configureRule(q,{...block,title:'普通请求限制',when:{kind:'all',tests:[
+    ...['D1','D2','D3'].map(id=>({kind:'door',id,phase:'open'} as const)),
+    {kind:'switch',id:'enable',on:true},
+  ]},hit:[{kind:'reject',id:'ordinary'}]}).project;
+  expect(targets(unrelated,'takeover')).toHaveLength(0);
+  const sometimes=configureRule(commanded.project,{...block,when:{kind:'switch',id:'stroller',on:true}}).project;
+  expect(targets(sometimes,'takeover')).toHaveLength(1);
+});
+
+it('keeps an unconditional rejection of the normal binding even when a peer exceeds the sample budget',()=>{
+  const p=sample(),d=doorSettings(p,'D2');
+  d.takeover=[{from:'manual',to:'outside'}];
+  const q=configureDoor(p,'D2',d);
+  const block:RuleSettings={title:'禁止车外开门',trigger:'press',scope:['out2'],mode:'match',
+    when:{kind:'power',on:true},priority:3,noop:true,hit:[{kind:'reject',id:'open-out2'}],miss:[]};
+  const base=configureRule(q,block).project;
+  const wide=configureRule(base,{...block,title:'另一条件',priority:2,when:{kind:'all',tests:[
+    ...['D1','D2','D3'].map(id=>({kind:'door',id,phase:'open'} as const)),{kind:'switch',id:'stroller',on:false},
+  ]}}).project;
+  expect(targets(wide,'takeover')).toHaveLength(0);
+});
+
+it('uses the same switching state across competing rules, and respects each trigger subject',()=>{
+  const p=sample(),d=doorSettings(p,'D2');
+  d.takeover=[{from:'manual',to:'outside'}];
+  const bound=configureDoor(p,'D2',d);
+  const guard=(on:boolean):RuleSettings=>({title:on?'禁用一':'禁用二',trigger:'press',scope:['out2'],
+    mode:'match',when:{kind:'switch',id:'stroller',on},priority:4,noop:true,
+    hit:[{kind:'reject',id:'open-out2'}],miss:[]});
+  const one=configureRule(bound,guard(true)).project;
+  expect(targets(one,'takeover')).toHaveLength(1);
+  const both=configureRule(one,guard(false)).project;
+  expect(targets(both,'takeover')).toHaveLength(0);
+  const another=configureRule(both,{...guard(false),title:'另一个按键',scope:['out2','stop'],priority:2,
+    hit:[{kind:'request',id:'open-out2'}]}).project;
+  expect(targets(another,'takeover')).toHaveLength(1);
+});
+
+it('excludes a condition requiring an unbound request and restores it when a trigger is added',()=>{
+  const spare=addRequest(sample(),{zh:'未连接的请求',en:'Unused request'});
+  const check=configureRule(spare.project,{title:'检查请求状态',trigger:'press',scope:['out2'],mode:'match',
+    when:{kind:'request',id:spare.id,on:true},priority:4,noop:true,hit:[{kind:'reject',id:'open-out2'}],miss:[]});
+  const branches=(p:StudioProject)=>validationTargets(p).filter(t=>t.goal.rule===check.id).map(t=>t.goal.branch);
+  expect(branches(check.project)).toEqual(['miss']);
+  const bound=applyRulePreset(check.project,{title:'绑定备用请求',code:'signal',trigger:'stop',target:spare.id});
+  expect(branches(bound.project)).toEqual(['hit','miss']);
 });
 
 it('keeps a request and door action with the same steady release edge inseparable',()=>{
