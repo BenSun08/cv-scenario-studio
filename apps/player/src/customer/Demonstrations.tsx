@@ -38,11 +38,9 @@ function Activity({ app, copy }: Panel) {
     }
     function eventWord(e:VehicleEvent) {
       if (e.kind==='off'||e.kind==='on') return e.subject+'#feedback';
-      if (e.kind==='rejected'||e.kind==='pending') {
-        const reason=String(e.value).split(',')[0]!;
-        if(reason==='rule') return engine.order.id+'#permission';
-        const key=reason.replace(/^switch:/,'');
-        if(engine.order.switches.some(s=>s.id===key)) return key+'#permission';
+      if (e.kind==='rejected'||e.kind==='pending'||e.kind==='held') {
+        const key=copy.permissionKey(String(e.value).split(',')[0]!);
+        if(key) return key;
       }
       if(['pressed','backlight','switched','accepted','repeat','released','expired','pending','refresh'].includes(e.kind))
         return e.subject+'#name';

@@ -10,7 +10,7 @@ export * from './engine';
 export * from './playback';
 
 export * from './customer';
-export { eventMatches, mapEventValue } from './event-values';
+export { eventMatches, mapEventValue, switchReason } from './event-values';
 export * from './condition';
 export * from './condition-samples';
 export { priorityIssues } from './priority';

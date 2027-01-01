@@ -91,7 +91,8 @@ export function Doors({ app, copy }: Panel) {
               onToggle={() => send(doorOp(engine, d.id))} />
           </div>
           {(d.sensor || info) && <div className="sensor-line">
-            <span data-warn={!!list || !engine.power} data-time={!!timing}>
+            <span data-warn={!!list || !engine.power} data-time={!!timing}
+              data-word={engine.power && conditions[0]?copy.permissionKey(conditions[0]):undefined}>
               {info || t('Obstruction sensor', '防夹传感器')}</span>
             {d.sensor && <button type="button" className="minor" aria-label={sensor + ' · ' + name}
               aria-pressed={gate.sensor} disabled={locked} data-hint={hint?.kind === 'sensor' && hint.id === d.id}

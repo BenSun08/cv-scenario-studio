@@ -195,3 +195,41 @@ it('suspends the reviewed timeout caption while its step uses a fixed delay and 
   const changed=editSequence(fixed,f);
   expect(wordCatalog(changed).find(r=>r.key===key)?.issues.join()).toMatch(/待核对/);
 });
+
+it('reviews a switch instruction again after request, opening, hold and closing predicates change',async()=>{
+  const {requestSettings,configureRequest,configureDoor,doorSettings}=await import('@cv/project');
+  const p=sample();
+  const initial=verify(configureRequest(p,'ordinary',{...requestSettings(p,'ordinary'),requires:[{id:'enable',on:true}]}));
+  const words={zh:'请先开启自助开门',en:'Enable passenger door buttons first'};
+  const key='enable#permission';
+  const reviewed=editWording(initial,key,words,'confirm');
+  const changed=configureRequest(reviewed,'ordinary',{...requestSettings(reviewed,'ordinary'),requires:[{id:'enable',on:false}]});
+  const door=()=>doorSettings(reviewed,'D2');
+  const open=door(),close=door(),hold=door(),unrelated=door();
+  open.outside.requires=[{id:'enable',on:false}];
+  close.outside.close!.requires=[{id:'enable',on:false}];
+  hold.holds.push('enable');
+  unrelated.outside.close!.ms=4100;
+  const row=(p:typeof reviewed)=>wordCatalog(p).find(r=>r.key===key)!;
+  for(const q of [changed,...[open,close,hold].map(d=>configureDoor(reviewed,'D2',d))]) {
+    const restored=await reopen(verify(q));
+    expect(row(restored).words).toEqual(words);
+    expect.soft(row(restored).issues.join()).toContain('引用已变更');
+    expect.soft(()=>previewOrder(restored)).toThrow(/待核对/);
+  }
+  expect(row(verify(configureDoor(reviewed,'D2',unrelated))).issues).toEqual([]);
+});
+
+it('keeps reserved power and rule reasons distinct from switches with those identifiers',async()=>{
+  const {reviewedLabels}=await import('../../apps/player/src/customer/wording');
+  const order=previewOrder(sample());
+  for(const key of ['power','rule','sensor']) {
+    order.switches.push({id:key,name:{zh:'附加开关',en:'Extra switch'},kind:'enable'});
+    (order.captions??=[]).push({owner:key,field:'permission',words:{zh:'检查附加开关',en:'Check extra switch'}});
+  }
+  const copy=reviewedLabels(order,'en');
+  expect(copy.reasonList(['power','sensor','rule'])).toBe('Ignition off + Obstruction + Unavailable in these conditions');
+  expect(copy.reasonList(['switch:power','switch:sensor','switch:rule'])).toBe('Check extra switch + Check extra switch + Check extra switch');
+  expect(copy.guidanceKey(['switch:rule'],'ordinary')).toBe('rule#permission');
+  expect(copy.guidanceKey(['power'],'ordinary')).toBe('ordinary#name');
+});

@@ -57,6 +57,28 @@ function checkPair(slot:Slot,words:Words) {
   return {resolved,issues,tips};
 }
 
+// A caption may instruct the user to enable *or* disable a switch. Bind
+// its approval to the predicates that actually render that reason, not
+// unrelated timing controls on the same door.
+function switchUses({groups,policies}:EngineeringGraph['rules']) {
+  const uses=new Map<string,string[]>();
+  const add=(id:string,role:string)=>{
+    const list=uses.get(id)??[];
+    list.push(role);
+    uses.set(id,list);
+  };
+  for(const g of groups) for(const r of g.requires) add(r.id,'request:'+g.id+':'+r.on);
+  for(const p of policies) {
+    for(const id of p.holds) add(id,'hold:'+p.door);
+    for(const source of ['manual','inside','outside'] as const) {
+      const policy=p[source];
+      for(const r of policy.requires) add(r.id,p.door+':'+source+':open:'+r.on);
+      for(const r of policy.close?.requires??[]) add(r.id,p.door+':'+source+':close:'+r.on);
+    }
+  }
+  return uses;
+}
+
 function slots(p:EngineeringGraph,add:(slot:Slot)=>void) {
   const {order,vehicle,devices,scenarios,rules}=p;
   const {jointMm,sections}=vehicle.body;
@@ -81,10 +103,11 @@ function slots(p:EngineeringGraph,add:(slot:Slot)=>void) {
     const side=!vehicle.layout.startsWith('artic')?pair('',''):d?.section==='rear'?pair('后厢 · ','Rear · '):pair('前厢 · ','Front · ');
     add({...common,area:'位置',field:'location',template:pair(side.zh+'{door} 号门 · {mount}',side.en+'Door {door} · {mount}'),params});
   }
+  const uses=switchUses(rules);
   for(const s of devices.switches) {
     const row={owner:s.id,area:'条件',label:s.name.zh,context:s,params:{},template:source(s.id,s.name)};
     add({...row,field:'name'});
-    add({...row,field:'permission',label:s.name.zh+' · 许可原因'});
+    add({...row,field:'permission',label:s.name.zh+' · 许可原因',context:[s,uses.get(s.id)?.sort()??[]]});
     context.set(s.id,s);
   }
   for(const c of devices.channels)
