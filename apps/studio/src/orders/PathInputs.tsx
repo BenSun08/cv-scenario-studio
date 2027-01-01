@@ -5,7 +5,7 @@ import { Choice, Quantity } from './Fields';
 import { objectName } from './labels';
 import { optionsFor } from './RuleFields';
 
-const inputs = {press:'按下按钮',switch:'开关输入',door:'手动开关门',sensor:'防夹输入',power:'整车电源',clear:'清除请求',wait:'仅推进时间'};
+export const inputs = {press:'按下按钮',switch:'开关输入',door:'手动开关门',sensor:'防夹输入',power:'整车电源',clear:'清除请求',wait:'仅推进时间'};
 type Kind = keyof typeof inputs;
 type Pick = {kind:Kind;id:string};
 
@@ -24,7 +24,7 @@ function relatedInputs(p:StudioProject,id:string):Pick[] {
   return [...choices.values()];
 }
 
-function operation(kind:Kind,id:string,on:boolean):Operation|undefined {
+export function operation(kind:Kind,id:string,on:boolean):Operation|undefined {
   switch(kind) {
     case 'switch': case 'sensor': return {kind,id,on};
     case 'press': return {kind,id};

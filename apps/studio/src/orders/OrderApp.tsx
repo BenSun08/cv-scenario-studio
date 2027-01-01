@@ -14,6 +14,7 @@ import { DelayPanel } from './DelayPanel';
 import { DoorPanel } from './DoorPanel';
 import { DevicePanel } from './DevicePanel';
 import { RecheckList } from './ImpactSheet';
+import { FlowPanel } from './flows/FlowPanel';
 import { LogicPanel } from './LogicPanel';
 import { PathPanel } from './PathPanel';
 import { RequestPanel } from './RequestPanel';
@@ -25,7 +26,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '流程编排', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -199,6 +200,8 @@ function EditOrder({ draft, workspace, close }: {
     </div>}
     {tab === '请求与反馈' && <RequestPanel p={p} selected={selected} select={select} apply={apply}
       trace={id=>{select(id);switchTab('试演与反查');}} locate={id=>locate(id,true)}/>}
+    {tab === '流程编排' && <FlowPanel p={p} apply={apply} selected={selected} select={select} version={version}
+      pending={pending} sources={id=>locate(id,false)} />}
     {tab === '试演与反查' && <TrialPanel request={request} p={p} version={version} selected={selected} select={select} pending={pending}
       previous={lastTrial} remember={rememberTrial} locate={locate} />}
     {tab === '设备与场景' && <DevicePanel editButton={()=>editButton('full')} trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
@@ -253,7 +256,7 @@ export function OrderApp() {
         <span className="connection">{desktop ? '桌面工作区' : '离线文件模式'}</span>
         {!draft && <button onClick={() => setSettings(v => !v)}>工作空间与诊断</button>}
         <button onClick={() => notices.current?.showModal()}>资源许可</button>
-        <span className="edition">M5</span>
+        <span className="edition">M6</span>
       </div>
     </header>
     <dialog ref={notices} className="notices panel" aria-label="资源许可">

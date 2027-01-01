@@ -25,7 +25,7 @@ function Requests({p,state}:StateProps) {
   </div>;
 }
 
-function PowerState({p,state}:StateProps) {
+export function PowerState({p,state}:StateProps) {
   const names = (ids:string[])=>ids.map(key=>objectName(p,key)).join('、')||'无';
   return <div className="field-block">
     <strong>{state.power?'有电':'断电'} · {state.at} ms</strong>

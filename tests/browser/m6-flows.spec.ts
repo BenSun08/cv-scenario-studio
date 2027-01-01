@@ -1,0 +1,168 @@
+import { expect, test, type Page } from '@playwright/test';
+import { button, click, create, label, open, readOrder, url } from './m4-workbench';
+
+async function record(page:Page) {
+  await create(page);
+  await click(page,'流程编排');
+  await click(page,'F3 录制新流程');
+  await label(page,'流程名称 · 中文').fill('重复下车');
+  await label(page,'流程名称 · 英文').fill('Repeat stop');
+  await label(page,'流程初态 · 1 号门打开').check();
+  await label(page,'S01 · 普通乘客下车').check();
+  await click(page,'开始手动录制');
+  await click(page,'普通下车请求');
+  await click(page,'推进时间');
+  await label(page,'查看场景').selectOption('S01');
+  await label(page,'录制界面语言').selectOption('en');
+  await click(page,'Request a stop');
+  await expect(page.getByTestId('record-clock')).toHaveText('800 ms · 2 次操作');
+  await click(page,'结束录制');
+  await click(page,'加入步骤列表');
+}
+
+test('F3 → F1 → F2 keeps human checks independent, compares attempts and reloads after timing edits',async({page},info)=>{
+  test.setTimeout(60000);
+  await record(page);
+  await expect(button(page,'快速验证')).toBeDisabled();
+  const draft=await readOrder(page);
+  expect(draft.project.order.initial.open).toEqual([]);
+  expect(draft.project.scenarios.flows[0]?.steps.map(s=>s.checks)).toEqual([[],[]]);
+  await open(page,draft.bytes);
+  await click(page,'流程编排');
+  await click(page,'编辑步骤 1');
+  await click(page,'添加预期');
+  await label(page,'核对内容').selectOption('duration');
+  await label(page,'预期持续（毫秒）').fill('1300');
+  await label(page,'观察时长（毫秒）').fill('1300');
+  await click(page,'添加预期');
+  await click(page,'应用步骤');
+  await click(page,'编辑步骤 2');
+  await click(page,'添加预期');
+  await label(page,'核对内容').selectOption('silent');
+  await click(page,'应用步骤');
+  await click(page,'开始流程');
+  await expect(page.locator('.flow-transport')).toContainText('1 号门 · 全开');
+  await click(page,'单步');
+  await expect(page.getByTestId('step-row').first()).toContainText('未结束');
+  await click(page,'下一事件');
+  await click(page,'快速验证');
+  await expect(page.getByTestId('flow-result')).toContainText('本次符合 · 1800 ms');
+  await click(page,'F2 时间轴');
+  const rows=page.getByTestId('time-row');
+  await expect(rows.nth(0)).toContainText('实际结束 1300 ms');
+  await expect(rows.nth(1)).toContainText('实际结束 1800 ms');
+  await page.screenshot({path:info.outputPath('timeline.png'),fullPage:true});
+  await click(page,'恢复到第 2 步前');
+  await expect(page.getByTestId('transport-status')).toContainText('800 ms · 第 2 次尝试');
+  await expect(page.getByText(/对照旧尝试 1/)).toBeVisible();
+  await click(page,'快速验证');
+  await expect(page.getByTestId('flow-result').first()).toContainText('本次符合 · 1800 ms');
+  await click(page,'复位订单');
+  await expect(page.locator('.flow-transport')).toContainText('1 号门 · 全关');
+  await click(page,'调整时机 2');
+  await label(page,'自动间隔（毫秒）').fill('1400');
+  await click(page,'应用时机');
+  await expect(page.getByTestId('transport-status')).toHaveCount(0);
+  await click(page,'F1 步骤列表');
+  await expect(page.getByTestId('step-row').nth(1)).toContainText('+1400 ms');
+  await click(page,'快速验证');
+  await expect(page.getByTestId('flow-result')).toContainText('多余响应');
+  await click(page,'重试第 2 步');
+  await click(page,'快速验证');
+  await expect(page.getByTestId('flow-result').first()).toContainText('多余响应');
+  const {project}=await readOrder(page);
+  expect(project.scenarios.flows[0]).toMatchObject({related:['S01'],initial:{open:['D1']}});
+  expect(project.scenarios.flows[0]?.steps[1]).toMatchObject({timing:{ms:1400},checks:[{expect:{kind:'silent',within:1000}}]});
+});
+
+test('F3 pauses elapsed time and discards a separate recording. F1 supports keyboard and pointer reordering',async({page})=>{
+  await record(page);
+  await click(page,'F3 录制新流程');
+  await click(page,'开始实时录制');
+  await click(page,'普通下车请求');
+  await click(page,'暂停思考');
+  const clock=page.getByTestId('record-clock');
+  const before=await clock.textContent();
+  await page.waitForTimeout(270);
+  await expect(clock).toHaveText(before!);
+  await expect(button(page,'记录操作')).toBeDisabled();
+  await click(page,'继续录制');
+  await click(page,'普通下车请求');
+  await expect(clock).toContainText('2 次操作');
+  await click(page,'取消录制');
+  await expect(page.getByText('演示流程 · 1')).toBeVisible();
+  await click(page,'复制步骤 2');
+  const rows=page.getByTestId('step-row');
+  await expect(rows).toHaveCount(3);
+  await rows.last().scrollIntoViewIfNeeded();
+  await rows.first().locator('.flow-number').dragTo(rows.last().locator('.flow-number'));
+  await expect(rows.last()).toContainText('+0 ms');
+  await click(page,'撤销');
+  await expect(rows.first()).toContainText('+0 ms');
+  await click(page,'上移步骤 2');
+  await expect(rows.first()).toContainText('+800 ms');
+  await click(page,'删除步骤 3');
+  await expect(rows).toHaveCount(2);
+  await click(page,'添加步骤');
+  await label(page,'步骤操作').selectOption('door');
+  await label(page,'步骤目标').selectOption('D2');
+  await click(page,'应用步骤');
+  await expect(rows.last()).toContainText('2 号门 · 开门');
+  const {project}=await readOrder(page);
+  expect(project.scenarios.flows).toHaveLength(1);
+  expect(project.scenarios.flows[0]?.steps[2]?.command).toEqual({kind:'door',id:'D2',open:true});
+});
+
+test('F3 offers the 0.5 second trigger, persists only an explicit conversion and leaves a wait time unknown',async({page})=>{
+  await create(page);
+  await click(page,'流程编排');
+  for (const convert of [false,true]) {
+    await click(page,'F3 录制新流程');
+    await label(page,'流程初态 · 乘客自助开门使能').check();
+    await click(page,'开始手动录制');
+    await click(page,'2 号门车外自助开门');
+    await label(page,'推进时间（毫秒）').fill('6900');
+    await click(page,'推进时间');
+    await label(page,'步骤操作').selectOption('sensor');
+    await click(page,'记录操作');
+    await click(page,'结束录制');
+    const proposal=button(page,'确认改为持续关闭 500 ms');
+    await expect(proposal).toBeVisible();
+    if (convert) await proposal.click();
+    await click(page,'加入步骤列表');
+  }
+  await click(page,'F2 时间轴');
+  await expect(page.getByTestId('time-row').nth(1)).toContainText('计划时刻待定');
+  const {project}=await readOrder(page);
+  expect(project.scenarios.flows.map(f=>f.steps[1]!.timing)).toEqual([
+    {kind:'delay',ms:6900},{kind:'wait',test:{kind:'door',id:'D2',phase:'closing'},limitMs:12000,stableMs:500},
+  ]);
+});
+
+test('M6 opens the order library directly, edits a blank sequence, and verifies at 8×',async({page})=>{
+  await page.goto(url.replace('#m4','#m6'));
+  await click(page,'新建订单');
+  await label(page,'新订单号').fill('FLOW-600');
+  await click(page,'建立工程');
+  await click(page,'流程编排');
+  await click(page,'新建空白流程');
+  await label(page,'循环间隔（毫秒）').fill('2200');
+  await click(page,'应用流程');
+  await click(page,'添加步骤');
+  await label(page,'步骤操作').selectOption('power');
+  await click(page,'添加预期');
+  await label(page,'核对内容').selectOption('state');
+  await label(page,'自动间隔（毫秒）').fill('1600');
+  await click(page,'应用步骤');
+  await click(page,'开始流程');
+  await label(page,'倍速').selectOption('8');
+  await click(page,'自动推进');
+  await expect(page.getByTestId('flow-result')).toContainText('本次符合 · 1600 ms');
+  await click(page,'复制流程');
+  await expect(page.getByText('演示流程 · 2')).toBeVisible();
+  page.once('dialog',d=>void d.accept());
+  await click(page,'删除流程');
+  const {project}=await readOrder(page);
+  expect(project.scenarios.flows).toHaveLength(1);
+  expect(project.scenarios.flows[0]).toMatchObject({intervalMs:2200});
+});

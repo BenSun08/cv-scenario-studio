@@ -27,6 +27,8 @@ export function blocker(p: StudioProject) {
     message: '流程使用的场景 ' + inactive.id + ' 已停用，请检查场景和代表按钮。',
     owner: inactive.id, action: '查看关联', device: false,
   };
+  const draft = flows.find(f=>!f.steps.length || f.steps.some(s=>!s.checks.length));
+  if (draft) return {message:draft.name.zh+' · 请在流程编排中补齐步骤和人工预期。',owner:draft.id,action:'查看关联',device:false};
   try {previewOrder(p);} catch (e) {
     if (e instanceof Error && e.message.includes('缺少防夹传感器')) return {
       message:e.message.slice(0,240),owner:p.vehicle.id,action:'查看设备',device:true,

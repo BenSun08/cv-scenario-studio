@@ -159,6 +159,16 @@ export function setInstallation(p: StudioProject, owner: string, status: Status,
 }
 
 export function previewOrder(p: StudioProject) {
+  return checkedOrder(p);
+}
+
+// Inspect a single inherited sequence without changing any selection.
+// With no sequence, prepare just the vehicle for a new recording.
+export function sequenceOrder(p: StudioProject, id = '') {
+  return checkedOrder(p, id);
+}
+
+function checkedOrder(p: StudioProject, only?: string) {
   const issues = checkEngineering(p);
   if (issues.length) throw Error(issues.join(' · '));
   const power = powerIssues(p);
@@ -166,7 +176,7 @@ export function previewOrder(p: StudioProject) {
   const blocked = diagnoseRules(p).find(r=>r.blocking);
   if (blocked) throw Error(blocked.rules.join('、')+' · '+blocked.detail);
   try {
-    return compileGraph(p);
+    return compileGraph(p, only);
   } catch (e) {
     if (e instanceof Error && e.message.endsWith(' needs sensor'))
       throw Error(e.message.slice(0,-' needs sensor'.length)+' · 缺少防夹传感器，请重新安装或核对关联');

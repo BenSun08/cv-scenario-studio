@@ -107,7 +107,7 @@ function resolveText(p: EngineeringGraph, items: Items) {
   }
 }
 
-function compile(p: EngineeringGraph) {
+function compile(p: EngineeringGraph, only?: string) {
   const { manifest: m, order, vehicle, devices, rules, scenarios } = p;
   const role = (id: string, kind: string) => {
     const type = byId(devices.types, id, 'devices.types');
@@ -156,6 +156,13 @@ function compile(p: EngineeringGraph) {
     channels: devices.channels.map(c => { role(c.type, 'indicator'); return { id: c.id, icon: c.icon }; }),
     scenes: scenarios.scenes, rules: rules.logic, retention: rules.retention.map(x => x.value),
   };
+  if (only !== undefined) {
+    const flows = only ? [byId(scenarios.flows, only)] : [];
+    return parseCustomer({ ...vehicleData, flows });
+  }
+  for (const f of scenarios.flows) {
+    if (!f.steps.length || f.steps.some(s => !s.checks.length)) throw Error(f.name.zh + ' · 请补齐步骤与人工预期');
+  }
   for (const c of p.verification.cases) {
     const rule = byId(rules.logic, c.rule, 'verification.rule');
     requireValue(rule[c.branch].length, c.id + ' · empty branch');
@@ -167,11 +174,17 @@ function compile(p: EngineeringGraph) {
   return parseCustomer({ ...vehicleData, flows: scenarios.selected.map(id => byId(scenarios.flows, id)) });
 }
 
+// Editing an observation needs valid business targets, even while unrelated
+// translations and other recordings are waiting for review.
+export function sequenceTargets(data: EngineeringGraph) {
+  return compile(data, '');
+}
+
 // Used only after validation. Text resolution mutates a private copy.
-export function compileGraph(data: EngineeringGraph) {
+export function compileGraph(data: EngineeringGraph, only?: string) {
   const p = structuredClone(data);
   resolveText(p, inventory(p));
-  return compile(p);
+  return compile(p, only);
 }
 
 export function inspectSample(data: unknown, available: ResourceReference[]) {

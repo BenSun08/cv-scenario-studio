@@ -8,6 +8,7 @@ Explore how bus doors, indicators and the buzzer respond to passenger requests. 
 | **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
 | **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
 | **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/architecture/README.md#按业务模块查找设计与验收) |
+| **M6 · Flows / 流程编排** | [Record, edit and replay](#m6-workbench) · [流程与独立预期](docs/product/studio/delivery.md#流程编排) |
 | **M5 · Studio rules / 参数与规则** | [Edit door timers and review changes](#m5-workbench) · [矩阵验收](docs/product/studio/workbench.md#w2-验收用例) |
 | **M4 · Studio workspace / 本地工程** | [Open orders and recover a working copy](#m4-workspace) · [工作区与工程格式](docs/architecture/m4-workspace.md) |
 | **M3 · Bilingual offline player / 双语离线播放器** | [Build five synthetic orders and try the controls](#m3-offline-player) · [回放与独立判据](#m3-simulation) |
@@ -69,6 +70,17 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run handoff:m5` | Build Studio first. Generate a fresh [offline trial](#m5-workbench), six synthetic projects and their rule traces. Use `-- --m4` to compare the pinned internal M4 order |
 | `npm run measure:m5` | After the Studio build, check startup, two size protections, and 13 profiles covering rule changes, matrix switching, preview and save. Each key response must come from the same player that passed the preview checks. See [M5 measurements and limits](docs/qa/m5-measurement.md) |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
+
+### M6 workbench
+
+Run `npm run build:studio` and open a copy of `apps/studio/dist/index.html` named `Studio-M6.html` in Chrome or Edge. Create a three-door order and open **流程编排**. The browser works offline and saves a new project download. Use a separate workspace for each internal desktop build.
+
+1. **F3 录制新流程** starts a separate draft. Choose **流程初态 · 1 号门打开** and **开始手动录制**. Press **普通下车请求**, advance 800 ms and press it again. Finish and add the recording to the step list. In real time, use **暂停思考** to freeze the clock. Cancelling leaves the order intact.
+2. In **F1 步骤列表** edit the first step. Add a duration check from the bell turning on to turning off. Set duration and observation to 1300 ms and tolerance to zero. Add a second-step **无新增响应** check with a 1000 ms window. Enter your own bilingual explanations. Save unfinished steps if needed. They remain unverified until you supply the expected behavior.
+3. Choose **快速验证** and inspect **F2 时间轴**. The lights go out at 1300 ms. The second observation ends at 1800 ms. Move the second action to 1400 ms and run again to see an extra response. Restore a step to compare attempts or use undo to restore the interval. Changing configuration requires a new run.
+4. To try anti-pinch timing, start another recording with passenger door buttons enabled. Press the outside door 2 button, advance 6900 ms and apply obstruction on door 2. End the recording. You can keep the fixed gap or explicitly convert to a wait for 500 ms of continuous closing. Verify from the beginning after any timer change.
+
+The [tracker](docs/planning/todo.md#m6) separates engineering checks, product trials and later delivery gates. Keep all example projects internal.
 
 ### M5 workbench
 

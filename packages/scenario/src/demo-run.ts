@@ -175,9 +175,24 @@ export class DemoRun {
     return true;
   }
 
+  // Stop between ordered commands even at one timestamp. Defer settling
+  // conditional closes until the last simultaneous operation is submitted.
+  singleStep() {
+    if (this.mode !== 'auto' || this.status !== 'running') return;
+    const limit = this.rows.length + 1;
+    let budget = 100000;
+    while (this.rows.length < limit && this.status === 'running') {
+      if (!--budget || !Number.isFinite(this.next)) throw Error('Unbounded step');
+      this.drive(this.next, [], this.generation, limit);
+    }
+  }
+
   // The adapter supplies elapsed logical time. There is no browser clock in
   // the scheduler. Inputs here are ordered before a due conditional close.
   advance(until: number, inputs: Operation[] = [], generation = this.generation) {
+    this.drive(until, inputs, generation, Infinity);
+  }
+  private drive(until: number, inputs: Operation[], generation: number, limit: number) {
     if (generation !== this.generation || this.frozen) return;
     if (!Number.isSafeInteger(until) || until < this.now) throw new RangeError('Invalid logical target');
     if (this.status === 'free' || this.status === 'done') {
@@ -215,6 +230,7 @@ export class DemoRun {
         while (!this.frozen && this.current && this.rows.length === this.cursor && this.ready(this.current)) {
           if (this.state.pending.length) this.observe(true);
           if (this.frozen) break;
+          if (this.rows.length >= limit) return;
           this.execute(this.current, this.current.command);
         }
         this.engine.settle();
@@ -264,13 +280,17 @@ export class DemoRun {
   }
   retry() {
     if (this.status !== 'difference' || this.failure === null) return;
-    const checkpoint = this.saved.get(this.failure);
+    this.restoreBefore(this.failure);
+  }
+  restoreBefore(index: number) {
+    if (this.mode !== 'auto' && this.mode !== 'guided') throw new Error('No step checkpoint');
+    const checkpoint = this.saved.get(index);
     if (!checkpoint) throw new Error('No step checkpoint');
     this.history.push({ attempt: this.engine.attempt, trace: this.engine.trace(), state: copyState(this.state) });
     this.engine.restore(checkpoint.simulation);
     this.state = copyState(checkpoint.state);
-    for (const key of this.saved.keys()) if (key >= this.failure) this.saved.delete(key);
-    this.failure = null;
+    for (const key of this.saved.keys()) if (key >= index) this.saved.delete(key);
+    this.failure = this.restartAt = null;
     this.generation++;
     this.status = 'running';
   }

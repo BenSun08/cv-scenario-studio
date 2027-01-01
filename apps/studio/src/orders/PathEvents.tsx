@@ -6,7 +6,7 @@ import { objectName } from './labels';
 import { intents } from './RuleFields';
 import { requestMode, describeLights } from './RequestPanel';
 
-const names:Record<Observable,string> = {
+export const eventNames:Record<Observable,string> = {
   pressed:'按下',switched:'开关',sensor:'防夹',power:'电源',manual:'手动操作',cleared:'清除请求',
   accepted:'已受理',pending:'等待许可',expired:'记忆届满',repeat:'重复请求',released:'已解除',rejected:'受阻',
   retime:'重计时',demand:'新增灯光需求',withdraw:'撤回灯光需求',on:'亮起',off:'熄灭',ring:'开始鸣响',
@@ -38,9 +38,9 @@ export function eventValue(p:StudioProject,e:VehicleEvent) {
   return words.get(v) ?? v;
 }
 
-function fact(p:StudioProject,e:VehicleEvent) {
+export function fact(p:StudioProject,e:VehicleEvent) {
   const who = e.kind==='power'||e.kind==='cleared'?'整车':objectName(p,e.subject);
-  return [names[e.kind],who,eventValue(p,e)].filter(Boolean).join(' · ');
+  return [eventNames[e.kind],who,eventValue(p,e)].filter(Boolean).join(' · ');
 }
 
 function Pages({total,offset,change}:{total:number;offset:number;change:(n:number)=>void}) {

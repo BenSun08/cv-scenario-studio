@@ -3,10 +3,10 @@ import { byId, type DemoFlow, type Observation } from '@cv/core';
 import { reviewFlow, type StudioProject } from '@cv/project';
 
 type Result=ReturnType<typeof reviewFlow>;
-const reasons={matched:'符合',early:'提前',late:'延后',missing:'缺少响应',extra:'多余响应',order:'顺序不符',timeout:'超时'};
-const outcomes={pass:'符合',difference:'响应差异',timeout:'等待超时',pending:'未结束',uncovered:'未覆盖'};
+export const reasons={matched:'符合',early:'提前',late:'延后',missing:'缺少响应',extra:'多余响应',order:'顺序不符',timeout:'超时'};
+export const outcomes={pass:'符合',difference:'响应差异',timeout:'等待超时',pending:'未结束',uncovered:'未覆盖'};
 
-function summary(test:Observation,actual:number|null) {
+export function summary(test:Observation,actual:number|null) {
   if (test.kind==='state') return actual?'已满足':'未满足';
   const expected=test.kind==='duration'?test.ms+' ± '+test.tolerance+' ms':
     test.kind==='sequence'?test.targets.length+' 项依次发生':(test.kind==='silent'?0:test.count)+' 次';
@@ -14,7 +14,7 @@ function summary(test:Observation,actual:number|null) {
   return '预期 '+expected+' · 实际 '+value;
 }
 
-function Report({flow,result}:{flow:DemoFlow;result:Result}) {
+export function Report({flow,result}:{flow:DemoFlow;result:Result}) {
   const events=new Map(result.trace.events.map(e=>[e.id,e]));
   const complete=result.rows.length===flow.steps.length && result.rows.every(r=>r.result==='pass');
   return <div data-testid="flow-result">

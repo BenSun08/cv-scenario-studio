@@ -21,7 +21,7 @@ function changeKind(p:StudioProject,c:Condition,kind:Condition['kind']):Conditio
   return kind==='door'?{kind,id,phase:'open'}:{kind,id,on:true};
 }
 
-function ConditionFields({p,c,set,path='1',remove}:{
+export function ConditionFields({p,c,set,path='1',remove}:{
   p:StudioProject;c:Condition;set:(v:Condition)=>void;path?:string;remove?:()=>void;
 }) {
   const name = '条件 '+path;
