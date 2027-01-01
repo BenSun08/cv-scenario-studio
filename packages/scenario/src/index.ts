@@ -6,3 +6,4 @@ export * from './trial';
 export * from './demo-run';
 export * from './judge';
 export * from './replay';
+export * from './capture';

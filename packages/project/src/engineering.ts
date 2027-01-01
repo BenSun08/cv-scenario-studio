@@ -1,4 +1,4 @@
-import { customerSchema, id, validateBody } from '@cv/core';
+import { customerSchema, demoSchema, id, validateBody } from '@cv/core';
 import { z } from 'zod';
 import { exchangeSchema, sampleCapabilities, type ResourceReference } from './exchange-contract';
 import {
@@ -29,8 +29,15 @@ const removed = z.strictObject({
   texts: translations.shape.entries, profile: profileSchema.optional(),
 });
 const door = vehicle.shape.doors.element.extend({ direction: customerSchema.shape.doors.element.shape.direction });
+// A Studio draft can be saved before an engineer supplies expectations.
+// The customer schema and the original format 3 remain strict.
+const step = demoSchema.shape.steps.element;
+export const draftSequence = demoSchema.extend({
+  steps: z.array(step.extend({ checks: z.array(step.shape.checks.element).max(4096) })).max(4096),
+});
 export const studioSchema = exchangeSchema.extend({
   manifest,
+  scenarios: exchangeSchema.shape.scenarios.extend({ flows: z.array(draftSequence).max(4096) }),
   assets: exchangeSchema.shape.assets.extend({ icons: z.array(iconSchema).max(4096).optional() }),
   vehicle: vehicle.extend({ doors: z.array(door).min(2).max(4) }),
   studio: z.strictObject({

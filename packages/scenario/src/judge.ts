@@ -41,6 +41,17 @@ export function inspect(engine: Simulation, row: Outcome, step: DemoStep, point:
   const due = engine.now >= point.end;
   const report = (reason: Verdict['reason'], actual: number | null, found: VehicleEvent[] = []): Verdict =>
     ({ id, at: engine.now, reason, actual, evidence: found.map(e => e.id) });
+  // A state that was true before the step (or silence after a missing
+  // command) is not evidence that the requested action took place.
+  const action = step.command;
+  if (action) {
+    const e = engine.events[row.start];
+    const kind = { press:'pressed', switch:'switched', sensor:'sensor', power:'power', door:'manual', clear:'cleared' }[action.kind];
+    if (!e || !row.command || e.command !== row.command || e.step !== step.id || e.at !== row.at ||
+        e.kind !== kind || e.subject !== ('id' in action ? action.id : 'vehicle') ||
+        ('on' in action && e.value !== action.on) || ('open' in action && e.value !== action.open))
+      return report('missing', null);
+  }
   if (check.kind === 'state') {
     if (engine.test(check.test)) return report('matched', 1);
     return due ? report('timeout', 0) : null;

@@ -116,6 +116,6 @@ function Studio() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const orders = desktop ? !window.__CV_M2__ : /^#m[45]$/.test(location.hash) || /\/Studio-M[45]\.html$/i.test(location.pathname);
+  const orders = desktop ? !window.__CV_M2__ : /^#m[456]$/.test(location.hash) || /\/Studio-M[456]\.html$/i.test(location.pathname);
   createRoot(document.querySelector('#root')!).render(orders ? <OrderApp /> : <Studio />);
 });
