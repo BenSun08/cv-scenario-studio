@@ -1,11 +1,62 @@
 import { expect, it } from 'vitest';
 import type { Observation } from '@cv/core';
-import { applyRulePreset, configurePower, configureRequest, configureRule, editCase, makeCase,
+import { applyRulePreset, configureDoor, configurePower, configureRequest, configureRule, doorSettings, editCase, makeCase,
   requestSettings, ruleSettings, validateProject, validationTargets, type StudioProject } from '@cv/project';
 import { eventCount, out2, pressStop, step } from '../../tools/m3-cases';
 import { reopen, sample, verify } from './m5-orders';
 
 const lamp=(id:string,on:boolean):Observation=>({kind:'state',test:{kind:'light',id,on},within:0});
+
+function doorLamp(p:StudioProject,id:string,channel:string,residual:boolean) {
+  return configureRequest(p,id,{...requestSettings(p,id),
+    lights:[{channel,ms:1500,residual,retime:false}]});
+}
+
+it('requires two suppliers that can coexist after acceptance, even with finite lamp settings',async()=>{
+  const p=sample();
+  const plain=requestSettings(p,'ordinary');
+  const base=configureRequest(p,'ordinary',{...plain,lights:plain.lights.filter(l=>l.channel!=='bell')});
+  const shared=(q:StudioProject)=>validationTargets(q).some(t=>t.goal.branch==='shared' && t.goal.rule==='bell');
+  const immediate=verify(doorLamp(doorLamp(base,'open-out2','bell',false),'open-out3','bell',false));
+  expect(shared(await reopen(immediate))).toBe(false);
+  const single=doorLamp(immediate,'open-out2','bell',true);
+  expect(shared(single)).toBe(false);
+  const q=verify(doorLamp(single,'open-out3','bell',true));
+  expect(shared(q)).toBe(true);
+  const c=makeCase(q,{rule:'bell',branch:'shared'});
+  c.sequence.initial.on=['enable'];
+  c.sequence.steps=[
+    step('open-front-door',out2,0,lamp('bell',true)),
+    step('open-rear-door',{kind:'press',id:'out3'},200,lamp('bell',true)),
+    step('later',null,1300,lamp('bell',true)),
+  ];
+  expect((await validateProject(editCase(q,c),'all')).cases[0]!.status).toBe('pass');
+});
+
+it('cannot cover a real shared channel using a momentary door-only demand',async()=>{
+  const p=verify(doorLamp(sample(),'open-out2','driver',false));
+  const c=makeCase(p,{rule:'driver',branch:'shared'});
+  c.sequence.initial.on=['enable'];
+  c.sequence.steps=[
+    step('rider',{kind:'press',id:'priority'},0,lamp('driver',true)),
+    step('door',out2,100,lamp('driver',true)),
+  ];
+  const result=(await validateProject(editCase(p,c),'all')).cases[0]!;
+  expect(result.record!.rows.map(r=>r.result)).toEqual(['pass','pass']);
+  expect(result.status).toBe('missed');
+});
+
+it('asks for waiting evidence only when memory has a condition to wait for',()=>{
+  const p=sample();
+  const settings=doorSettings(p,'D3');
+  settings.outside.requires=[];
+  const id='open-out3';
+  const q=configurePower(configureDoor(p,'D3',settings),[{kind:'waiting',id,clock:'freeze',resume:'check'}]);
+  const waiting=(v:StudioProject)=>validationTargets(v).filter(t=>t.goal.branch==='power');
+  expect(waiting(q)).toHaveLength(0);
+  const g=requestSettings(q,id);
+  expect(waiting(configureRequest(q,id,{...g,requires:[{id:'enable',on:true}]}))).toHaveLength(1);
+});
 
 function timedDriver(id:string,ms:number,p:StudioProject) {
   const group=requestSettings(p,id);

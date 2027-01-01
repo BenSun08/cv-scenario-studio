@@ -40,6 +40,18 @@ function possibleBranches(rule:VehicleRule,policies:EventPolicies) {
   return available;
 }
 
+function projectPolicies(p:StudioProject) {
+  return eventPolicies(p.rules.groups,p.rules.retention.map(r=>r.value),
+    p.rules.policies.map(d=>({...d,id:d.door})));
+}
+
+// The same suppliers must qualify for a target and its replay. Immediate
+// door requests release all but their residual lights before the next input.
+export function concurrentBindings(p:StudioProject,policies=projectPolicies(p)) {
+  return p.rules.groups.map(group=>({group,lights:policies.active.has(group.id)
+    ?group.lights:group.lights.filter(l=>l.residual)}));
+}
+
 // Enumerate the configured targets. Only an actual run can prove a hit.
 // Door sources with different close gates must not invent a joint hold.
 export function validationTargets(p:StudioProject):ValidationTarget[] {
@@ -53,8 +65,7 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
     if(list.size>=16384 && !list.has(key)) throw Error('待证分支超过 16384，未完成覆盖检查');
     list.set(key,{goal,label:title,key,device,revision});
   };
-  const policies=eventPolicies(p.rules.groups,p.rules.retention.map(r=>r.value),
-    p.rules.policies.map(d=>({...d,id:d.door})));
+  const policies=projectPolicies(p);
   for(const [i,r] of p.rules.logic.entries()) {
     const meta=info.get(r.id);
     const title=meta?.title??'规则 '+(i+1);
@@ -86,10 +97,10 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
   const releases=new Set(p.rules.logic.flatMap(r=>[...r.hit,...r.miss])
     .filter(a=>a.kind==='release').map(a=>a.id));
   const bindings=new Map<string,Map<string,string>>();
-  for(const g of p.rules.groups) {
+  for(const {group:g,lights} of concurrentBindings(p,policies)) {
     const group=g.operate || g.whenOpenMs!==null || releases.has(g.id)?
       'dynamic:'+g.id:g.at+':'+[...g.clear].sort().join(',');
-    for(const l of g.lights) {
+    for(const l of lights) {
       const owners=bindings.get(l.channel)??new Map<string,string>();
       owners.set(g.id,l.ms?'timed:'+g.id:group);
       bindings.set(l.channel,owners);
@@ -101,6 +112,8 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
     // Immediate door requests end in the accepting transaction. Their
     // active entry is only a dependency of the surviving feedback policy.
     if(value.kind==='active' && !policies.active.has(value.id)) continue;
+    // Memory alone cannot queue a request with no missing permission.
+    if(value.kind==='waiting' && !policies.waiting.has(value.id)) continue;
     add({rule:id,branch:'power'},label(value.id)+' · '+power[value.kind]+'断电保持与恢复',id);
   }
   return [...list.values()];

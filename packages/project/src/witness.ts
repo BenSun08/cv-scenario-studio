@@ -1,7 +1,7 @@
 import { byId, type DemoFlow, type Simulation, type VehicleEvent } from '@cv/core';
 import type { CommandProbe } from '@cv/scenario';
 import type { StudioProject } from './engineering';
-import { holdCode } from './targets';
+import { concurrentBindings, holdCode } from './targets';
 import type { BranchGoal, RunRecord } from './verification-contract';
 
 type Event=VehicleEvent;
@@ -53,12 +53,12 @@ function lampExpiry(events:readonly Event[],e:Event) {
 // Match distinct owners of the same lamp. A global clear that withdraws
 // both in a single transaction is not a surviving concurrent demand.
 function concurrent(p:StudioProject,events:readonly Event[],channel:string) {
-  const groups=new Map(p.rules.groups.flatMap(g=>g.lights.map(l=>[l.id,g.id] as const)));
+  const groups=new Map(concurrentBindings(p).flatMap(({group,lights})=>lights.map(l=>[l.id,group.id] as const)));
   const active=new Map<number,Event>();
   let lit=false;
   for(const e of events) {
     if(e.subject===channel && (e.kind==='on'||e.kind==='off')) lit=e.kind==='on';
-    if(e.value!==channel || e.instance===null) continue;
+    if(e.value!==channel || e.instance===null || !groups.has(e.subject)) continue;
     if(e.kind==='demand') active.set(e.instance,e);
     if(e.kind!=='withdraw') continue;
     const removed=active.get(e.instance);
