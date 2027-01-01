@@ -54,8 +54,11 @@ export function labels(order: Customer, language: Language) {
   const unit = (value: boolean) => value ? t('On', '开启') : t('Off', '关闭');
   const input = (id: string) => byId(order.buttons, id).name[language];
   const group = (id: string) => byId(order.groups, id).name[language];
+  const timerRestart = (id: string) => order.groups.some(g => g.id === id)
+    ? group(id) + t(' · Request timer restarted · ', ' · 请求重新计时 · ')
+    : t('Feedback timer restarted · ', '反馈重新计时 · ');
   const text = { t, language, phase, backlight, indicator, color, source, door, toggle, reasonList,
-    duration, remaining, placement, state, unit, input, group, area };
+    duration, remaining, placement, state, unit, input, group, area, timerRestart };
   return text;
 }
 export type Copy = ReturnType<typeof labels>;
@@ -82,7 +85,7 @@ export function describeEvent(e: VehicleEvent, copy: Copy) {
     case 'released': return group(id) + t(' · Ended', ' · 请求结束');
     case 'expired': return group(id) + t(' · Expired', ' · 已过期');
     case 'refresh': return group(id) + t(' · Memory renewed ', ' · 重新暂存 ') + duration(Number(value));
-    case 'retime': return t('Feedback timer restarted · ', '反馈重新计时 · ') + duration(Number(value));
+    case 'retime': return copy.timerRestart(id) + duration(Number(value));
     case 'on': case 'off': return color(id) + ' · ' + copy.state(kind === 'on');
     case 'ring': return t('Buzzer on · ', '鸣响 · ') + (value ? duration(Number(value)) : t('Continuous', '持续'));
     case 'quiet': return t('Buzzer stopped', '蜂鸣停止');

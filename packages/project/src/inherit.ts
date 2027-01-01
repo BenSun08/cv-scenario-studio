@@ -1,5 +1,5 @@
 import { remapRule } from './rule-contract';
-import { id } from '@cv/core';
+import { eventMatches, id, mapEventValue, maxEventValueLength } from '@cv/core';
 import { checkEngineering, type StudioProject } from './engineering';
 import { inventory } from './exchange-map';
 import { businessNumber } from './orders';
@@ -68,6 +68,40 @@ function retainFlows(copy: StudioProject, ids: string[]) {
   return refreshFields(copy, copy.scenarios);
 }
 
+// Three UUID-based switch IDs already exceed the saved reason-list limit.
+// Allocate compact project-local IDs only for overflowing lists, before
+// writing any references, so all uses of a switch get exactly the same ID.
+function remapFilters(copy: StudioProject, map: Map<string, string>, reserved: Set<string>) {
+  const filters = [...copy.scenarios.flows, ...copy.verification.cases.map(c => c.sequence)]
+    .flatMap(f => f.steps).flatMap(s => s.checks).flatMap(c => eventMatches(c.expect))
+    .filter((m): m is typeof m & { value: string } => typeof m.value === 'string');
+  if (!filters.length) return;
+  const mapped = (key: string) => map.get(key) ?? key;
+  const used = new Set([...reserved, ...map.values()]);
+  const compact = new Set<string>();
+  for (const { event, value } of filters) {
+    const switches: string[] = [];
+    const next = mapEventValue(event, value, (key, collection) => {
+      used.add(key);
+      if (collection === 'switches') switches.push(key);
+      return mapped(key);
+    });
+    if (next.length > maxEventValueLength) switches.forEach(key => compact.add(key));
+  }
+  let serial = 0;
+  for (const { id } of copy.devices.switches) {
+    if (!compact.has(id)) continue;
+    let next: string;
+    do { next = 's' + (serial++).toString(36); } while (used.has(next));
+    used.add(next);
+    map.set(id, next);
+  }
+  for (const match of filters) {
+    match.value = mapEventValue(match.event, match.value, mapped);
+    if (match.value.length > maxEventValueLength) throw Error('复制后事件预期过长 · ' + match.id);
+  }
+}
+
 // Only schema-declared links are rewritten. Vocabulary keys are scoped to
 // a project and keep their canonical values, just like the pinned assets.
 export function referenceOrder(p: StudioProject, raw: string, flows = p.scenarios.flows.map(f => f.id)) {
@@ -83,6 +117,7 @@ export function referenceOrder(p: StudioProject, raw: string, flows = p.scenario
       item.kind === 'Order' && id.safeParse(number).success && !reserved.has(number) ? number : newKey(item.kind);
     map.set(item.id, next);
   }
+  remapFilters(copy, map, reserved);
   const mapped = (id: string) => map.get(id) ?? id;
   for (const { target, item, field } of edges) if (map.has(target)) writeLink(item.node, field, mapped(target));
   for (const item of items) item.node.id = mapped(item.id);
