@@ -72,6 +72,9 @@ function concurrent(p:StudioProject,events:readonly Event[],channel:string) {
       let survives=true;
       for(let i=e.id;i<events.length && events[i]!.at===e.at;i++) {
         const later=events[i]!;
+        // DemoRun observes between ordered inputs, even at the same time.
+        // Coincident physical expiries settle together before the next input.
+        if(e.task ? !later.task : later.task || later.command!==e.command) break;
         if(later.kind==='withdraw' && later.instance===kept.instance ||
            later.kind==='off' && later.subject===channel) survives=false;
       }

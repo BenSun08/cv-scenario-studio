@@ -82,6 +82,21 @@ it('proves the first independent timed withdrawal but rejects coincident expiry 
   expect((await run(200,true)).status).toBe('missed');
 });
 
+it.each(['door','timer'] as const)('observes shared survival after a %s withdrawal before a same-tick clear',async cause=>{
+  const p=cause==='door'?sample():verify(timedDriver('ordinary',1000,sample()));
+  const c=makeCase(p,{rule:'driver',branch:'shared'});
+  c.sequence.steps=[
+    step('first',pressStop,0,lamp('driver',true)),
+    step('second',{kind:'press',id:'access'},10,lamp('driver',true)),
+    step('one-left',cause==='door'?{kind:'door',id:'D1',open:true}:null,990,lamp('driver',true)),
+    step('cleanup',{kind:'clear'},0,lamp('driver',false)),
+  ];
+  const result=(await validateProject(editCase(p,c),'all')).cases[0]!;
+  expect(result.record!.rows.map(r=>r.result)).toEqual(['pass','pass','pass','pass']);
+  expect(result.status).toBe('pass');
+  expect(result.record!.witness.at(-1)).toMatchObject({kind:'withdraw',at:1000});
+});
+
 it('tracks the retimed demand, including finite lamps on groups with one common clear edge',async()=>{
   let p=sample();
   for(const id of ['ordinary','accessible']) {
