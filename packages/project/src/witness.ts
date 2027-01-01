@@ -42,6 +42,14 @@ function releaseOrder(events:readonly Event[],initial:DemoFlow['initial'],door:s
   return [];
 }
 
+// A scheduled lamp withdrawal points back to that instance's demand
+// or last retime. A forced clear or a power cut has a different cause.
+function lampExpiry(events:readonly Event[],e:Event) {
+  const cause=events[(e.parents[0]??0)-1];
+  return e.kind==='withdraw' && e.task>0 && cause?.instance===e.instance &&
+    cause.subject===e.subject && (cause.kind==='demand' || cause.kind==='retime');
+}
+
 // Match distinct owners of the same lamp. A global clear that withdraws
 // both in a single transaction is not a surviving concurrent demand.
 function concurrent(p:StudioProject,events:readonly Event[],channel:string) {
@@ -57,7 +65,8 @@ function concurrent(p:StudioProject,events:readonly Event[],channel:string) {
     active.delete(e.instance);
     if(!lit || !removed) continue;
     const release=events[(e.parents[0]??0)-1];
-    if(release?.kind!=='released' || release.subject!==groups.get(e.subject)) continue;
+    const ended=release?.kind==='released' && release.subject===groups.get(e.subject);
+    if(!release || (!ended && !lampExpiry(events,e))) continue;
     for(const kept of active.values()) {
       if(groups.get(kept.subject)===groups.get(removed.subject)) continue;
       let survives=true;
@@ -66,7 +75,7 @@ function concurrent(p:StudioProject,events:readonly Event[],channel:string) {
         if(later.kind==='withdraw' && later.instance===kept.instance ||
            later.kind==='off' && later.subject===channel) survives=false;
       }
-      if(survives) return [removed,kept,release,e].sort((a,b)=>a.id-b.id);
+      if(survives) return [...new Set([removed,kept,release,e])].sort((a,b)=>a.id-b.id);
     }
   }
   return [];
@@ -87,6 +96,7 @@ function powerProbe(policy:Retention) {
   let down:Event|undefined;
   let found:Event[]=[];
   let applies=false;
+  const retained=new Set<number>();
   const probe:CommandProbe=(sim,action,when)=>{
     if(found.length || action.kind!=='power') return;
     if(when==='before') {
@@ -101,10 +111,20 @@ function powerProbe(policy:Retention) {
       const stored=policy.kind==='door'?
         (policy.resume==='check'?!!sim.door(policy.id).resume:!sim.door(policy.id).auto):subjectActive(sim,policy);
       down=stored?event:undefined;
+      retained.clear();
+      if(stored && policy.clock==='continue' && policy.kind==='feedback') {
+        for(const d of sim.demands) if(d.group===policy.id) retained.add(d.id);
+        for(const t of sim.tones) if(t.group===policy.id) retained.add(t.request);
+      }
     } else if(down) {
       const resumed=sim.events.slice(event.id).filter(e=>e.subject===policy.id &&
         ['resumed','rejected','on','accepted','released'].includes(e.kind));
-      const expired=sim.events.slice(down.id,event.id-1).find(e=>e.subject===policy.id&&e.kind==='expired');
+      const expired=sim.events.slice(down.id,event.id-1).find(e=>{
+        if(policy.kind==='waiting') return e.subject===policy.id && e.kind==='expired';
+        if(policy.kind==='active') return e.subject===policy.id && e.kind==='released' && e.value==='elapsed';
+        return e.instance!==null && retained.has(e.instance) &&
+          (lampExpiry(sim.events,e) || e.kind==='quiet' && e.task>0 && e.subject===policy.id);
+      });
       if(subjectActive(sim,policy)||resumed.length || expired || policy.kind==='door' && policy.resume==='wait')
         found=[down,...expired?[expired]:[],event,...resumed.slice(0,4)];
       down=undefined;
