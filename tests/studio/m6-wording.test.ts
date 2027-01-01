@@ -126,3 +126,20 @@ it('does not treat translated action prose in an unchanged ORBIT step as a damag
   expect(previewOrder(q).flows).toEqual(previewOrder(p).flows);
   expect(wordCatalog(q).find(r=>r.key==='call-front#name')?.issues).toEqual([]);
 });
+
+it('keeps disabled scene names outside the player and recovers their reviewed pair after reopening',async()=>{
+  const {configureScene}=await import('@cv/project');
+  const p=sample();
+  const key='S05#name';
+  const words={zh:'轮椅登车点',en:'Wheelchair entry point'};
+  const scene=p.scenarios.scenes.find(s=>s.id==='S05')!;
+  const q=editWording(p,key,words,'confirm');
+  const hidden=await reopen(verify(configureScene(q,scene.id,[])));
+  expect(JSON.stringify(previewOrder(hidden))).not.toContain(words.en);
+  expect(wordCatalog(hidden).some(r=>r.key===key)).toBe(false);
+  const active=verify(configureScene(hidden,scene.id,scene.buttons));
+  expect(previewOrder(active).scenes.find(s=>s.id===scene.id)?.name).toEqual(words);
+  const unowned=structuredClone(hidden);
+  unowned.studio.wording![0]!.owner='removed';
+  expect(()=>previewOrder(unowned)).toThrow(/引用失效/);
+});

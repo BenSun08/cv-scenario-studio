@@ -140,6 +140,9 @@ export function wordCatalog(p:EngineeringGraph) {
     rows.push({...slot,key,words,...checked,source,custom:!!item});
   }
   slots(p,visit);
+  // Disabled scenes keep their original wording and review basis. Recheck
+  // that basis against the actual representatives when enabled again.
+  for(const {id} of p.studio?.inactiveScenes??[]) changes.delete(wordKey({owner:id,field:'name'}));
   for(const [key,r] of changes) {
     rows.push({...r,key,area:'失效引用',label:r.owner,template:r.words,params:{},context:null,missing:true,
       resolved:r.words,issues:['引用失效'],tips:[],source:'保留原文',custom:true});
