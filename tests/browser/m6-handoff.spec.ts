@@ -1,0 +1,124 @@
+import { expect, test } from '@playwright/test';
+import { readFile, writeFile } from 'node:fs/promises';
+import { openEngineering, previewOrder, validateProject } from '@cv/project';
+import { digest } from '../../tools/m3-sample-archive';
+import { buildDemo } from '../../tools/m5-check';
+import { checkDemo } from '../../tools/m5-traces';
+import { buildBase } from '../../tools/order-journey';
+import { studioResources } from '../../tools/resource-catalog';
+import { button, click, label, open, readOrder, url } from './m4-workbench';
+import { player } from './m5-workbench';
+
+const pinned='deliverables/internal/M5-Delivery/m5-verified/project/DEMO-ARCH-001';
+async function read(bytes:Buffer) {
+  const doc=await openEngineering(bytes,studioResources());
+  if(doc.status!=='ready') throw Error(doc.issues.join());
+  return doc.project;
+}
+
+test('M6 records the M5 order, finds an obsolete duration and reviews the bilingual correction offline',async({page},info)=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:1440,height:960});
+  const requests:string[]=[];
+  page.on('request',r=>{if(/^https?:|^wss?:/.test(r.url())) requests.push('network');});
+  page.on('pageerror',e=>requests.push(e.name));
+  const prior=process.env.CV_M6_M5==='1';
+  const original=prior?await readFile(pinned+'-base.cvproj'):(await buildBase(page,url)).bytes;
+  const bytes=prior?await readFile(pinned+'.cvproj'):(await buildDemo(page,url,original)).bytes;
+  if(prior) {
+    expect(digest(original)).toBe('32ca06322ccb0d8ead9b72b8ac32d12e9e1108015707c292ec937998cdc3b274');
+    expect(digest(bytes)).toBe('70bd12154c9fa3f78e34fb00f76aaf538814e570e35b743146e881f7fe1c3c50');
+  }
+  const base=await read(original);
+  const order=await read(bytes);
+  checkDemo(base,order);
+  await writeFile(info.outputPath('demo-base.cvproj'),original);
+  await writeFile(info.outputPath('demo-source.cvproj'),bytes);
+  await open(page,bytes);
+  await click(page,'流程编排');
+  await click(page,'F3 录制新流程');
+  await label(page,'流程名称 · 中文').fill('车外开门后的等待时间');
+  await label(page,'流程名称 · 英文').fill('Closing delay after an exterior request');
+  await label(page,'流程初态 · 乘客自助开门使能').check();
+  await page.getByLabel(/^S06 ·/).check();
+  await click(page,'开始手动录制');
+  await click(page,'2 号门车外自助开门');
+  await label(page,'推进时间（毫秒）').fill('4400');
+  await click(page,'推进时间');
+  await expect(page.getByTestId('record-clock')).toHaveText('4400 ms · 1 次操作');
+  await click(page,'结束录制');
+  await click(page,'加入步骤列表');
+  await expect(button(page,'快速验证')).toBeDisabled();
+  await click(page,'编辑步骤 1');
+  await click(page,'添加预期');
+  await label(page,'预期说明 · 中文').fill('从全开到开始关门');
+  await label(page,'预期说明 · 英文').fill('From fully open to closing');
+  await label(page,'核对内容').selectOption('duration');
+  await label(page,'开始 · 事件').selectOption('opened');
+  await label(page,'开始 · 对象').selectOption('D2');
+  await label(page,'结束 · 事件').selectOption('closing');
+  await label(page,'结束 · 对象').selectOption('D2');
+  await label(page,'预期持续（毫秒）').fill('5000');
+  await label(page,'观察时长（毫秒）').fill('7400');
+  await click(page,'应用步骤');
+  await click(page,'F2 时间轴');
+  await click(page,'调整时机 1');
+  await label(page,'自动间隔（毫秒）').fill('200');
+  await click(page,'应用时机');
+  await click(page,'快速验证');
+  await expect(page.getByTestId('flow-result')).toContainText('3000');
+  await expect(page.getByTestId('time-row')).toContainText('200–7600 ms');
+  await expect(page.locator('.flow-axis [data-kind=opened]')).toContainText('1600 ms');
+  await expect(page.locator('.flow-axis [data-kind=closing]')).toContainText('4600 ms');
+  // Keep the two timestamps used by the comparison together in the scrollable log.
+  await page.locator('.flow-axis [data-kind=closing]').scrollIntoViewIfNeeded();
+  await expect(page.locator('.flow-axis [data-kind=opened]')).toBeInViewport();
+  await page.mouse.move(1,1);
+  await page.screenshot({path:info.outputPath('delay.png'),fullPage:true});
+  await click(page,'F1 步骤列表');
+  await click(page,'步骤文案 1');
+  await page.getByRole('textbox',{name:'中文文案'}).fill('等待 {delay} 毫秒后按下 2 号门车外按钮');
+  await page.getByRole('textbox',{name:'英文文案'}).fill('Wait {delay} ms and press the exterior door 2 button');
+  await click(page,'确认双语');
+  await click(page,'独立验证');
+  await click(page,'全部批验');
+  const step=page.getByTestId('result-step').first();
+  await expect(step).toHaveAttribute('data-result','difference');
+  await expect(step).toContainText('5000');
+  await expect(step).toContainText('3000');
+  const diff=await readOrder(page);
+  const flow=diff.project.scenarios.flows[0]!;
+  expect(flow.steps[0]).toMatchObject({timing:{kind:'delay',ms:200},command:{kind:'press',id:'out2'}});
+  expect((await validateProject(diff.project)).flows[0]!.status).toBe('difference');
+  await writeFile(info.outputPath('demo-difference.cvproj'),diff.bytes);
+  await click(page,'定位步骤 1');
+  await click(page,'编辑步骤 1');
+  // The M5 order specifies 3 seconds outside and 7 seconds inside.
+  await label(page,'预期持续（毫秒）').fill('3000');
+  await click(page,'应用步骤');
+  await click(page,'独立验证');
+  await expect(page.getByTestId('validation-row').first()).toContainText('已过期');
+  await click(page,'全部批验');
+  await expect(step).toHaveAttribute('data-result','pass');
+  const fixed=await readOrder(page);
+  expect(fixed.project.rules).toEqual(order.rules);
+  expect(previewOrder(fixed.project).flows[0]!.steps[0]!.name.en).toContain('200 ms');
+  const evidence=(await validateProject(fixed.project)).flows[0]!.record!;
+  expect(evidence.rows[0]?.checks[0]).toMatchObject({actual:3000,reason:'matched'});
+  expect(evidence.events.filter(e=>e.kind==='opened'||e.kind==='closing').map(e=>e.at)).toEqual([1600,4600]);
+  await writeFile(info.outputPath('demo-corrected.cvproj'),fixed.bytes);
+  await open(page,fixed.bytes);
+  await click(page,'流程编排');
+  await click(page,'客户预览 1');
+  const guest=player(page);
+  const text=guest.locator('[data-located=true]');
+  await expect(text).toContainText('等待 200 毫秒');
+  await guest.getByText('EN',{exact:true}).click();
+  await expect(text).toContainText('Wait 200 ms');
+  await page.screenshot({path:info.outputPath('entry.png')});
+  expect(requests).toEqual([]);
+  if(prior) {
+    expect(digest(await readFile(pinned+'-base.cvproj'))).toBe(digest(original));
+    expect(digest(await readFile(pinned+'.cvproj'))).toBe(digest(bytes));
+  }
+});

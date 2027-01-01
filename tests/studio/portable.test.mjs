@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { archive, llvmArchive, sha, verifyZip } from '../../tools/portable.mjs';
 
 const msvc = 'x86_64-pc-windows-msvc';
 const llvm = 'x86_64-pc-windows-gnullvm';
+
+test('the native host has its own milestone identity for both portable variants', () => {
+  const file = name => readFileSync('apps/studio/src-tauri/' + name, 'utf8');
+  const app = JSON.parse(file('tauri.conf.json'));
+  const milestone = archive.match(/-(M\d+)-Windows-Lite\.zip$/)?.[1];
+  assert.ok(milestone && llvmArchive.includes('-' + milestone + '-Windows-Lite-LLVM'));
+  assert.equal(app.identifier, 'io.github.bensun08.cv-studio.' + milestone.toLowerCase());
+  assert.equal(app.version, '0.' + milestone.slice(1) + '.0-' + milestone.toLowerCase());
+  assert.ok(file('Cargo.toml').includes('version = "' + app.version + '"'));
+  assert.ok(file('src/main.rs').includes('"' + app.productName + ' · ' + milestone + '"'));
+});
 
 async function fixture(target, files = {}) {
   const zip = new JSZip();

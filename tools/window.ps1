@@ -142,11 +142,20 @@ function Confirm-OrderRoundTrip {
     $inside = Find-Element '2 号门车内延时（秒）' ([System.Windows.Automation.ValuePattern]::Pattern)
     if ($outside.Current.Value -ne '3' -or $inside.Current.Value -ne '7') { throw 'M5 timer readback failed' }
     Write-Host 'M5 verified W2 edit and readback, door 2 outside 3 s, inside 7 s'
+    Select-Workbench '流程编排'
+    $null = Find-Element 'F3 录制新流程' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Select-Workbench '独立验证'
+    $null = Find-Element '演示流程 · 不适用'
+    $null = Find-Element '关键规则缺证 · 阻断'
+    Invoke-Button '新建独立用例'
+    $null = Find-Element '建立用例' ([System.Windows.Automation.InvokePattern]::Pattern)
+    Invoke-Button '取消'
+    Write-Host 'M6 verified recorder, zero-flow rule gate and blank private case editor'
 }
 
 if ($Mode -in @('startup','orders-startup')) {
     $orders = $Mode -eq 'orders-startup'
-    $label = if ($orders) { 'M5' } else { 'M2' }
+    $label = if ($orders) { 'M6' } else { 'M2' }
     $suffix = if ($orders) { '' } else { ' --m2' }
     $control = if ($orders) { '新建订单' } else { '减少一秒' }
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()

@@ -55,6 +55,11 @@ async function configureDemo(page:Page) {
   return readOrder(page);
 }
 
+export async function buildDemo(page:Page,url:string,base:Buffer) {
+  await revise(page,url,base,'5');
+  return configureDemo(page);
+}
+
 export async function handoff(dir:string,prior?:Buffer) {
   const catalog=studioResources();
   const observed:unknown[]=[];
@@ -84,8 +89,7 @@ export async function handoff(dir:string,prior?:Buffer) {
     const photo=(name:string)=>page.screenshot({path:join(dir,'checks',name+'.png')});
     const base=prior??(await buildBase(page,url)).bytes;
     const previous=await keep('DEMO-ARCH-001-base',base);
-    await revise(page,url,base,'5');
-    const demo=await configureDemo(page);
+    const demo=await buildDemo(page,url,base);
     const working=await keep('DEMO-ARCH-001',demo.bytes);
     put('demo',checkDemo(previous,working));
     await fresh(page,url,demo.bytes);

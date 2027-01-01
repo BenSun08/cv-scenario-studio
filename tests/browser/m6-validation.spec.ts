@@ -199,7 +199,8 @@ test('ten-flow batch shows differences, unreachable steps and repair links witho
   await expect(page.getByTestId('result-step').last()).toContainText('本步未覆盖');
   await rows.nth(1).click();
   await expect(page.locator('[data-result=difference]')).toHaveCount(2);
-  await page.screenshot({path:info.outputPath('batch.png')});
+  await page.mouse.move(1,1);
+  await page.locator('.validation').first().screenshot({path:info.outputPath('batch.png')});
   const run=await readOrder(page);
   await writeFile(info.outputPath('ten.cvproj'),run.bytes);
   await click(page,'文案 1');
