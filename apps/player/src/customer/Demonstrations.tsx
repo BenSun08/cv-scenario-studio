@@ -3,7 +3,8 @@ import { byId, type DemoFlow, type DemoStep, type Observation, type VehicleEvent
 import type { Outcome, Verdict } from '@cv/scenario';
 import { Icon } from './Icons';
 import type { Panel } from './Controls';
-import { describeEvent, visibleEvent, type Copy } from './messages';
+import { describeEvent, visibleEvent } from './messages';
+import type { Copy } from './wording';
 
 export type Show = 'flows' | 'log';
 type Props = Panel & {
@@ -35,12 +36,22 @@ function Activity({ app, copy }: Panel) {
       return describeEvent(e, copy) +
         (e.kind === 'repeat' && !responded.has(e.command) ? t(' · No new response', ' · 无新增响应') : '');
     }
-    const records: { key: string; at: number; kind: string; text: string }[] = source.filter(visibleEvent).map(e => ({
-      key: 'e' + e.id, at: e.at, kind: e.kind, text: activityText(e),
+    function eventWord(e:VehicleEvent) {
+      if (e.kind==='off'||e.kind==='on') return e.subject+'#feedback';
+      if (e.kind==='rejected'||e.kind==='pending'||e.kind==='held') {
+        const key=copy.permissionKey(String(e.value).split(',')[0]!);
+        if(key) return key;
+      }
+      if(['pressed','backlight','switched','accepted','repeat','released','expired','pending','refresh'].includes(e.kind))
+        return e.subject+'#name';
+      return undefined;
+    }
+    const records: { key: string; at: number; kind: string; text: string; word:string|undefined }[] = source.filter(visibleEvent).map(e => ({
+      key: 'e' + e.id, at: e.at, kind: e.kind, word:eventWord(e), text: activityText(e),
     }));
     for (const [i, item] of timeouts.entries()) {
-      records.push({ key: 't' + i, at: item.at, kind: 'timeout',
-        text: t('Timed out · ', '等待超时 · ') + byId(run.flow!.steps, item.step).name[language] });
+      records.push({ key: 't' + i, at: item.at, kind: 'timeout',word:item.step+'#timeout',
+        text: (copy.caption(item.step,'timeout')??t('Timed out', '等待超时'))+' · '+byId(run.flow!.steps, item.step).name[language] });
     }
     return records.sort((a, b) => a.at - b.at);
   }, [run, source, source.length, timeouts, timeouts.length, language, groups]);
@@ -70,7 +81,7 @@ function Activity({ app, copy }: Panel) {
         </div>;
       })}
       {events.length === 0 && <p className="empty">{t('Your actions will appear here.', '操作与车辆响应将显示在这里。')}</p>}
-      {events.map(e => <p key={e.key} data-event={e.kind} data-at={e.at}>
+      {events.map(e => <p key={e.key} data-event={e.kind} data-at={e.at} data-word={e.word}>
         <time>{(e.at / 1000).toFixed(e.at % 10 ? 3 : 2)} s</time>
         <span>{e.text}</span></p>)}
     </div>
@@ -103,7 +114,7 @@ function Results({ step, row, copy }: { step: DemoStep; row: Outcome | undefined
   const { t, language } = copy;
   return <>{step.checks.map(check => {
     const result = row?.checks.find(r => r.id === check.id);
-    return <div className="prediction" key={check.id} data-result={result?.reason}>
+    return <div className="prediction" data-word={check.id+'#name'} key={check.id} data-result={result?.reason}>
       <p>{check.name[language]}</p>
       {!result && (check.expect.kind === 'duration' || check.expect.within > 0) &&
         <div className="preview-target">
@@ -113,7 +124,8 @@ function Results({ step, row, copy }: { step: DemoStep; row: Outcome | undefined
       {result && <div className="comparison">
         <span>{t('Expected', '预期')} <b>{expected(check.expect, copy)}</b></span>
         <span>{t('Actual', '实际')} <b>{actual(check.expect, result, copy)}</b></span>
-        <span>{comparison(result.reason, copy)}</span>
+        <span data-word={check.id+'#difference'}>{comparison(result.reason, copy)}
+          {result.reason!=='matched' && copy.caption(check.id,'difference') && ' · '+copy.caption(check.id,'difference')}</span>
       </div>}
     </div>;
   })}</>;
@@ -122,7 +134,8 @@ function Results({ step, row, copy }: { step: DemoStep; row: Outcome | undefined
 function InitialSummary({ flow, copy }: { flow: DemoFlow; copy: Copy }) {
   const { t } = copy;
   const { power, open, on, obstructed } = flow.initial;
-  return <p className="initial">{[
+  return <p className="initial" data-word={flow.id+'#initial'}>{[
+    copy.caption(flow.id,'initial'),
     !power && t('Ignition off', '未上电'),
     open.length ? open.map(copy.door).join(', ') + t(' open', ' 全开') : t('Doors closed', '所有门关闭'),
     on.length ? on.map(copy.toggle).join(', ') + t(' on', ' 开启') : t('Switches off', '开关关闭'),
@@ -222,7 +235,7 @@ export function Demonstrations(props: Props) {
     {show === 'log' || !flow ? <Activity key={run.generation} app={app} copy={copy} /> : <>
       <div className="preview">
         <div className="pick-flow">
-          <select value={selected ?? ''} disabled={active} aria-label={t('Choose a demonstration', '选择演示流程')}
+          <select data-word={flow.id+'#name'} value={selected ?? ''} disabled={active} aria-label={t('Choose a demonstration', '选择演示流程')}
             onChange={e => choose(e.target.value)}>
             {flows.map(f => <option key={f.id} value={f.id}>{f.name[language]}</option>)}
           </select>
@@ -244,7 +257,7 @@ export function Demonstrations(props: Props) {
         {flow.steps.map((step, i) => {
           const row = active ? run.rows[i] : undefined;
           const timing = step.timing;
-          return <li key={step.id} className="step" tabIndex={-1} data-result={row?.result}
+          return <li key={step.id} className="step" data-word={step.id+'#name'} tabIndex={-1} data-result={row?.result}
             aria-current={i === index && run.status !== 'done' ? 'step' : undefined}>
             <span className="number">{row?.result === 'pass' ? '✓' : i + 1}</span><div>
               <strong>{step.name[language]}</strong>
@@ -253,7 +266,8 @@ export function Demonstrations(props: Props) {
                   t('Wait limit ', '等待上限 ') + copy.duration(timing.limitMs) +
                   (timing.stableMs ? t(' · Hold ', ' · 持续 ') + copy.duration(timing.stableMs) : '')}
               </small>}
-              {row?.result === 'timeout' && <p>{t('Timed out. Action skipped.', '等待超时，未执行。')}</p>}
+              {row?.result === 'timeout' && <p data-word={step.id+'#timeout'}>{copy.caption(step.id,'timeout') && copy.caption(step.id,'timeout')+' · '}
+                {t('Timed out. Action skipped.', '等待超时，未执行。')}</p>}
               <Results step={step} row={row} copy={copy} />
             </div>
           </li>;

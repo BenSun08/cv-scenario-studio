@@ -13,6 +13,7 @@ import { Attempts, Transport, useTransport } from './Transport';
 import './flows.css';
 
 export type FlowProps = {
+  wording?:(target:string,preview?:boolean)=>void;
   p:StudioProject;version:number;selected:string;select:(id:string)=>void;apply:Edit;pending:boolean;sources:(id:string)=>void;
 };
 type Editing = {mode:'record'|'settings';flow:DemoFlow}|{mode:'step'|'time';flow:DemoFlow;step:DemoStep};
@@ -26,17 +27,17 @@ function blankStep(p:StudioProject,n:number):DemoStep {
     command:id?{kind:'press',id}:null,checks:[]};
 }
 
-type SequenceProps=Pick<FlowProps,'p'|'pending'|'sources'> & {
+type SequenceProps=Pick<FlowProps,'p'|'pending'|'sources'|'wording'> & {
   flow:DemoFlow;editing:(v:Editing)=>void;commit:Commit;remove:()=>void;timeline:boolean;switchView:(v:boolean)=>void;
 };
-export function SequenceEditor({p,flow,editing,commit,remove,timeline,switchView,sources,pending}:SequenceProps) {
+export function SequenceEditor({p,flow,wording,editing,commit,remove,timeline,switchView,sources,pending}:SequenceProps) {
   const controls=useTransport(()=>sequenceOrder(p,flow.id),flow.id);
   const [warning,warn]=useState('');
   const drag=useRef<number|undefined>(undefined);
   const steps=flow.steps;
   const gaps=p.sources.pending.filter(g=>contains(flow,g.owner));
-  function change(next:DemoFlow) {
-    try {commit(next);} catch(e) {warn(String(e));}
+  function change(next:DemoFlow,from?:DemoFlow|DemoStep) {
+    try {commit(next,from);} catch(e) {warn(String(e));}
   }
   function move(i:number,j:number) {
     if (i!==j) change(moveStep(flow,i,j));
@@ -45,8 +46,9 @@ export function SequenceEditor({p,flow,editing,commit,remove,timeline,switchView
   return <section className="panel">
     <div className="section-title">
       <div className="grow"><h2>{flow.name.zh}</h2><small>{flow.name.en} · {steps.length} 步 · 循环间隔 {flow.intervalMs} ms</small></div>
+      {wording && <button onClick={()=>wording(flow.id)}>流程文案</button>}
       <button onClick={()=>editing({mode:'settings',flow})}>流程设置</button>
-      <button onClick={()=>change(copySequence(flow))}>复制流程</button>
+      <button onClick={()=>change(copySequence(flow),flow)}>复制流程</button>
       <button onClick={()=>{if (window.confirm('删除此流程及全部步骤？可撤销。')) remove();}}>删除流程</button>
     </div>
     <div className="flow-meta pane-body">
@@ -87,7 +89,11 @@ export function SequenceEditor({p,flow,editing,commit,remove,timeline,switchView
               {step.checks.map(c=><p key={c.id}><small>{c.name.zh} · {expectationName(p,c.expect)} · 观察 {c.expect.within} ms</small></p>)}
               <div className="row">
                 <button onClick={()=>editing({mode:'step',flow,step})}>编辑步骤 {i+1}</button>
-                <button onClick={()=>change({...flow,steps:[...steps.slice(0,i+1),copyStep(step),...steps.slice(i+1)]})}>复制步骤 {i+1}</button>
+                {wording && <>
+                  <button onClick={()=>wording(step.id)}>步骤文案 {i+1}</button>
+                  <button disabled={pending||needsChecks(flow)} onClick={()=>wording(step.id,true)}>客户预览 {i+1}</button>
+                </>}
+                <button onClick={()=>change({...flow,steps:[...steps.slice(0,i+1),copyStep(step),...steps.slice(i+1)]},step)}>复制步骤 {i+1}</button>
                 <button aria-label={'上移步骤 '+(i+1)} disabled={!i} onClick={()=>move(i,i-1)}>上移</button>
                 <button aria-label={'下移步骤 '+(i+1)} disabled={i===steps.length-1} onClick={()=>move(i,i+1)}>下移</button>
                 <button aria-label={'删除步骤 '+(i+1)} onClick={()=>change({...flow,steps:steps.filter(s=>s.id!==step.id)})}>删除</button>
@@ -100,13 +106,13 @@ export function SequenceEditor({p,flow,editing,commit,remove,timeline,switchView
   </section>;
 }
 
-export function FlowPanel({p,version,selected,select,apply,pending,sources}:FlowProps) {
+export function FlowPanel({p,version,wording,selected,select,apply,pending,sources}:FlowProps) {
   const [editing,edit]=useState<Editing>();
   const [timeline,switchView]=useState(false);
   const flows=p.scenarios.flows;
   const flow=flows.find(f=>contains(f,selected))??flows[0];
-  const commit=(next:DemoFlow)=>{
-    const project=editSequence(p,next);
+  const commit:Commit=(next,from)=>{
+    const project=editSequence(p,next,from);
     apply(()=>project);
     select(next.id);
     edit(undefined);
@@ -127,7 +133,7 @@ export function FlowPanel({p,version,selected,select,apply,pending,sources}:Flow
         </button>)}
       </div>
     </aside>
-    {flow?<SequenceEditor key={version+flow.id} {...{p,flow,commit,timeline,switchView,pending,sources}}
+    {flow?<SequenceEditor key={version+flow.id} {...(wording?{wording}:{})} {...{p,flow,commit,timeline,switchView,pending,sources}}
       editing={edit} remove={()=>apply(()=>removeSequence(p,flow.id))}/>:
       <section className="panel pane-body flow-empty"><h2>从一次操作开始</h2>
         <p>录下按键、条件切换和门动作，再填写预期。也可以直接编排步骤。</p>

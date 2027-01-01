@@ -1,5 +1,6 @@
 import { byId, parseCustomer, type Customer, type Words } from '@cv/core';
 import { exchangeSchema, sampleCapabilities, type ExchangeSample, type ResourceReference } from './exchange-contract';
+import { applyWording, wordCatalog } from './wording';
 import { publicFace } from './profile-contract';
 import { inventory, references, type EngineeringGraph, type Mapping } from './exchange-map';
 
@@ -183,8 +184,12 @@ export function sequenceTargets(data: EngineeringGraph) {
 // Used only after validation. Text resolution mutates a private copy.
 export function compileGraph(data: EngineeringGraph, only?: string) {
   const p = structuredClone(data);
+  const rows=p.studio?.wording?.length?wordCatalog(p):null;
   resolveText(p, inventory(p));
-  return compile(p, only);
+  const customer=compile(p, only);
+  if (!rows) return customer;
+  applyWording(p,customer,rows);
+  return parseCustomer(customer);
 }
 
 export function inspectSample(data: unknown, available: ResourceReference[]) {

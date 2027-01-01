@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { byId, parseCustomerPayload, type Customer } from '@cv/core';
 import { PassengerVehicle } from '@cv/visuals';
 import { Active, Conditions, Dashboard, Doors, Passenger, Scenes, type Category } from './customer/Controls';
 import { Demonstrations, type Show } from './customer/Demonstrations';
-import { category, doorOp, guidance, labels, type Area, type Language } from './customer/messages';
+import { category, doorOp, guidance, type Area, type Language } from './customer/messages';
 import { Icon } from './customer/Icons';
+import { reviewedLabels, reviewPoint } from './customer/wording';
 import { useMonitor } from './customer/useMonitor';
 import { usePlayback } from './customer/usePlayback';
 import './customer/screen.css';
@@ -21,7 +22,7 @@ function Player({ order }: { order: Customer }) {
   useMonitor(app);
   const { run, engine } = app;
   const [language, setLanguage] = useState<Language>(order.language);
-  const copy = labels(order, language);
+  const copy = useMemo(()=>reviewedLabels(order,language),[order,language]);
   const { t } = copy;
   const [focus, setFocus] = useState<string | null>(null);
   const [expanded, expand] = useState<Area | null>(null);
@@ -54,6 +55,32 @@ function Player({ order }: { order: Customer }) {
     chooseScene(s.id);
     locateButton(key);
   }
+  useLayoutEffect(()=>{
+    const point=reviewPoint();
+    if(!point) return;
+    const owner=point[1]!;
+    const match=order.scenes.find(s=>s.id===owner||s.buttons.includes(owner));
+    if(match) selectScene(match.id,match.id===owner?undefined:owner);
+    const key=owner+'#'+point[2];
+    let frame=0;
+    const reveal=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(locateWord);
+    };
+    function locateWord() {
+      // A pin points back to the same name, but its icon contains no
+      // translated text. Reveal the actual label when reviewing wording.
+      const find=(value:string)=>document.querySelector<HTMLElement>('[data-word="'+CSS.escape(value)+'"]:not(.device-pin)');
+      const item=find(key)??find(owner+'#name');
+      if (item) {
+        item.dataset.located='true';
+        item.scrollIntoView({block:'center'});
+      }
+    }
+    reveal();
+    window.addEventListener('resize',reveal);
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',reveal);};
+  },[order]);
   function start(guidance: boolean) {
     if (!preview) return;
     chooseScene(null);

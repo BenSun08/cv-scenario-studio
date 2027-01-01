@@ -1,5 +1,6 @@
 import { type DemoFlow, type ServiceDoor } from '@cv/core';
 import type { Profile, IconData } from './profile-contract';
+import type { Wording } from './wording-contract';
 import type { ExchangeSample } from './exchange-contract';
 
 export type EngineeringGraph = Omit<ExchangeSample, 'manifest' | 'vehicle'> & {
@@ -7,7 +8,7 @@ export type EngineeringGraph = Omit<ExchangeSample, 'manifest' | 'vehicle'> & {
     doors: (ExchangeSample['vehicle']['doors'][number] & Pick<ServiceDoor,'direction'>)[];
   };
   assets: ExchangeSample['assets'] & { icons?: IconData[] | undefined };
-  studio?: { profiles?: Profile[] | undefined; inactiveScenes?: ExchangeSample['scenarios']['scenes'] | undefined };
+  studio?: { wording?: Wording[] | undefined; profiles?: Profile[] | undefined; inactiveScenes?: ExchangeSample['scenarios']['scenes'] | undefined };
   manifest: Pick<ExchangeSample['manifest'], 'id' | 'player' | 'resources' | 'engine' | 'customer'>;
 };
 type ObjectRecord = { id: string };

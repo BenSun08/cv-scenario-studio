@@ -131,7 +131,11 @@ const body = z.strictObject({
     axlesMm: z.array(z.int().positive()).min(1).max(4), stationsMm: z.array(z.int().positive()).min(1).max(4),
   })).min(1).max(2),
 });
+export const captionField = z.enum(['location','permission','feedback','initial','timeout','difference']);
+const caption = z.strictObject({ owner:id, field:captionField, words });
+export type Caption = z.infer<typeof caption>;
 export const customerSchema = z.strictObject({
+  captions: z.array(caption).max(100000).optional(),
   format: z.literal('cv-customer/1'), engine: z.literal('sim3.1'), player: z.literal('player3.1'),
   resources: z.literal('fleet3.1'), id, model: words, language: z.enum(['en', 'zh']).default('en'),
   layout: z.enum(['solo-2', 'solo-3', 'artic-3', 'artic-4']), doors: list(door), initial, body: body.optional(),

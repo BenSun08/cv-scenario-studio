@@ -40,7 +40,7 @@ function Configure({ p, row, offer, close }: Omit<Props,'locate'> & { row: Row }
   </Sheet>;
 }
 
-export function ScenePanel({ p, offer, locate }: Omit<Props,'close'>) {
+export function ScenePanel({ p, offer, locate, wording, selected }: Omit<Props,'close'> & {wording:(id:string)=>void;selected:string}) {
   const [edit, open] = useState<SceneCode>();
   const rows = availableScenes(p);
   return <section className="panel">
@@ -50,6 +50,7 @@ export function ScenePanel({ p, offer, locate }: Omit<Props,'close'>) {
     <div className="scene-choices">{rows.map(row => <article key={row.id} data-enabled={row.enabled}>
       <div className="row">
         <strong>{row.id}</strong><span className="grow">{row.name.zh}</span>
+        {row.enabled && <button aria-pressed={row.id===selected} aria-label={'文案 '+row.id} onClick={()=>wording(row.id)}>文案</button>}
         <button aria-label={'配置 ' + row.id} disabled={!row.enabled && !row.candidates.length}
           onClick={() => open(row.id)}>{row.enabled ? '编辑' : '启用'}</button>
       </div>
