@@ -277,6 +277,23 @@ export function parseCustomer(input: unknown): Customer {
       seen.add(item.id);
     }
   }
+  if (o.captions) {
+    const keys = new Set<string>();
+    for (const b of o.buttons) keys.add(b.id+'#location');
+    for (const s of o.switches) keys.add(s.id+'#permission');
+    keys.add(o.id+'#permission');
+    for (const c of o.channels) keys.add(c.id+'#feedback');
+    for (const f of o.flows) {
+      keys.add(f.id+'#initial');
+      for (const s of f.steps) {
+        if (s.timing.kind==='wait') keys.add(s.id+'#timeout');
+        for (const c of s.checks) keys.add(c.id+'#difference');
+      }
+    }
+    for (const c of o.captions) {
+      if (!keys.delete(c.owner+'#'+c.field)) fail('captions',c.owner+' · duplicate or unsupported field');
+    }
+  }
   validateBody(o);
   validateDevices(o);
   validateInitial(o, o.initial, 'initial');

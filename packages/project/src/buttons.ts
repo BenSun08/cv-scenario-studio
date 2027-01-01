@@ -4,6 +4,7 @@ import { invalidate, mappedOrigin, reviewField } from './authoring';
 import { availablePoint } from './device-catalog';
 import { removeDevice } from './devices';
 import { type StudioProject } from './engineering';
+import { changedName } from './wording-contract';
 import { reconcile } from './impact';
 import { newKey, reindexLinks } from './order-records';
 import { installation } from './orders';
@@ -70,6 +71,7 @@ export function configureButton(p:StudioProject,key:string,raw:ButtonSettings) {
     group.operate.source !== (outside ? 'outside' : 'inside'))) throw Error('自助开门请求和安装门区或来源不符');
   const i = binding(q,key);
   const roots = new Set<string>();
+  changedName(q,key,before.name,v.name);
   b.name = { ...b.name };
   for (const lang of ['zh','en'] as const) if (v.name[lang] !== b.name[lang]) {
     if (q.devices.buttons.some(other=>other.id !== key && other.name[lang] === v.name[lang])) throw Error('已存在同名按钮');

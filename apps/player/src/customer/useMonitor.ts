@@ -18,6 +18,15 @@ export function useMonitor(app: Playback) {
     void crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)).then(bytes => {
       if (active) fingerprint = Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
     }).catch(()=>{ /* no response without a verified payload */ });
+    let pointed:string|undefined;
+    function readLabel(e:Event) {
+      if(e.target instanceof Element) {
+        const key=e.target.closest<HTMLElement>('[data-word]')?.dataset.word;
+        if(key) pointed=key;
+      }
+    }
+    document.addEventListener('focusin',readLabel);
+    document.addEventListener('click',readLabel,true);
     function receive(e: MessageEvent) {
       if (e.source !== window.parent || !fingerprint ||
         !['null','file://','tauri://localhost','http://tauri.localhost','https://tauri.localhost'].includes(e.origin)) return;
@@ -34,10 +43,15 @@ export function useMonitor(app: Playback) {
         ready = true;
       }
       const reply: ObservationReply = { ...check.data, type:'cv-observation-v1',
-        status:fault ? 'fault' : run.status, data:observation(engine,output) };
+        ...(check.data.inspect && pointed?{pointed}:{}),status:fault ? 'fault' : run.status, data:observation(engine,output) };
       window.parent.postMessage(reply,'*');
     }
     window.addEventListener('message',receive);
-    return () => { active=false; window.removeEventListener('message',receive); };
+    return () => {
+      active=false;
+      document.removeEventListener('focusin',readLabel);
+      document.removeEventListener('click',readLabel,true);
+      window.removeEventListener('message',receive);
+    };
   },[]);
 }

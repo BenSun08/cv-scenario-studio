@@ -55,3 +55,6 @@ button.primary { background: var(--blue); border-color: #95eaff; color: #002237;
 .past-result p { color: var(--muted); padding: 4px 0 0 }
 .activity .empty { display: block; padding-top: 30px }
 .activity time { flex: none; font-size: .93rem; color: var(--muted); min-width: 56px }
+
+[data-word] { overflow-wrap: anywhere; min-width: 0 }
+[data-located=true] { outline: 2px dashed #60ddc5; outline-offset: -2px }

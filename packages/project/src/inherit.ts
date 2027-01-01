@@ -55,6 +55,7 @@ function retainFlows(copy: StudioProject, ids: string[]) {
     }
   }
   copy.scenarios.flows = flows;
+  if (copy.studio.wording) copy.studio.wording = copy.studio.wording.filter(r=>!removed.has(r.owner));
   // Inheriting a flow is independent of future delivery selection.
   copy.scenarios.selected = [];
   copy.translations.entries = copy.translations.entries.filter(t => {
@@ -129,6 +130,10 @@ export function referenceOrder(p: StudioProject, raw: string, flows = p.scenario
   copy.studio = { ...copy.studio, number, history: [], savedAt: null, reference: parentOf(p),
     mapping: [...map].map(([from, to]) => ({ from, to })) };
   delete copy.studio.referenceDigest;
+  for (const row of copy.studio.wording ?? []) {
+    row.owner=mapped(row.owner);
+    row.basis=null;
+  }
   for (const info of copy.studio.ruleInfo ?? []) {
     info.owner = mapped(info.owner);
     if (info.preset) remapRule(info.preset.values,mapped);

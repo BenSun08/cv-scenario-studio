@@ -29,6 +29,7 @@ export * from './logic';
 export * from './replay';
 export * from './flow-review';
 export * from './sequences';
+export { wordCatalog, editWording, resetWording, phraseBook, type WordRow } from './wording';
 export * from './decision-table';
 export * from './logic-diagnostics';
 export { type RulePreset, type RuleSettings, type RuleInfo, ruleCapability, visitTests } from './rule-contract';

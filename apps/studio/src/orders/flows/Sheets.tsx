@@ -6,7 +6,7 @@ import { Sheet } from '../OrderControls';
 import { ActionFields, Names, StartFields, TimingFields } from './ActionFields';
 import { Expectations } from './Expectations';
 
-export type Commit = (next:DemoFlow)=>void;
+export type Commit = (next:DemoFlow,from?:DemoFlow|DemoStep)=>void;
 export type SheetProps = {p:StudioProject;flow:DemoFlow;commit:Commit;close:()=>void};
 
 export function FlowFields({p,flow,change}:{p:StudioProject;flow:DemoFlow;change:Commit}) {

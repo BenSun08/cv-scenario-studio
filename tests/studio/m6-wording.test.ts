@@ -1,0 +1,100 @@
+import { expect, it } from 'vitest';
+import { parseCustomer } from '@cv/core';
+import { changeDoor, copySequence, editSequence, editWording, moveMount, previewOrder, referenceOrder, resetWording, sequenceOrder, wordCatalog } from '@cv/project';
+import { flow, pressStop, silent, step } from '../../tools/m3-cases';
+import { reopen, sample, verify } from './m5-orders';
+
+it('keeps incomplete bilingual work editable and requires a checked pair for the current device and position', async () => {
+  const p=sample();
+  const key='out2#location';
+  const text={zh:'{door} 号门 · {mount}',en:'Door {door} · {mount}'};
+  const draft=await reopen(editWording(p,key,{...text,en:''},'draft'));
+  expect(()=>previewOrder(draft)).toThrow(/英文/);
+  expect(()=>editWording(p,key,{...text,en:'Entrance'},'confirm')).toThrow(/参数/);
+  expect(()=>editWording(p,key,{...text,zh:'{{door}} {mount}'},'confirm')).toThrow(/参数/);
+  const reviewed=await reopen(editWording(draft,key,text,'confirm'));
+  expect(previewOrder(reviewed).captions?.[0]?.words.en).toContain('Door 2');
+  const door=changeDoor(reviewed,'D2','swing-1','auto');
+  const b=p.devices.buttons.find(b=>b.id==='out2')!;
+  const m=p.vehicle.mounts.find(m=>m.id===b.mountId)!;
+  const moved=verify(moveMount(door,m.id,{...m,mount:'body',leaf:null,height:960,u:.12}));
+  const stale=wordCatalog(moved).find(w=>w.key===key)!;
+  expect(stale.words).toEqual(text);
+  expect(stale.issues).toContain('引用已变更，待核对');
+  expect(()=>previewOrder(moved)).toThrow(/待核对/);
+  const customer=previewOrder(editWording(moved,key,text,'confirm'));
+  expect(customer.captions?.[0]?.words.en).toContain('Exterior body');
+  expect(previewOrder(resetWording(moved,key)).captions).toBeUndefined();
+  expect(p.studio.wording).toBeUndefined();
+});
+
+it('protects printed legends and shared parameters while keeping terminology advisory only', async () => {
+  const p=sample();
+  const key=p.order.id+'#name';
+  expect(()=>editWording(p,key,{en:'Bus',zh:'车'},'confirm')).toThrow(/参数/);
+  expect(()=>editWording(p,'driver#feedback',{zh:'司机灯',en:'Stop'},'confirm')).toThrow(/印字/);
+  const q=editWording(p,'stroller#name',{zh:'婴儿车模式',en:'Pram mode'},'confirm');
+  expect(wordCatalog(q).find(w=>w.key==='stroller#name')!.tips.join()).toMatch(/Stroller/);
+  expect(previewOrder(q).switches.find(s=>s.id==='stroller')!.name.en).toBe('Pram mode');
+  const r=editWording(q,key,{zh:'星辰 {length} 米',en:'Aster {length} m'},'confirm');
+  const o=previewOrder(await reopen(r));
+  expect(o.model.en.match(/[\d.]+/)?.[0]).toBe(o.model.zh.match(/[\d.]+/)?.[0]);
+  expect(o.id).toBe(p.order.id);
+  const copy=referenceOrder(r,'DEMO-NEW');
+  expect(wordCatalog(copy).find(w=>w.key===copy.order.id+'#name')?.issues.join()).toMatch(/待核对/);
+});
+
+it('keeps step translations through retiming, flags a one-sided edit and excludes unselected words at projection', async()=>{
+  const p=sample();
+  const f=flow(previewOrder(p),[step('first',pressStop,250,silent)]);
+  const q=editSequence(p,f);
+  const words={zh:'等待 {delay} 毫秒',en:'Private step {delay} ms'};
+  const r=await reopen(editWording(q,'first#name',words,'confirm'));
+  expect(previewOrder(r).flows[0]!.steps[0]!.name.en).toBe('Private step 250 ms');
+  f.steps[0]!.timing={kind:'delay',ms:500};
+  const changed=editSequence(r,f);
+  expect(()=>previewOrder(changed)).toThrow(/待核对/);
+  const confirmed=editWording(changed,'first#name',words,'confirm');
+  confirmed.scenarios.selected=[];
+  expect(JSON.stringify(previewOrder(confirmed))).not.toContain('Private step');
+  expect(sequenceOrder(confirmed,f.id).flows[0]!.steps[0]!.name.zh).toContain('500');
+  f.steps[0]!.name.zh='改一侧';
+  const one=editSequence(q,f);
+  expect(wordCatalog(one).find(w=>w.key==='first#name')?.issues.join()).toMatch(/待核对/);
+  expect(()=>editWording(one,'first#name',{en:'{internal}',zh:'{internal}'},'confirm')).toThrow(/参数/);
+});
+
+it('rejects unowned, mistyped or duplicate public captions and conflicting review records',async()=>{
+  const p=sample();
+  const words={zh:'下车请求',en:'Stop request'};
+  const q=editWording(p,'bell#feedback',words,'confirm');
+  const o=previewOrder(q);
+  const row=o.captions![0]!;
+  for(const captions of [[row,row],[{...row,owner:'gone'}],[{...row,field:'permission'}],[{...row,basis:'private'}]])
+    expect(()=>parseCustomer({...o,captions})).toThrow();
+  const rows=q.studio.wording!;
+  rows.push({...rows[0]!});
+  await expect(reopen(q)).rejects.toThrow();
+});
+
+it('keeps a reviewed copy editable without sharing its confirmation and checks inconsistent literal time values',async()=>{
+  const p=sample();
+  const f=flow(previewOrder(p),[step('first',pressStop,250,silent)]);
+  const q=editWording(editSequence(p,f),'first#name',{zh:'等待 {delay} 毫秒',en:'Wait {delay} ms'},'confirm');
+  expect(()=>editWording(q,'first#name',{zh:'等待 500 毫秒',en:'Wait 300 ms'},'confirm')).toThrow(/参数/);
+  const other=copySequence(f);
+  const r=await reopen(editSequence(q,other,f));
+  const row=wordCatalog(r).find(r=>r.owner===other.steps[0]!.id)!;
+  expect(row.words.zh).toBe('等待 {delay} 毫秒');
+  expect(row.issues.join()).toContain('待核对');
+  expect(sequenceOrder(r,f.id).flows[0]!.steps[0]!.name.en).toBe('Wait 250 ms');
+  const checked=editWording(r,row.key,row.words,'confirm');
+  expect(previewOrder(checked).flows).toHaveLength(2);
+});
+
+it('reveals pending location sources in T2 even when still using standard phrases',()=>{
+  const r=changeDoor(sample(),'D2','swing-1','auto');
+  const row=wordCatalog(r).find(r=>r.key==='out2#location');
+  expect(row?.issues.join()).toContain('待核对');
+  expect(wordCatalog(verify(r)).find(r=>r.key==='out2#location')?.issues).toEqual([]);
+});

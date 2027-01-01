@@ -14,6 +14,7 @@ import { DelayPanel } from './DelayPanel';
 import { DoorPanel } from './DoorPanel';
 import { DevicePanel } from './DevicePanel';
 import { RecheckList } from './ImpactSheet';
+import { WordPanel, type WordIntent } from './WordPanel';
 import { FlowPanel } from './flows/FlowPanel';
 import { LogicPanel } from './LogicPanel';
 import { PathPanel } from './PathPanel';
@@ -26,7 +27,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '流程编排', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '流程编排', '双语校对', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -51,6 +52,7 @@ function EditOrder({ draft, workspace, close }: {
   const [choices, setChoices] = useState(new Map<string,string>());
   const [selected, select] = useState(draft.project.order.id);
   const [tab, switchTab] = useState<Tab>('订单与初态');
+  const [word,openWord]=useState<WordIntent>();
   const [adding, begin] = useState<EntryPoint>();
   const [lastTrial, rememberTrial] = useState<number>();
   const [dialog, guard] = useState(false);
@@ -170,6 +172,7 @@ function EditOrder({ draft, workspace, close }: {
       </nav>
       <div className="row">
         <span className="current-object">选中 · <strong data-testid="selected-id" data-id={selected}>{objectName(p,selected)}</strong></span>
+        <button className="chip" onClick={()=>openWord({target:selected})}>T1 就地编辑</button>
         {p.sources.pending.length > 0 && <button className="chip warning" title="可保存草稿，试演前请先重新关联"
           onClick={() => locate(p.sources.pending[0]!.owner,false)}>{p.sources.pending.length} 项未决引用</button>}
         <button className={reviews ? 'chip warning' : 'chip'} onClick={() => switchTab('来源核实')}>待核实 {reviews}</button>
@@ -200,11 +203,16 @@ function EditOrder({ draft, workspace, close }: {
     </div>}
     {tab === '请求与反馈' && <RequestPanel p={p} selected={selected} select={select} apply={apply}
       trace={id=>{select(id);switchTab('试演与反查');}} locate={id=>locate(id,true)}/>}
-    {tab === '流程编排' && <FlowPanel p={p} apply={apply} selected={selected} select={select} version={version}
+    {tab === '流程编排' && <FlowPanel wording={(target,preview=false)=>openWord({target,preview})} p={p} apply={apply} selected={selected} select={select} version={version}
       pending={pending} sources={id=>locate(id,false)} />}
+    {(word || tab==='双语校对') && <WordPanel p={p} intent={word} pending={pending} open={openWord} apply={apply}
+      version={version} table={tab==='双语校对'} jump={r=>{
+        select(r.owner);
+        switchTab(r.flow?'流程编排':r.owner===p.order.id?'订单与初态':r.area==='请求'?'请求与反馈':'设备与场景');
+      }}/>}
     {tab === '试演与反查' && <TrialPanel request={request} p={p} version={version} selected={selected} select={select} pending={pending}
       previous={lastTrial} remember={rememberTrial} locate={locate} />}
-    {tab === '设备与场景' && <DevicePanel editButton={()=>editButton('full')} trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
+    {tab === '设备与场景' && <DevicePanel wording={target=>openWord({target})} editButton={()=>editButton('full')} trace={() => switchTab('试演与反查')} p={p} apply={apply} selected={selected} select={select} at={adding}
       add={begin} locked={geometryInput} sources={() => switchTab('来源核实')} locate={id => {
         select(id); setInspected(true); switchTab('车辆与门');
       }} />}

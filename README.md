@@ -80,6 +80,9 @@ Run `npm run build:studio` and open a copy of `apps/studio/dist/index.html` name
 3. Choose **快速验证** and inspect **F2 时间轴**. The lights go out at 1300 ms. The second observation ends at 1800 ms. Move the second action to 1400 ms and run again to see an extra response. Restore a step to compare attempts or use undo to restore the interval. Changing configuration requires a new run.
 4. To try anti-pinch timing, start another recording with passenger door buttons enabled. Press the outside door 2 button, advance 6900 ms and apply obstruction on door 2. End the recording. You can keep the fixed gap or explicitly convert to a wait for 500 ms of continuous closing. Verify from the beginning after any timer change.
 
+5. Open **步骤文案 2** or **T1 就地编辑** on a selected item. Type Chinese and English, for example “等待 `{delay}` 毫秒” and “Wait `{delay}` ms”. Choose **存为待核对** to save an incomplete pair. Edit the other side in **双语校对**, check the parameter values and confirm. You can restore the original wording from the same editor.
+6. In **T3 预览** or **客户预览 2**, switch languages in the embedded offline player. Check the three-column, narrow and enlarged layouts. Click a step, a position or a log entry, then **反查** to return to that text. A step opens its flow alone. Studio keeps the full review record in the project.
+
 The [tracker](docs/planning/todo.md#m6) separates engineering checks, product trials and later delivery gates. Keep all example projects internal.
 
 ### M5 workbench
@@ -184,7 +187,7 @@ On a controlled Windows build host, run `npm run package:windows` after the rele
 
 Both packaged builds exercise an ORBIT rule edit, the timing matrix, door control, player and an independently decoded save. MSVC also opens three synthetic sizes. The small and medium samples time a real button press through the D3 receipt. The original large sample must keep the saved initial switch setting and report the preview size limit. See the [measurement boundaries](docs/qa/m5-measurement.md).
 
-The standard MSVC archive is `CV-Scenario-Studio-M5-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M5-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
+The standard MSVC archive is `CV-Scenario-Studio-M6-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M6-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
 
 ## Visual verification
 

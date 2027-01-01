@@ -1,6 +1,8 @@
 import { checkFlow, type DemoFlow, type DemoStep, type Simulation, type Words } from '@cv/core';
 import { draftSequence, type StudioProject } from './engineering';
 import { sequenceTargets } from './exchange';
+import { storeWords } from './wording-contract';
+import { trackSequenceWords } from './wording';
 import { reconcile } from './impact';
 import { newKey, reindexLinks } from './order-records';
 
@@ -87,11 +89,35 @@ function reconcileSequence(p:StudioProject, q:StudioProject, before?:DemoFlow, n
     }
     return true;
   });
+  trackSequenceWords(q,old,current);
   q.studio.recheck = [...changed];
   return reconcile(p,q,[],'步骤已修改，请核对关联');
 }
 
-export function editSequence(p:StudioProject, value:DemoFlow) {
+// Copy project-owned text by value. A new command or check identity
+// must never inherit the approval for its source.
+function copyDrafts(p:StudioProject,q:StudioProject,flow:DemoFlow,from:DemoFlow|DemoStep) {
+  if (!p.studio.wording?.length) return;
+  const ids=new Map<string,string>();
+  function step(a:DemoStep,b:DemoStep) {
+    ids.set(a.id,b.id);
+    a.checks.forEach((c,i)=>ids.set(c.id,b.checks[i]!.id));
+  }
+  if ('steps' in from) {
+    ids.set(from.id,flow.id);
+    from.steps.forEach((s,i)=>step(s,flow.steps[i]!));
+  } else {
+    const i=flow.steps.findIndex(s=>s.id===from.id);
+    if(i<0 || !flow.steps[i+1]) throw Error('找不到要复制的步骤');
+    step(from,flow.steps[i+1]!);
+  }
+  for(const r of p.studio.wording) {
+    const owner=ids.get(r.owner);
+    if(owner) storeWords(q,{...structuredClone(r),owner,basis:null});
+  }
+}
+
+export function editSequence(p:StudioProject, value:DemoFlow, copiedFrom?:DemoFlow|DemoStep) {
   const parsed = draftSequence.safeParse(value);
   if (!parsed.success) {
     const issue = parsed.error.issues[0]!;
@@ -119,6 +145,7 @@ export function editSequence(p:StudioProject, value:DemoFlow) {
     q.scenarios.flows.push(flow);
     q.scenarios.selected.push(flow.id);
   } else q.scenarios.flows[i]=flow;
+  if(copiedFrom) copyDrafts(p,q,flow,copiedFrom);
   return reconcileSequence(p,q,p.scenarios.flows[i],flow);
 }
 

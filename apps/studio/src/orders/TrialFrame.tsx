@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { readObservation, type ObservationReply, type ObservationRequest } from '@cv/core';
-import { assembleCustomer, digest, previewOrder, type StudioProject } from '@cv/project';
+import { assembleCustomer, digest, previewOrder, sequenceOrder, type StudioProject } from '@cv/project';
 import { binary } from '../workspace';
 
 declare const __CV_CUSTOMER_TEMPLATE__: string;
 let template: string | undefined;
 
-export async function makeTrial(p: StudioProject, version: number) {
-  const order = previewOrder(p);
+export async function makeTrial(p: StudioProject, version: number, point?:{key:string;flow?:string|undefined}) {
+  const order = point?.flow?sequenceOrder(p,point.flow):previewOrder(p);
   template ??= new TextDecoder('utf-8',{fatal:true}).decode(binary(__CV_CUSTOMER_TEMPLATE__));
   const html = assembleCustomer(template,order);
   const payload = html.match(/name="cv-order" content="([^"]+)"/)?.[1];
   if (!payload) throw Error('缺少播放器数据');
   const fingerprint = await digest(new TextEncoder().encode(payload));
-  return { html, version, fingerprint, order:order.id, session:crypto.randomUUID() };
+  return { html, version, ...(point?{word:point.key}:{}), fingerprint, order:order.id, session:crypto.randomUUID() };
 }
 export type Trial = Awaited<ReturnType<typeof makeTrial>>;
 
@@ -40,7 +40,7 @@ export function TrialFrame({ trial, output, ready, receive, stop }: {
         return;
       }
       if (loads.current !== 1) return;
-      pending ??= {type:'cv-observe-v1',session,order,fingerprint,output,sequence:++sequence.current};
+      pending ??= {type:'cv-observe-v1',session,order,fingerprint,output,...(trial.word?{inspect:true as const}:{}),sequence:++sequence.current};
       target.postMessage(pending,'*');
     }
     function message(event:MessageEvent) {
@@ -62,7 +62,7 @@ export function TrialFrame({ trial, output, ready, receive, stop }: {
     return () => { alive = false; window.removeEventListener('message',message); window.clearInterval(interval); };
   }, [trial,output,receive,stop]);
   return <iframe title="正式播放器试演" sandbox="allow-scripts" referrerPolicy="no-referrer"
-    ref={frame} srcDoc={trial.html} inert={!ready} onLoad={() => {
+    name={trial.word?'cv-word:'+trial.word:undefined} ref={frame} srcDoc={trial.html} inert={!ready} onLoad={() => {
       if (++loads.current > 1) stop('试演页面已变更，已关闭。请重新试演。');
     }} />;
 }

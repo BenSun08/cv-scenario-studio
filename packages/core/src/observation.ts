@@ -9,7 +9,7 @@ export const monitorRequest = z.strictObject({
   type: z.literal('cv-observe-v1'), session: z.uuid(), order:id,
   fingerprint:z.string().regex(/^[a-f0-9]{64}$/), sequence:z.int().positive(),
   // A null output asks about the one logical buzzer. No engineering ID is needed.
-  output:id.nullable(),
+  output:id.nullable(), inspect:z.literal(true).optional(),
 });
 const ending = z.enum([
   'opening','opened','closing','power','clear','elapsed','rule','manual','permission','executed','replaced','quiet','withdraw',
@@ -28,6 +28,7 @@ export const monitorReply = monitorRequest.extend({
   type:z.literal('cv-observation-v1'),
   status:z.enum(['running','paused','timeout','difference','done','interval','free','fault']),
   data:reading,
+  pointed:z.string().regex(/^[A-Za-z][\w-]{0,63}#(name|location|permission|feedback|initial|timeout|difference)$/).optional(),
 });
 export type ObservationRequest = z.infer<typeof monitorRequest>;
 export type ObservationReply = z.infer<typeof monitorReply>;
@@ -40,7 +41,8 @@ export function readObservation(expected: ObservationRequest, frame: object,
   if (!parsed.success) return null;
   const reply = parsed.data;
   return reply.session === expected.session && reply.order === expected.order && reply.fingerprint === expected.fingerprint &&
-    reply.sequence === expected.sequence && reply.output === expected.output ? reply : null;
+    reply.sequence === expected.sequence && reply.output === expected.output &&
+    reply.inspect===expected.inspect && (expected.inspect || !reply.pointed) ? reply : null;
 }
 
 // Trace only the demand's cause chain. The latest press in the whole log

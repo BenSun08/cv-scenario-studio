@@ -5,6 +5,7 @@ import {
   iconSchema, profileCapability, profileSchema, verifyIcons, matchesResource, templateAsset, templateCapability,
   type Profile, type TemplateRole,
 } from './profile-contract';
+import { wordingCapability, wordingSchema } from './wording-contract';
 import { ruleInfo, ruleCapability } from './rule-contract';
 import { inventory, references } from './exchange-map';
 import { readMembers, writeMembers } from './engineering-zip';
@@ -51,6 +52,7 @@ export const studioSchema = exchangeSchema.extend({
     reference: exchangeSchema.shape.manifest.shape.parent.optional(),
     referenceDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     recheck: z.array(id).optional(),
+    wording: z.array(wordingSchema).max(200000).optional(),
     ruleInfo: z.array(ruleInfo).max(4096).optional(),
     mapping: z.array(z.strictObject({ from: id, to: id })).optional(),
     installations: z.array(z.strictObject({
@@ -80,7 +82,7 @@ function unique(ids: string[], path: string) {
 function resourceGaps(p: StudioProject, available: ResourceReference[]) {
   const required = unique(p.manifest.required, 'manifest.required');
   for (const c of sampleCapabilities) check(required.has(c), 'manifest.required · ' + c);
-  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && c !== ruleCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
+  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && c !== ruleCapability && c !== wordingCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
   const assets = p.assets.references;
   unique(assets.map(a => a.id), 'assets/references');
   for (const a of assets) {
@@ -113,6 +115,10 @@ function checkTemplate(p: StudioProject, profile: Profile, role: TemplateRole) {
 export function checkEngineering(p: StudioProject) {
   const m = p.manifest;
   check(m.orderId === p.order.id && m.snapshot !== m.parent?.snapshot, 'manifest.orderId / snapshot');
+  if (p.studio.wording) {
+    check(m.required.includes(wordingCapability),'manifest.required · '+wordingCapability);
+    unique(p.studio.wording.map(r=>r.owner+'#'+r.field),'studio.wording');
+  }
   const history = unique(p.studio.history, 'studio.history');
   check(!history.has(m.snapshot), 'studio.history · snapshot');
   validateBody(p.vehicle);

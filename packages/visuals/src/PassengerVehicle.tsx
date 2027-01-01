@@ -174,7 +174,7 @@ export function PassengerVehicle({ engine, inspection, language, markers, select
           const point = hardwarePoint(bus, order, b, position(b.door));
           const p = camera.project(point);
           if (focus && b.door !== focus) return null;
-          return <button key={id} type="button" className="device-pin" data-id={id} data-door={b.door}
+          return <button key={id} type="button" className="device-pin" data-word={id+'#name'} data-id={id} data-door={b.door}
             data-light={engine?.backlight(id)} aria-pressed={selected === id}
             aria-label={t('Locate ', '定位') + b.name[language]} style={{ left: left(p.x), top: top(p.y) }}
             onClick={() => onLocate(id)}>

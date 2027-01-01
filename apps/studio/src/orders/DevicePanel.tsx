@@ -19,6 +19,7 @@ import './devices.css';
 
 const modes = ['设备清单', '门区', '场景'] as const;
 type Props = {
+  wording:(id:string)=>void;
   p: StudioProject; apply: Edit; selected: string; select: (id: string) => void; locate: (id: string) => void;
   editButton:()=>void; at?: EntryPoint | undefined; add: (point?: EntryPoint) => void; trace: () => void; locked: boolean; sources: () => void;
 };
@@ -120,8 +121,8 @@ function installedButtons(rows: Identifier[], side: 'inside' | 'outside') {
   return (count ? count + ' 件，另 ' : '') + notes.join('，');
 }
 
-export function DevicePanel({ p, selected, select, apply, locate, at, add, locked, sources, trace, editButton }: Props) {
-  const [mode, setMode] = useState<typeof modes[number]>('设备清单');
+export function DevicePanel({ p, wording, selected, select, apply, locate, at, add, locked, sources, trace, editButton }: Props) {
+  const [mode, setMode] = useState<typeof modes[number]>(p.scenarios.scenes.some(s=>s.id===selected)?'场景':'设备清单');
   const [role, filterRole] = useState<DeviceRole | ''>('');
   const [query, search] = useState('');
   const [area, filterArea] = useState('');
@@ -158,7 +159,7 @@ export function DevicePanel({ p, selected, select, apply, locate, at, add, locke
       <div className="row">{modes.map(m => <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}</div>
       <button className="primary" onClick={start} aria-label="添加设备">＋ 添加设备</button>
     </div>
-    {mode === '场景' ? <ScenePanel p={p} offer={offer} locate={locate} /> : <div className="device-layout">
+    {mode === '场景' ? <ScenePanel p={p} wording={wording} selected={selected} offer={offer} locate={locate} /> : <div className="device-layout">
       <section className="panel">
         <div className="device-filters">
           <input type="search" className="grow" value={query} aria-label="检索设备" placeholder="名称、功能、门或通道身份"
