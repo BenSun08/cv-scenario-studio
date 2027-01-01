@@ -93,7 +93,7 @@ export const operation = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('power'), on: z.boolean() }),
   z.strictObject({ kind: z.literal('clear') }),
 ]);
-const observable = z.enum([
+export const observable = z.enum([
   'pressed', 'switched', 'sensor', 'power', 'manual', 'cleared', 'accepted', 'pending', 'expired',
   'repeat', 'released', 'rejected', 'retime', 'demand', 'withdraw', 'on', 'off', 'ring', 'quiet',
   'opening', 'opened', 'closing', 'closed', 'stopped', 'timer', 'cancel', 'takeover', 'protection',

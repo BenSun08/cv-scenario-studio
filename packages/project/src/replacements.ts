@@ -2,6 +2,8 @@ import { supportedScenes } from '@cv/core';
 import type { StudioProject } from './engineering';
 import { inventory } from './exchange-map';
 import { getField } from './order-records';
+import { validationTargets } from './targets';
+import type { Hold } from './verification-contract';
 
 export type Gap = StudioProject['sources']['pending'][number];
 type Button = StudioProject['devices']['buttons'][number];
@@ -54,6 +56,26 @@ function supportsRetention(p: StudioProject, owner: string, target: string, expe
   return true;
 }
 
+// Match the configured branch, including the release or takeover order.
+// Other broken references can be repaired in either order. A valid edge
+// constrains every remaining choice once it has been reconnected.
+function caseTargets(p: StudioProject, gap: Gap) {
+  const c=p.verification.cases.find(c=>c.id===gap.owner)!;
+  const missing=new Set(p.sources.pending.filter(g=>g.owner===c.id).map(g=>g.field));
+  const matches=(a:Hold,b:Hold,field:string)=>a.kind===b.kind &&
+    (a.kind==='sensor' || b.kind==='switch' && (missing.has(field) || a.id===b.id));
+  const choices=new Set<string>();
+  for (const {goal} of validationTargets(p)) {
+    if (c.branch!==goal.branch || !missing.has('/rule') && c.rule!==goal.rule) continue;
+    if (c.branch==='holds' && goal.branch==='holds' &&
+        (!matches(c.first,goal.first,'/first/id') || !matches(c.last,goal.last,'/last/id'))) continue;
+    if (c.branch==='takeover' && goal.branch==='takeover' && (c.from!==goal.from || c.to!==goal.to)) continue;
+    const value=getField(goal,gap.field);
+    if (typeof value==='string') choices.add(value);
+  }
+  return choices;
+}
+
 export function replacements(p: StudioProject, gap: Gap) {
   const objects = inventory(p);
   const item = objects.find(x => x.id === gap.owner);
@@ -69,6 +91,7 @@ export function replacements(p: StudioProject, gap: Gap) {
   const mountOf = (b: Button) => vehicle.mounts.find(m=>m.id===b.mountId);
   const groupOf = (b: Button) => rules.inputs.find(r=>r.button===b.id)?.group;
   const doorKnown = (id:string) => vehicle.doors.some(d=>d.id===id);
+  const compatible=kind==='VerificationCase' && caseTargets(p,gap);
   const preceding = kind==='Expectation' && field==='/expect/fromStep' && priorActions(p,owner);
   const needsSensor = field.includes('/obstructed/') ||
     field.startsWith('/scope/') && rules.logic.some(r=>r.id===owner && r.trigger==='sensor') ||
@@ -140,10 +163,7 @@ export function replacements(p: StudioProject, gap: Gap) {
       return !!b && !!m && vehicle.doors.some(d=>d.id===m.door) &&
         supportedScenes(vehicle.doors,{...b,door:m.door,mount:m.mount}).some(code=>code===owner);
     }
-    if (kind==='VerificationCase' && field==='/rule') {
-      const c = p.verification.cases.find(c=>c.id===owner)!;
-      return !!rules.logic.find(r=>r.id===id)?.[c.branch].length;
-    }
+    if (compatible) return compatible.has(id);
     if (field.includes('/requires/') && field.endsWith('/id')) {
       const requires = getField(node,field.slice(0,field.lastIndexOf('/requires/')+'/requires'.length));
       return expected==='Switch' && Array.isArray(requires) && !requires.some(r=>r.id===id);

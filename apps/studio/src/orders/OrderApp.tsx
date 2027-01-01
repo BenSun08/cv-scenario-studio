@@ -15,6 +15,7 @@ import { DoorPanel } from './DoorPanel';
 import { DevicePanel } from './DevicePanel';
 import { RecheckList } from './ImpactSheet';
 import { WordPanel, type WordIntent } from './WordPanel';
+import { ValidationPanel } from './validation/ValidationPanel';
 import { FlowPanel } from './flows/FlowPanel';
 import { LogicPanel } from './LogicPanel';
 import { PathPanel } from './PathPanel';
@@ -27,7 +28,7 @@ import './orders.css';
 import './workbench.css';
 
 declare const __CV_NOTICES__: string;
-const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '流程编排', '双语校对', '来源核实', '差异'] as const;
+const tabs = ['订单与初态', '车辆与门', '设备与场景', '参数矩阵', '请求与反馈', '车门控制', '业务规则', '事件回放', '试演与反查', '流程编排', '双语校对', '独立验证', '来源核实', '差异'] as const;
 type Tab = typeof tabs[number];
 
 function useCloseGuard(session: string, dirty: boolean, busy: boolean, setError: (s: string) => void, enabled = true) {
@@ -205,6 +206,18 @@ function EditOrder({ draft, workspace, close }: {
       trace={id=>{select(id);switchTab('试演与反查');}} locate={id=>locate(id,true)}/>}
     {tab === '流程编排' && <FlowPanel wording={(target,preview=false)=>openWord({target,preview})} p={p} apply={apply} selected={selected} select={select} version={version}
       pending={pending} sources={id=>locate(id,false)} />}
+    {tab==='独立验证' && <ValidationPanel {...{p,version,selected,select,pending}}
+      apply={change=>{if(draft.project===p) apply(change);}} jump={(id,where)=>{
+      select(id);
+      if(where==='text') {openWord({target:id});return;}
+      if(where==='source') switchTab('来源核实');
+      else if(where==='step') switchTab('流程编排');
+      else if(p.rules.logic.some(r=>r.id===id)) switchTab('业务规则');
+      else if(p.vehicle.doors.some(d=>d.id===id)||id==='vehicle'||where==='rule'&&p.rules.retention.some(t=>t.id===id))
+        switchTab('车门控制');
+      else if(where==='rule'&&p.devices.channels.some(c=>c.id===id)) switchTab('请求与反馈');
+      else switchTab('设备与场景');
+    }}/>}
     {(word || tab==='双语校对') && <WordPanel p={p} intent={word} pending={pending} open={openWord} apply={apply}
       version={version} table={tab==='双语校对'} jump={r=>{
         select(r.owner);

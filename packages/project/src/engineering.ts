@@ -1,10 +1,12 @@
-import { customerSchema, demoSchema, id, validateBody } from '@cv/core';
+import { customerSchema, id, validateBody } from '@cv/core';
 import { z } from 'zod';
 import { exchangeSchema, sampleCapabilities, type ResourceReference } from './exchange-contract';
 import {
   iconSchema, profileCapability, profileSchema, verifyIcons, matchesResource, templateAsset, templateCapability,
   type Profile, type TemplateRole,
 } from './profile-contract';
+import { caseSchema, draftSequence, recordSchema, verificationCapability } from './verification-contract';
+export { draftSequence } from './verification-contract';
 import { wordingCapability, wordingSchema } from './wording-contract';
 import { ruleInfo, ruleCapability } from './rule-contract';
 import { inventory, references } from './exchange-map';
@@ -30,14 +32,11 @@ const removed = z.strictObject({
   texts: translations.shape.entries, profile: profileSchema.optional(),
 });
 const door = vehicle.shape.doors.element.extend({ direction: customerSchema.shape.doors.element.shape.direction });
-// A Studio draft can be saved before an engineer supplies expectations.
-// The customer schema and the original format 3 remain strict.
-const step = demoSchema.shape.steps.element;
-export const draftSequence = demoSchema.extend({
-  steps: z.array(step.extend({ checks: z.array(step.shape.checks.element).max(4096) })).max(4096),
-});
 export const studioSchema = exchangeSchema.extend({
   manifest,
+  verification: exchangeSchema.shape.verification.extend({
+    cases:z.array(caseSchema).max(4096), records:z.array(recordSchema).max(8192).optional(),
+  }),
   scenarios: exchangeSchema.shape.scenarios.extend({ flows: z.array(draftSequence).max(4096) }),
   assets: exchangeSchema.shape.assets.extend({ icons: z.array(iconSchema).max(4096).optional() }),
   vehicle: vehicle.extend({ doors: z.array(door).min(2).max(4) }),
@@ -82,7 +81,7 @@ function unique(ids: string[], path: string) {
 function resourceGaps(p: StudioProject, available: ResourceReference[]) {
   const required = unique(p.manifest.required, 'manifest.required');
   for (const c of sampleCapabilities) check(required.has(c), 'manifest.required · ' + c);
-  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && c !== ruleCapability && c !== wordingCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
+  const issues = [...required].filter(c => c !== profileCapability && c !== templateCapability && c !== ruleCapability && c !== wordingCapability && c !== verificationCapability && !sampleCapabilities.some(known => c === known)).map(c => '需要能力 ' + c);
   const assets = p.assets.references;
   unique(assets.map(a => a.id), 'assets/references');
   for (const a of assets) {
@@ -115,6 +114,15 @@ function checkTemplate(p: StudioProject, profile: Profile, role: TemplateRole) {
 export function checkEngineering(p: StudioProject) {
   const m = p.manifest;
   check(m.orderId === p.order.id && m.snapshot !== m.parent?.snapshot, 'manifest.orderId / snapshot');
+  const {cases,records:results}=p.verification;
+  if (results || cases.some(c=>c.branch!=='hit' && c.branch!=='miss' ||
+    !c.sequence.steps.length || c.sequence.steps.some(s=>!s.checks.length)))
+    check(m.required.includes(verificationCapability),'manifest.required · '+verificationCapability);
+  if(results) {
+    const owners=new Set([...cases,...p.scenarios.flows].map(r=>r.id));
+    unique(results.map(r=>r.owner),'verification.records');
+    check(results.every(r=>owners.has(r.owner)),'verification.records · owner');
+  }
   if (p.studio.wording) {
     check(m.required.includes(wordingCapability),'manifest.required · '+wordingCapability);
     unique(p.studio.wording.map(r=>r.owner+'#'+r.field),'studio.wording');

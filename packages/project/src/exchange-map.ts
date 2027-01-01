@@ -1,9 +1,11 @@
 import { type DemoFlow, type ServiceDoor } from '@cv/core';
 import type { Profile, IconData } from './profile-contract';
+import type { CheckCase } from './verification-contract';
 import type { Wording } from './wording-contract';
 import type { ExchangeSample } from './exchange-contract';
 
-export type EngineeringGraph = Omit<ExchangeSample, 'manifest' | 'vehicle'> & {
+export type EngineeringGraph = Omit<ExchangeSample, 'manifest' | 'vehicle' | 'verification'> & {
+  verification: { version:string; cases:CheckCase[] };
   vehicle: Omit<ExchangeSample['vehicle'], 'doors'> & {
     doors: (ExchangeSample['vehicle']['doors'][number] & Pick<ServiceDoor,'direction'>)[];
   };

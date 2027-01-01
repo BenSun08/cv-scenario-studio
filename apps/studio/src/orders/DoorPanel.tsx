@@ -17,7 +17,7 @@ export function conditions(p:StudioProject,items:DoorSettings[Source]['requires'
 
 export function DoorPanel({p,selected,select,apply,add,request,live,locked,sources}:Props) {
   const [sheet,edit] = useState<Source|'motion'>();
-  const [power,show] = useState(false);
+  const [power,show] = useState(()=>p.rules.retention.some(t=>t.id===selected));
   const [proposal,prepare] = useState<Proposal>();
   const [error,fail] = useState('');
   const list = p.vehicle.doors;

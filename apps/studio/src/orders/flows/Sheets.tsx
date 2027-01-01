@@ -9,12 +9,12 @@ import { Expectations } from './Expectations';
 export type Commit = (next:DemoFlow,from?:DemoFlow|DemoStep)=>void;
 export type SheetProps = {p:StudioProject;flow:DemoFlow;commit:Commit;close:()=>void};
 
-export function FlowFields({p,flow,change}:{p:StudioProject;flow:DemoFlow;change:Commit}) {
+export function FlowFields({p,flow,change,internal=false}:{p:StudioProject;flow:DemoFlow;change:Commit;internal?:boolean}) {
   return <>
-    <Names title="流程名称" value={flow.name} change={name=>change({...flow,name})}
+    <Names title={internal?'用例名称':'流程名称'} value={flow.name} change={name=>change({...flow,name})}
       locked={!!p.translations.entries.find(t=>t.owner===flow.id)?.override}/>
-    <Quantity label="循环间隔（毫秒）" value={flow.intervalMs} set={intervalMs=>change({...flow,intervalMs})}/>
-    <small>循环默认关闭。选择流程不改变订单，开始时才恢复以下独立初态。</small>
+    {!internal && <><Quantity label="循环间隔（毫秒）" value={flow.intervalMs} set={intervalMs=>change({...flow,intervalMs})}/>
+    <small>循环默认关闭。选择流程不改变订单，开始时才恢复以下独立初态。</small></>}
     <StartFields p={p} value={flow.initial} change={initial=>change({...flow,initial})}/>
     <fieldset className="flow-start"><legend>关联场景 · 可选多个</legend>
       {[...p.scenarios.scenes,...(p.studio.inactiveScenes??[]).filter(s=>flow.related.includes(s.id))].map(s=>

@@ -1,6 +1,6 @@
-import { byId, parseCustomer, type Customer, type Words } from '@cv/core';
+import { byId, checkFlow, demoSchema, parseCustomer, type Caption, type Customer, type Words } from '@cv/core';
 import { exchangeSchema, sampleCapabilities, type ExchangeSample, type ResourceReference } from './exchange-contract';
-import { applyWording, wordCatalog } from './wording';
+import { applyWording, wordCatalog, type WordRow } from './wording';
 import { publicFace } from './profile-contract';
 import { inventory, references, type EngineeringGraph, type Mapping } from './exchange-map';
 
@@ -164,15 +164,64 @@ function compile(p: EngineeringGraph, only?: string) {
   for (const f of scenarios.flows) {
     if (!f.steps.length || f.steps.some(s => !s.checks.length)) throw Error(f.name.zh + ' · 请补齐步骤与人工预期');
   }
-  for (const c of p.verification.cases) {
+  // Format 3 handoff fixtures require complete legacy rule branches.
+  // Format 4 case drafts are verified separately against the projected vehicle.
+  if (!p.studio) for (const c of p.verification.cases) {
     const rule = byId(rules.logic, c.rule, 'verification.rule');
-    requireValue(rule[c.branch].length, c.id + ' · empty branch');
+    requireValue((c.branch==='hit'||c.branch==='miss') && rule[c.branch].length, c.id + ' · empty branch');
   }
   // Validate the engineering graph first, then build a distinct allowlisted
   // payload. Cases are checked against the identical vehicle dependencies.
-  parseCustomer({ ...vehicleData, flows: [...scenarios.flows, ...p.verification.cases.map(c => c.sequence)] });
+  parseCustomer({ ...vehicleData, flows: [...scenarios.flows, ...(p.studio?[]:p.verification.cases.map(c => c.sequence))] });
   unique(scenarios.selected, 'scenarios.selected');
   return parseCustomer({ ...vehicleData, flows: scenarios.selected.map(id => byId(scenarios.flows, id)) });
+}
+
+// Resolve the same projection once per batch. Invalid individual drafts
+// are reported separately and never injected as playable customer flows.
+export function batchPrograms(data:EngineeringGraph, issues:Map<string,string>) {
+  const p=structuredClone({...data,verification:{version:data.verification.version,cases:data.verification.cases}});
+  const common:WordRow[]=[];
+  const byFlow=new Map<string,WordRow[]>();
+  if(p.studio?.wording?.length) for(const row of wordCatalog(p)) {
+    if(!row.flow) common.push(row);
+    else {
+      const list=byFlow.get(row.flow)??[];
+      list.push(row);
+      byFlow.set(row.flow,list);
+    }
+  }
+  resolveText(p,inventory(p));
+  const vehicle=compile(p,'');
+  if(common.length) applyWording(p,vehicle,common);
+  const customer={...vehicle,flows:[] as Customer['flows']};
+  const selected=new Set(p.scenarios.selected);
+  const captions=new Map<string,Caption[]>();
+  const programs=[
+    ...p.scenarios.flows.map(f=>({owner:f.id,flow:f})),
+    ...p.verification.cases.map(c=>({owner:c.id,flow:c.sequence})),
+  ];
+  for(const {owner,flow} of programs) {
+    try {
+      if(!flow.steps.length || flow.steps.some(s=>!s.checks.length)) throw Error('请补齐步骤与独立预期');
+      demoSchema.parse(flow);
+      checkFlow(vehicle,flow);
+      const words=byFlow.get(flow.id);
+      if(words) {
+        const one={...vehicle,flows:[flow],captions:[] as Caption[]};
+        applyWording(p,one,words);
+        captions.set(flow.id,one.captions);
+      }
+    } catch(e){issues.set(owner,String(e).slice(0,320));}
+  }
+  for(const id of selected) {
+    if(issues.has(id)) continue;
+    const flow=byId(p.scenarios.flows,id);
+    customer.flows.push(flow);
+    const extra=captions.get(id);
+    if(extra?.length) customer.captions=[...customer.captions??[],...extra];
+  }
+  return {vehicle,customer,programs,captions};
 }
 
 // Editing an observation needs valid business targets, even while unrelated

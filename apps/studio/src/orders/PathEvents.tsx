@@ -20,7 +20,7 @@ const words = new Map(Object.entries({...branchNames,manual:'手动',inside:'车
   opening:'开门中',closing:'关门中',opened:'全开',open:'打开',elapsed:'到时',executed:'动作已执行',
   power:'断电',permission:'许可不足',wait:'等待',restore:'恢复'}));
 
-export function eventValue(p:StudioProject,e:VehicleEvent) {
+export function eventValue(p:StudioProject,e:Pick<VehicleEvent,'kind'|'value'>) {
   const {value:v,kind:k}=e;
   if (v===null) return '';
   if (typeof v==='boolean') return k==='manual'?(v?'开门':'关门'):v?'开启':'关闭';
@@ -38,7 +38,7 @@ export function eventValue(p:StudioProject,e:VehicleEvent) {
   return words.get(v) ?? v;
 }
 
-export function fact(p:StudioProject,e:VehicleEvent) {
+export function fact(p:StudioProject,e:Pick<VehicleEvent,'subject'|'kind'|'value'>) {
   const who = e.kind==='power'||e.kind==='cleared'?'整车':objectName(p,e.subject);
   return [eventNames[e.kind],who,eventValue(p,e)].filter(Boolean).join(' · ');
 }

@@ -168,13 +168,16 @@ export function sequenceOrder(p: StudioProject, id = '') {
   return checkedOrder(p, id);
 }
 
-function checkedOrder(p: StudioProject, only?: string) {
-  const issues = checkEngineering(p);
+export function checkVehicle(p:StudioProject, issues:string[]) {
   if (issues.length) throw Error(issues.join(' · '));
   const power = powerIssues(p);
   if (power.length) throw Error(power.join(' · '));
   const blocked = diagnoseRules(p).find(r=>r.blocking);
   if (blocked) throw Error(blocked.rules.join('、')+' · '+blocked.detail);
+}
+
+function checkedOrder(p: StudioProject, only?: string) {
+  checkVehicle(p,checkEngineering(p));
   try {
     return compileGraph(p, only);
   } catch (e) {

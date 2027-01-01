@@ -1,0 +1,19 @@
+.validation { display: grid; gap: 16px; align-items: start; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.validation small { display: block; color: var(--muted); font-size: 12px }
+.validation .verification-summary { color: #274864; gap: 14px; font-size: 14px }
+.validation .verification-summary small { flex: 1 0 210px }
+.validation .validation-line { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere }
+.validation-line p, .witness p { margin: 4px 0 }
+.validation .result-detail { font-size: 14px; gap: 10px; overflow-wrap: anywhere }
+.validation .result-detail details { color: var(--muted) }
+.validation summary { cursor: pointer; font-size: 14px; color: #284f71 }
+.validation textarea { width: 100%; font: 13px/1.5 monospace; margin-block: 6px }
+.validation .choice-list { max-height: 64vh; overflow-y: auto }
+.validation .choice-list button { align-items: start; line-height: 1.5; overflow-wrap: anywhere; white-space: normal }
+.validation .choice-list button .chip { width: max-content; margin-top: 6px }
+.witness { background: #edf6fe; padding: 12px; border-radius: 6px; line-height: 1.6 }
+.validation-check { border-left: 3px solid #afc6da; padding: 4px 12px; margin: 10px 0; background: #f6f9fc; line-height: 1.6 }
+.validation-check > [data-reason=matched] { color: #0d634e }
+.validation-check > [data-reason]:not([data-reason=matched]) { color: #9a4300 }
+.validation-tab[aria-pressed=true] { color: #064e98; background: #e7f3ff; border-color: #2569a8 }
+.flow-steps article[aria-current=step] { background: #edf6ff; border-left: 3px solid var(--accent); padding-inline: 12px }

@@ -146,6 +146,24 @@ export function checkWriteSize(total: number, path?: string, bytes = 0) {
     throw new ProjectSizeError('工程超过 128 MiB，未写入。请撤销最近的修改并缩减工程数据。');
 }
 
+// Predict the exact uncompressed ZIP produced below without copying the
+// payload into a second archive. All member paths are ASCII. STORE writes
+// a 30-byte local header and 46-byte directory record, each with the name.
+export function encodedSize(parts:{manifest:object}) {
+  const files=[];
+  let total=22;
+  function member(name:string,data:unknown) {
+    const bytes=encoder.encode(JSON.stringify(data));
+    total+=bytes.byteLength+76+2*name.length;
+    checkWriteSize(total,name,bytes.byteLength);
+    return bytes;
+  }
+  for(const [key,path] of paths)
+    files.push(metadata(path,member(path,Reflect.get(parts,key)),'0'.repeat(64)));
+  member(manifest,{...parts.manifest,files});
+  return total;
+}
+
 export async function writeMembers(parts: { manifest: object }) {
   const zip = new JSZip();
   const files = [];

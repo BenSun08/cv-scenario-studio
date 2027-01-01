@@ -83,6 +83,10 @@ Run `npm run build:studio` and open a copy of `apps/studio/dist/index.html` name
 5. Open **步骤文案 2** or **T1 就地编辑** on a selected item. Type Chinese and English, for example “等待 `{delay}` 毫秒” and “Wait `{delay}` ms”. Choose **存为待核对** to save an incomplete pair. Edit the other side in **双语校对**, check the parameter values and confirm. You can restore the original wording from the same editor.
 6. In **T3 预览** or **客户预览 2**, switch languages in the embedded offline player. Check the three-column, narrow and enlarged layouts. Click a step, a position or a log entry, then **反查** to return to that text. A step opens its flow alone. Studio keeps the full review record in the project.
 
+7. Open **独立验证**. Run one flow or **全部批验**. Differences leave other executable steps running. A wait timeout leaves its action unexecuted and the rest of that flow uncovered. Use the result links to inspect a step, device, rule or caption.
+8. In **关键规则**, follow **定位规则** or start **新建用例** for a branch. Write its own starting conditions, actions and checks. Reusing another flow copies its inputs and leaves every expectation blank. **独立用例** also works on a zero-flow order.
+9. Save and reopen the project. A stale result retains its original steps and observations. A new run starts at the initial conditions. Cases, evidence and review metadata stay in the engineering project. The player receives only the selected demonstrations. If adding results would exceed the archive limit, the order stays unchanged and Studio displays the results for this visit only.
+
 The [tracker](docs/planning/todo.md#m6) separates engineering checks, product trials and later delivery gates. Keep all example projects internal.
 
 ### M5 workbench

@@ -13,7 +13,7 @@ export * from './customer';
 export { eventMatches, mapEventValue, switchReason } from './event-values';
 export * from './condition';
 export * from './condition-samples';
-export { priorityIssues } from './priority';
+export { priorityIssues, resolveIntents } from './priority';
 export * from './validate';
 export * from './simulation';
 export * from './observation';
