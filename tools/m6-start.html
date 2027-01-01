@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CV Scenario Studio · M6</title>
+<style>
+*{box-sizing:border-box}html{font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#132e35;background:#f6f7f4}
+body{margin:0}main,header,footer{width:min(1080px,94%);margin:auto}header,nav,.bar,.files{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;padding:24px 0;border-bottom:1px solid #c7d3d1}header strong{letter-spacing:.02em}button,a{font:inherit;cursor:pointer}
+button{border:1px solid #8da3a3;border-radius:7px;background:white;padding:6px 14px;color:inherit}
+a{color:#005d60;text-decoration-thickness:1.5px;text-underline-offset:4px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #c35319;outline-offset:4px}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(2rem,4.4vw,3.3rem);line-height:1.22;letter-spacing:-.03em;margin:12px 0 20px}
+h2{font-size:1.48rem;line-height:1.35}h3{font-size:1.05rem}p{margin:10px 0;max-width:76ch}code{font: .93em ui-monospace,monospace;overflow-wrap:anywhere}
+.intro{padding:44px 0 32px}.lead{max-width:72ch;font-size:1.08rem;color:#3f585e}
+.badge,.number{font:bold .85rem/1.4 ui-monospace,monospace;letter-spacing:.09em;color:#00665f}
+nav{margin:22px 0 0;gap:22px}.launch{padding:11px 22px;background:#00635e;color:white;border-radius:8px;text-decoration:none;font-weight:650}
+section{border-top:1px solid #c7d3d1;padding:30px 0;scroll-margin-top:10px}.exercise{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.81fr);gap:26px}
+figure{align-self:start;margin-top:10px}img{display:block;width:100%;border:1px solid #c7d3d1;border-radius:8px}figcaption{font-size:.88rem;color:#465d62;margin:8px 0}
+.files{gap:10px;margin:14px 0}.files a{padding:5px 11px;background:#e5efeb;border-radius:5px;font-size:.93rem}
+ol,ul{padding-left:1.4em}li{margin:.5em 0}details{padding:10px 14px;background:#fff;border:1px solid #d1dcd8;border-radius:6px;margin-top:12px}
+summary{font-weight:630;cursor:pointer}footer{padding:24px 0 42px;border-top:1px solid #c7d3d1;color:#40565b;font-size:.92rem}
+html:lang(en) [lang="zh"],html:lang(zh) [lang="en"]{display:none}
+@media(max-width:760px){.exercise{grid-template-columns:1fr;gap:4px}main,header,footer{width:90%}header{padding:14px 0}.intro{padding:26px 0}nav{gap:12px}h2{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<header><strong>CV Scenario Studio &nbsp; / &nbsp; M6</strong><button type="button" id="language"><span lang="zh">English</span><span lang="en">简体中文</span></button></header>
+<main>
+<div class="intro">
+  <div class="badge"><span lang="zh">内部练习　·　合成数据　·　离线</span><span lang="en">INTERNAL PRACTICE　/　SYNTHETIC　/　OFFLINE</span></div>
+  <h1><span lang="zh">从录制到独立验证</span><span lang="en">Record a flow and verify the result</span></h1>
+  <p class="lead" lang="zh">用 Chrome 或 Edge 打开工作台，从订单库选择 <code>project/</code> 中的工程。每次保存都会下载新副本。请在独立文件夹保留每一次尝试，重开副本核对结果。</p>
+  <p class="lead" lang="en">Open Studio in Chrome or Edge. Select a file from <code>project/</code> in the order library and choose 打开工程. 保存工程 downloads a new copy. Keep each attempt in a separate folder and reopen it to check the result.</p>
+  <nav>
+    <a class="launch" href="Studio-M6.html" target="_blank" rel="noopener"><span lang="zh">打开工作台 ↗</span><span lang="en">Open Studio ↗</span></a>
+    <a href="#door"><span lang="zh">录制与校对</span><span lang="en">Recording</span></a>
+    <a href="#batch"><span lang="zh">十流程</span><span lang="en">Ten flows</span></a>
+    <a href="#holds"><span lang="zh">零流程</span><span lang="en">No flows</span></a>
+    <a href="#exchange"><span lang="zh">工程交换</span><span lang="en">Exchange</span></a>
+  </nav>
+</div>
+<section id="door" class="exercise">
+  <div>
+    <div class="bar"><span class="number">01</span><h2><span lang="zh">找出车外开门的时长差异</span><span lang="en">Investigate the closing delay</span></h2></div>
+    <p lang="zh">从 <code>demo-source.cvproj</code> 开始。先独立操作，再展开答案。</p>
+    <p lang="en">Start with <code>demo-source.cvproj</code>. Try the controls before opening the answer.</p>
+    <ol lang="zh">
+      <li>选择「流程编排 → F3 录制新流程」。填写中英文名称，关联 S06，勾选自助开门使能。</li>
+      <li>手动录制第 0 毫秒按 2 号门车外按钮。推进 4400 毫秒，结束录制，加入步骤列表。</li>
+      <li>编辑第 1 步，添加持续时长预期。起止事件选 2 号门全开和开始关门，按原订单填 5000 毫秒，观察 7400 毫秒。</li>
+      <li>在 F2 将首步间隔改成 200 毫秒。快速验证，核对内外侧参数，说明应修改哪一项。用「步骤文案」补齐两种语言，在客户预览切换语言。</li>
+    </ol>
+    <ol lang="en">
+      <li>Choose 流程编排 → F3 录制新流程. Name the flow in both languages, link S06 and enable the door buttons.</li>
+      <li>Record a manual press on the door 2 exterior pad at 0 ms. Advance 4400 ms, end recording and add the draft to the list.</li>
+      <li>Under 编辑步骤 1, add a duration check from fully open to closing on door 2. Use the earlier order’s 5000 ms expectation and observe for 7400 ms.</li>
+      <li>Set the first interval to 200 ms in F2. Run 快速验证. Check exterior and interior settings before deciding what to change. Edit 步骤文案 and switch languages in 客户预览.</li>
+    </ol>
+    <details><summary><span lang="zh">对照两份修订</span><span lang="en">Compare revisions</span></summary>
+      <p lang="zh">全开发生在 1600 毫秒，4600 毫秒开始关门。M5 的车外等待已改为 3 秒，车内仍为 7 秒。将沿用旧单的预期改为 3000 毫秒，保留门控参数。进入「独立验证 → 全部批验」。本条通过，其他规则仍需独立举证。</p>
+      <p lang="en">The door opens fully at 1600 ms and starts closing at 4600 ms. M5 specifies 3 seconds outside and 7 inside. Correct the old expectation to 3000 ms. Use 独立验证 → 全部批验. The flow passes. Other branches still need evidence.</p>
+      <div class="files"><a href="project/demo-base.cvproj" download>M4</a><a href="project/demo-difference.cvproj" download>5000 ms</a><a href="project/demo-corrected.cvproj" download>3000 ms</a><a href="checks/door-delay.json">JSON</a></div>
+    </details>
+    <div class="files"><a href="project/demo-source.cvproj" download>demo-source.cvproj</a></div>
+  </div>
+  <figure><a href="checks/entry.png"><img src="checks/entry.png" alt="T3 · Bilingual step preview / 双语步骤预览"></a>
+    <figcaption><span lang="zh">点击图片查看完整预览。</span><span lang="en">Open the image to see the full preview.</span> <a href="checks/delay.png">F2</a></figcaption>
+  </figure>
+</section>
+<section id="batch" class="exercise">
+  <div>
+    <div class="bar"><span class="number">02</span><h2><span lang="zh">区分差异、超时和未测</span><span lang="en">Separate failures from untested steps</span></h2></div>
+    <p lang="zh">打开 <code>ten-unrun.cvproj</code>，进入「独立验证」。6 条通过，2 条有差异，1 条超时，第 6 条未测。用「定位步骤」查看操作与预期。</p>
+    <p lang="en">Open <code>ten-unrun.cvproj</code> and choose 独立验证. Six pass, two differ, one times out and flow 6 has never run. Use 定位步骤 to inspect a step.</p>
+    <details><summary><span lang="zh">全部批验与修复</span><span lang="en">Run all and repair</span></summary>
+      <p lang="zh">全部批验后，第 2、8 条各有两项次数差异。第 3、6 条均在 8000 毫秒超时，第一步未执行，第二步未覆盖。按设计每次只操作一次，修正次数为 1，并在两条超时流程的独立初态中开启使能。十条均通过后仍有关键规则缺证。</p>
+      <p lang="en">Flows 2 and 8 each have two count differences. Flows 3 and 6 time out at 8000 ms before any action. Their second steps remain uncovered. Set the intended counts to one and enable the two waiting flows in their own initial conditions. All ten then pass. Critical rules remain unproven.</p>
+    </details>
+    <div class="files"><a href="project/ten-unrun.cvproj" download>ten-unrun</a><a href="project/ten.cvproj" download>ten</a><a href="project/ten-corrected.cvproj" download>ten-corrected</a><a href="checks/batch.json">JSON</a></div>
+  </div>
+  <figure><a href="checks/batch.png"><img src="checks/batch.png" alt="Ten-flow results / 十流程结果"></a></figure>
+</section>
+<section id="holds" class="exercise">
+  <div>
+    <div class="bar"><span class="number">03</span><h2><span lang="zh">零流程也能验证双保持</span><span lang="en">Check both release orders with no demo</span></h2></div>
+    <p lang="zh">打开 <code>missing.cvproj</code>。在「独立验证」的两个待证分支上建立工程侧用例。每条都从使能开启、门关闭开始，人工填写预期。不要添加演示流程。</p>
+    <p lang="en">Open <code>missing.cvproj</code>. In 独立验证, author an independent case per branch with the door closed and buttons enabled. Enter each expectation yourself. Leave the demonstration list empty.</p>
+    <details><summary><span lang="zh">按相对间隔复现五步</span><span lang="en">Five actions and relative intervals</span></summary>
+      <p lang="zh">间隔依次为 0、1600、100、500、500 毫秒。按 2 号门车外按钮，1400 毫秒内全开一次。依次开启婴儿车模式、触发防夹。第 4、5 步先后解除两项保持，第二条用例交换次序。第 2 至 4 步预期新增的 5000 毫秒关门计时均为 0 次。第 5 步为 1 次，随后 5000 毫秒内开始关门一次。</p>
+      <p lang="en">Use delays of 0, 1600, 100, 500 and 500 ms. Press the exterior button on door 2. Expect one full opening within 1400 ms. Enable stroller mode and block the sensor. Release them in steps 4 and 5, reversing the order in the second case. Expect zero new 5000 ms timers in steps 2–4, then one in step 5 and one closing event within 5000 ms.</p>
+      <p lang="zh">2200 毫秒首次解除，2700 毫秒最后解除并开始计时。重开核对命中证据。改一条用例的预期使该条过期，改门策略使两条过期。</p>
+      <p lang="en">The first release at 2200 ms keeps the door open. The last release at 2700 ms starts the timer. Reopen to inspect evidence. Editing one expectation expires one case. Changing the door policy expires both.</p>
+    </details>
+    <div class="files"><a href="project/missing.cvproj" download>missing</a><a href="project/one.cvproj" download>one</a><a href="project/missed.cvproj" download>missed</a><a href="project/complete.cvproj" download>complete</a><a href="project/expired.cvproj" download>expired</a><a href="project/policy-changed.cvproj" download>policy-changed</a><a href="checks/release-orders.json">JSON</a></div>
+  </div>
+  <figure><a href="checks/both.png"><img src="checks/both.png" alt="Release order evidence / 解除次序证据"></a></figure>
+</section>
+<section id="exchange">
+  <div class="bar"><span class="number">04</span><h2><span lang="zh">两份独立的工作空间</span><span lang="en">Two separate workspaces</span></h2></div>
+  <p lang="zh">复制 <code>workspaces/</code> 后再试。比较 west 与 east 下的 ORBIT-417。仅在 east 的新副本中开启初始使能，核对旧记录、复验和私有预期差异。Pending 保留待修复引用，Recovered 已核对。Unsupported 只能查看保护提示。</p>
+  <p lang="en">Work on a copy of <code>workspaces/</code>. Compare ORBIT-417 in west and east. Enable the initial switch in a new eastern copy. Check the expired records, rerun and inspect the changed private expectation. Pending retains a missing link. Recovered restores it. Unsupported opens in protected mode.</p>
+  <div class="files"><a href="workspaces/west/orders/ORBIT-417.cvproj" download>West</a><a href="workspaces/east/orders/ORBIT-enabled.cvproj" download>East</a><a href="workspaces/east/orders/ORBIT-checked.cvproj" download>Rechecked</a><a href="workspaces/east/orders/ORBIT-private-difference.cvproj" download>Private difference</a><a href="checks/exchange.json">JSON</a></div>
+</section>
+</main>
+<footer>
+  <p lang="zh">仅供内部练习。保留全部文件夹。此包不包含可交付的客户文件。正式导出与归档在 M7 单独验证。</p>
+  <p lang="en">Internal practice only. Keep the folders together. Customer export and archiving are separate M7 checks.</p>
+  <a href="checks/verification.json">Verification</a>　<code>shasum -a 256 -c SHA256SUMS</code>
+</footer>
+<script>
+document.getElementById('language').addEventListener('click',()=>{
+  document.documentElement.lang=document.documentElement.lang==='en'?'zh-Hans':'en';
+});
+</script>
+</body>
+</html>

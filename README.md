@@ -8,7 +8,7 @@ Explore how bus doors, indicators and the buzzer respond to passenger requests. 
 | **Customer Demo A1 · English / 中文 · 已确认的展示基准** | [Try the offline prototype / 体验原型](prototype/customer-demo-a/README.md) · [新版需求与验收](docs/product/customer-demo/PRD.md#按任务选读) |
 | **Order export PoC · 独立技术验证** | [Open the offline editor / 打开工程师原型](deliverables/Export-PoC/Engineer.html) · [操作、样例与验证范围](prototype/export-poc/README.md) |
 | **Explore the Studio design · 工程师端与客户播放器** | [产品设计](docs/product/studio/PRD.md) · [10 份离线草图](docs/product/studio/sketches/index.html) · [按模块查设计与验收](docs/architecture/README.md#按业务模块查找设计与验收) |
-| **M6 · Flows / 流程编排** | [Record, edit and replay](#m6-workbench) · [流程与独立预期](docs/product/studio/delivery.md#流程编排) |
+| **M6 · Flows / 流程编排** | [Record, edit and replay](#m6-workbench) · [Offline practice / 离线练习](#m6-internal-practice) · [流程与独立预期](docs/product/studio/delivery.md#流程编排) |
 | **M5 · Studio rules / 参数与规则** | [Edit door timers and review changes](#m5-workbench) · [矩阵验收](docs/product/studio/workbench.md#w2-验收用例) |
 | **M4 · Studio workspace / 本地工程** | [Open orders and recover a working copy](#m4-workspace) · [工作区与工程格式](docs/architecture/m4-workspace.md) |
 | **M3 · Bilingual offline player / 双语离线播放器** | [Build five synthetic orders and try the controls](#m3-offline-player) · [回放与独立判据](#m3-simulation) |
@@ -69,6 +69,8 @@ Use the same clean install from the root. These commands cover the Studio worksp
 | `npm run measure:m4` | After the Studio build, measure five cold starts and 13 offline authoring profiles. See [inputs, timing boundaries and limitations](docs/qa/m4-measurement.md) |
 | `npm run handoff:m5` | Build Studio first. Generate a fresh [offline trial](#m5-workbench), six synthetic projects and their rule traces. Use `-- --m4` to compare the pinned internal M4 order |
 | `npm run measure:m5` | After the Studio build, check startup, two size protections, and 13 profiles covering rule changes, matrix switching, preview and save. Each key response must come from the same player that passed the preview checks. See [M5 measurements and limits](docs/qa/m5-measurement.md) |
+| `npm run handoff:m6` | After building Studio, create and verify the [bilingual practice pack](#m6-internal-practice). Add `-- --m5` to use the preserved M5 inputs |
+| `npm run measure:m6` | After building Studio, time 20 offline batch runs per size and check coverage, storage and [memory measurements](docs/qa/m6-measurement.md) |
 | `npm run replay:m3` | Run the formal engine against seven synthetic cases and compare six time adapters. Add `-- --verify <traces.json>` to verify a previous run |
 
 ### M6 workbench
@@ -79,15 +81,26 @@ Run `npm run build:studio` and open a copy of `apps/studio/dist/index.html` name
 2. In **F1 步骤列表** edit the first step. Add a duration check from the bell turning on to turning off. Set duration and observation to 1300 ms and tolerance to zero. Add a second-step **无新增响应** check with a 1000 ms window. Enter your own bilingual explanations. Save unfinished steps if needed. They remain unverified until you supply the expected behavior.
 3. Choose **快速验证** and inspect **F2 时间轴**. The lights go out at 1300 ms. The second observation ends at 1800 ms. Move the second action to 1400 ms and run again to see an extra response. Restore a step to compare attempts or use undo to restore the interval. Changing configuration requires a new run.
 4. To try anti-pinch timing, start another recording with passenger door buttons enabled. Press the outside door 2 button, advance 6900 ms and apply obstruction on door 2. End the recording. You can keep the fixed gap or explicitly convert to a wait for 500 ms of continuous closing. Verify from the beginning after any timer change.
-
 5. Open **步骤文案 2** or **T1 就地编辑** on a selected item. Type Chinese and English, for example “等待 `{delay}` 毫秒” and “Wait `{delay}` ms”. Choose **存为待核对** to save an incomplete pair. Edit the other side in **双语校对**, check the parameter values and confirm. You can restore the original wording from the same editor.
 6. In **T3 预览** or **客户预览 2**, switch languages in the embedded offline player. Check the three-column, narrow and enlarged layouts. Click a step, a position or a log entry, then **反查** to return to that text. A step opens its flow alone. Studio keeps the full review record in the project.
-
 7. Open **独立验证**. Run one flow or **全部批验**. Differences leave other executable steps running. A wait timeout leaves its action unexecuted and the rest of that flow uncovered. Use the result links to inspect a step, device, rule or caption.
 8. In **关键规则**, follow **定位规则** or start **新建用例** for a branch. Write its own starting conditions, actions and checks. Reusing another flow copies its inputs and leaves every expectation blank. **独立用例** also works on a zero-flow order.
 9. Save and reopen the project. A stale result retains its original steps and observations. A new run starts at the initial conditions. Cases, evidence and review metadata stay in the engineering project. The player receives only the selected demonstrations. If adding results would exceed the archive limit, the order stays unchanged and Studio displays the results for this visit only.
 
-The [tracker](docs/planning/todo.md#m6) separates engineering checks, product trials and later delivery gates. Keep all example projects internal.
+### M6 internal practice
+
+Run `npm run build:studio`, then `npm run handoff:m6`. Open **START.html** in the printed folder under `deliverables/internal/handoffs/`. Switch the guide between English and 简体中文, launch Studio and open a copy of a project. Try each exercise before revealing the reference steps. Save each attempt in a separate folder.
+
+| Start in | What to check |
+| --- | --- |
+| `project/demo-source.cvproj` | Record the outside button on door 2. In F2 set its delay to 200 ms. The door opens fully at 1600 ms and starts closing at 4600 ms. Compare the original 5000 ms expectation with the revised 3000 ms setting in both languages. Keep the difference and corrected copies. |
+| `project/ten-unrun.cvproj` | Run the untested sixth flow. The full batch has six passes, two differences and two timeouts. Inspect both unexecuted actions and both uncovered steps. Compare with `ten-corrected.cvproj`. Ten passing demonstrations still leave missing rule evidence. |
+| `project/missing.cvproj` | Leave the flow list empty. Create two cases that release the sensor and stroller holds in opposite orders. The last release at 2700 ms starts a 5000 ms timer. Compare with `complete.cvproj`, then edit an expectation or the door policy and reopen to inspect stale results. |
+| A copy of `workspaces/` | Follow ORBIT-417 from west to east. Compare the initial switch change, rerun, and private-only edit. The last edit changes the verification result and preserves the player bytes. |
+
+The default exercise rebuilds synthetic inputs. With the original local M5 handoff, `npm run handoff:m6 -- --m5` checks the pinned originals before and after the exercise. See `checks/verification.json` for the build, observed results and file identities. From the practice folder, run `shasum -a 256 -c SHA256SUMS`. In **独立验证**, expand **本地复现摘要** to copy result numbers, statuses and times without order names or paths. Keep the full projects, screenshots and traces internal.
+
+The [tracker](docs/planning/todo.md#m6) records engineering evidence and the separate owner exercise. [Batch results](docs/qa/m6-measurement.md) distinguish saved and view-only evidence. M7 covers customer delivery and archiving.
 
 ### M5 workbench
 
@@ -189,7 +202,7 @@ For local development use macOS with Command Line Tools or Windows x64 with MSVC
 
 On a controlled Windows build host, run `npm run package:windows` after the release build, then `npm run test:windows` to launch a fresh read-only extraction and exercise a Chinese workspace. The test uses Windows UI Automation against its own packaged process and checks loading from a separate local copy of the runner’s WebView2 installation. Packages stay under ignored `deliverables/internal/`. The required Windows job also builds the previous compatible editor in its own directory and runs `npm run test:windows -- --rollback` against a copy of the updated project. It checks five fresh launches. The CI workflow does not publish these files. See the [internal rehearsal instructions](tools/windows-readme.txt).
 
-Both packaged builds exercise an ORBIT rule edit, the timing matrix, door control, player and an independently decoded save. MSVC also opens three synthetic sizes. The small and medium samples time a real button press through the D3 receipt. The original large sample must keep the saved initial switch setting and report the preview size limit. See the [measurement boundaries](docs/qa/m5-measurement.md).
+Both packaged builds exercise an ORBIT rule edit, the timing matrix, door control, player and an independently decoded save. The M6 desktop checks also open the flow editor, inspect the missing evidence on a zero-flow order and open a new independent case. MSVC also opens three synthetic sizes. The small and medium samples time a real button press through the D3 receipt. The original large sample must keep the saved initial switch setting and report the preview size limit. See the [measurement boundaries](docs/qa/m5-measurement.md).
 
 The standard MSVC archive is `CV-Scenario-Studio-M6-Windows-Lite.zip`. On a Mac or Windows host with Rust 1.101.0, the `x86_64-pc-windows-gnullvm` target and [LLVM-MinGW 20261215 UCRT](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) on PATH, run `npm run build:windows:llvm`, then `npm run package:windows -- --gnullvm`. This creates `CV-Scenario-Studio-M6-Windows-Lite-LLVM.zip` with its required loader. It still needs an installed WebView2 runtime. On Windows, `npm run test:windows -- --gnullvm` selects that ZIP. CI compares inputs and tests both variants separately, including rollback. Packaging also [reads the embedded assets back from the executable](tools/embedded.mjs) and rejects stale editor, player template or preview policy bytes. Keep each native executable's hash and runtime evidence separate.
 
