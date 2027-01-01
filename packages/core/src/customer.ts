@@ -99,7 +99,8 @@ const observable = z.enum([
   'opening', 'opened', 'closing', 'closed', 'stopped', 'timer', 'cancel', 'takeover', 'protection',
   'backlight', 'held', 'rule', 'intent', 'refresh', 'queued', 'ignored', 'resumed',
 ]);
-const match = z.strictObject({ event: observable, id, value: z.union([z.string().max(128), z.boolean(), z.number()]).optional() });
+export const maxEventValueLength = 128;
+const match = z.strictObject({ event: observable, id, value: z.union([z.string().max(maxEventValueLength), z.boolean(), z.number()]).optional() });
 const scope = z.enum(['caused', 'all']).default('caused');
 const observation = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('count'), target: match, count: z.int().nonnegative(), within: delay, scope }),

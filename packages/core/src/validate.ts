@@ -1,6 +1,7 @@
 import { customerSchema, doorClearance, type Customer, type SceneCode, type Operation, type Condition, type EventMatch,
   type CustomerButton, type DemoFlow, type Initial } from './customer';
 import { eventPolicies } from './condition-samples';
+import { eventMatches, mapEventValue } from './event-values';
 import { priorityIssues } from './priority';
 import { byId } from './order';
 
@@ -81,6 +82,9 @@ function validateCondition(o: Customer, c: Condition, path: string) {
 
 function checkTarget(o: Customer, match: EventMatch, path: string) {
   const { event, id } = match;
+  // An unresolved value must never make a forbidden event appear absent.
+  if (typeof match.value === 'string') mapEventValue(event, match.value, (key, collection) =>
+    byId<{ id: string }>(o[collection], key, path + '.value').id);
   switch (event) {
     case 'pressed': case 'backlight': byId(o.buttons, id, path); break;
     case 'switched': byId(o.switches, id, path); break;
@@ -91,7 +95,10 @@ function checkTarget(o: Customer, match: EventMatch, path: string) {
     case 'stopped': case 'timer': case 'cancel': case 'takeover': case 'protection': case 'held':
       byId(o.doors, id, path); break;
     case 'rule': case 'intent': byId(o.rules, id, path); break;
-    case 'demand': case 'withdraw': case 'retime': byId(o.groups.flatMap(g => g.lights), id, path); break;
+    case 'retime':
+      if (!o.groups.some(g => g.id === id)) byId(o.groups.flatMap(g => g.lights), id, path);
+      break;
+    case 'demand': case 'withdraw': byId(o.groups.flatMap(g => g.lights), id, path); break;
     case 'rejected': case 'resumed':
       if (![...o.doors, ...o.groups, ...o.buttons].some(x => x.id === id)) fail(path, id);
       break;
@@ -118,12 +125,9 @@ export function checkFlow(o: Customer, f: DemoFlow) {
       const target = path + '.checks.' + id;
       if (!s.command && expect.kind !== 'state' && !(expect.kind === 'duration' && expect.fromStep)) fail(target, 'operation required');
       if (expect.kind === 'state') validateCondition(o, expect.test, target);
-      if (expect.kind === 'count') checkTarget(o, expect.target, target);
-      if (expect.kind === 'sequence') for (const item of expect.targets) checkTarget(o, item, target);
+      for (const match of eventMatches(expect)) checkTarget(o, match, target);
       if (expect.kind === 'duration') {
         if (expect.fromStep && !executed.has(expect.fromStep)) fail(target, 'missing preceding action ' + expect.fromStep);
-        checkTarget(o, expect.start, target);
-        checkTarget(o, expect.end, target);
         if (expect.ms > expect.within + expect.tolerance) fail(target, 'observation too short');
       }
     }

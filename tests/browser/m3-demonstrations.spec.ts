@@ -102,6 +102,28 @@ test('M3 pause freezes media and clock. Language, enlargement, loop interval and
   await expect(page.locator('.transport')).toContainText('Round 2 · Completed 2');
 });
 
+test('M3 a request-only timer reset fails silence and is explained in both languages', async ({ page }, info) => {
+  const order = customerOrder();
+  const group = order.groups.find(g => g.id === 'ordinary')!;
+  group.repeat.retime = true;
+  group.lights.forEach(l => { l.retime = false; });
+  const path = info.outputPath('request-timer.html');
+  await writeFile(path, assembleCustomer(await readFile('apps/player/dist/customer/template.html', 'utf8'), order));
+  await load(page, pathToFileURL(path).href);
+  await pick(page, 'repeat');
+  await btn(page, 'Play demo').click();
+  await step(page, 3000);
+  await state(page, 'difference');
+  await expect(page.locator('.prediction[data-result=extra]')).toContainText('Actual 1');
+  await expect(page.locator('.request-item')).toHaveCount(1);
+  await expect(page.locator('.driver-lamp')).toHaveAttribute('data-lit', 'false');
+  await btn(page, 'Activity log').click();
+  await expect(events(page, 'repeat')).not.toContainText('No new response');
+  await expect(events(page, 'retime')).toContainText('Request timer restarted');
+  await btn(page, '中文').click();
+  await expect(events(page, 'retime')).toContainText('请求重新计时');
+});
+
 test('M3 preview distinguishes the observation window from the response and the auto delay', async ({ page }) => {
   await load(page, file('solo-3'));
   await pick(page, 'permission');

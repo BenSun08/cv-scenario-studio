@@ -62,7 +62,11 @@ export function request(w: World, g: PassengerGroup, button: string | null, caus
       }
     } else {
       feedback(w, current, repeat, true);
-      if (g.repeat.retime && current.short && g.whenOpenMs) w.schedule(current, g.whenOpenMs, 'request', current.id, repeat);
+      // The short request has its own deadline, even if no lamp can restart.
+      if (g.repeat.retime && current.short && g.whenOpenMs) {
+        current.cause = w.emit(repeat, 'retime', g.id, g.whenOpenMs, current.id, current.due);
+        w.schedule(current, g.whenOpenMs, 'request', current.id, current.cause);
+      }
       if (g.operate && !missing.length) drive(w, w.gate(g.operate.door), true, g.operate.source, repeat);
     }
     return;

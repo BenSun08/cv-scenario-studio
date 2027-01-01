@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import { byId, Simulation } from '@cv/core';
+import { DemoRun } from '@cv/scenario';
 import {
   addRequest, configureRequest, createOrder, feedbackPaths, lampDefaults, ordinaryPreset, previewOrder,
   requestSettings, setInstallation, type RequestSettings, type StudioProject,
 } from '@cv/project';
 import { sampleResources } from '../../tools/m3-sample';
+import { eventCount, flow, pressStop, silent, step } from '../../tools/m3-cases';
 import { reopen, sample, verify } from './m5-orders';
 
 const press = (id='stop') => ({kind:'press',id} as const);
@@ -50,6 +52,51 @@ it('TEST-001 selects the two-door preset, clears on motion or fully open and app
     run.advance(3501,[door()]);
     expect(run.channels).toEqual([]);
   }
+});
+
+it.each([false, true])('M3-12 observes short request retiming with both lamps excluded, retime=%s', async retime => {
+  const p = sample();
+  const settings = requestSettings(p, 'ordinary');
+  settings.repeat.retime = retime;
+  settings.lights.forEach(lamp => { lamp.retime = false; });
+  const o = previewOrder(await reopen(verify(configureRequest(p, 'ordinary', settings))));
+  o.initial.open = ['D1'];
+  o.flows = [flow(o, [
+    step('first', pressStop, 0, eventCount('accepted', 'ordinary')),
+    step('again', pressStop, 800, silent),
+  ])];
+  const run = new DemoRun(o, 'test-flow', 'batch');
+  run.advance(1800);
+  const { engine, rows } = run;
+  expect(engine.events.filter(e => e.kind === 'off').map(e => e.at)).toEqual([1300, 1300]);
+  expect(engine.backlight('stop')).toBe(retime ? 'red' : 'green');
+  expect(rows[1]!.result).toBe(retime ? 'difference' : 'pass');
+  const resets = engine.events.filter(e => e.kind === 'retime');
+  expect(resets).toHaveLength(retime ? 1 : 0);
+  if (!retime) return;
+  const repeat = engine.events.find(e => e.kind === 'repeat')!;
+  expect(resets[0]).toMatchObject({ at: 800, subject: 'ordinary', instance: repeat.instance,
+    command: repeat.command, parents: [repeat.id], previous: 1300, value: 1300 });
+  expect(rows[1]!.checks[0]).toMatchObject({ reason: 'extra', actual: 1, evidence: [resets[0]!.id] });
+  engine.advance(2100);
+  expect(engine.events.find(e => e.kind === 'released')).toMatchObject({ at: 2100, parents: [resets[0]!.id] });
+});
+
+it('M3-12 distinguishes the request timer from each lamp timer in a count check', () => {
+  const o = previewOrder(sample());
+  o.initial.open = ['D1'];
+  const group = byId(o.groups, 'ordinary');
+  group.repeat.retime = true;
+  const targets = [group.id, ...group.lights.map(l => l.id)];
+  o.flows = [flow(o, [
+    step('first', pressStop, 0, eventCount('accepted', group.id)),
+    step('again', pressStop, 800, ...targets.map(id => ({
+      kind: 'count', scope: 'caused', target: { event: 'retime', id }, count: 1, within: 0,
+    } as const))),
+  ])];
+  const run = new DemoRun(o, 'test-flow', 'batch');
+  run.advance(800);
+  expect(run.rows[1]!.checks.map(c => c.actual)).toEqual([1, 1, 1]);
 });
 
 it('TEST-013 and TEST-020 extend only live, eligible demands, keeping original identities and controls',async()=>{

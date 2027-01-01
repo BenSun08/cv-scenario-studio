@@ -1,4 +1,4 @@
-import { Simulation, type Initial, type Operation, type RuleVisit, type VehicleEvent } from '@cv/core';
+import { mapEventValue, Simulation, type Initial, type Operation, type RuleVisit, type VehicleEvent } from '@cv/core';
 import type { StudioProject } from './engineering';
 import { previewOrder } from './orders';
 
@@ -54,26 +54,9 @@ function run(p: StudioProject, initial: Initial, steps: TrialStep[]): TrialPath 
   return { sim, visits, ...(powerChange && { powerChange }) };
 }
 
-const reserved = ['power', 'sensor', 'permission', 'held', 'rule'];
-// Translate only declared identity slots. A phase, literal reason or colour
-// can have exactly the same spelling as an engineer's object id.
 function fact(e: VehicleEvent, map: (id: string) => string) {
   function value(v: VehicleEvent['value']) {
-    if (typeof v !== 'string') return v;
-    switch (e.kind) {
-      case 'accepted': case 'repeat': case 'demand': case 'withdraw': return map(v);
-      case 'intent': {
-        const [kind, id] = v.split(':');
-        return kind + ':' + map(id!);
-      }
-      case 'pending': case 'rejected': case 'held':
-        return v.split(',').map(s => {
-          if (!s || reserved.includes(s)) return s;
-          const id = map(s.replace(/^switch:/, ''));
-          return reserved.includes(id) ? 'switch:' + id : id;
-        }).join(',');
-      default: return v;
-    }
+    return typeof v === 'string' ? mapEventValue(e.kind, v, map) : v;
   }
   const vehicle = e.kind === 'power' || e.kind === 'cleared';
   return JSON.stringify([e.at, e.kind, vehicle ? e.subject : map(e.subject), value(e.value), value(e.previous),

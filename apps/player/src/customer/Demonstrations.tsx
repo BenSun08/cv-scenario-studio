@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { byId, type DemoFlow, type DemoStep, type Observation } from '@cv/core';
+import { byId, type DemoFlow, type DemoStep, type Observation, type VehicleEvent } from '@cv/core';
 import type { Outcome, Verdict } from '@cv/scenario';
 import { Icon } from './Icons';
 import type { Panel } from './Controls';
@@ -18,6 +18,7 @@ function Activity({ app, copy }: Panel) {
   const [view, setView] = useState(engine.attempt);
   const saved = run.history.find(h => h.attempt === view);
   const source = saved?.trace.events ?? engine.events;
+  const { groups } = engine.order;
   const timeouts = saved?.state.timeouts ?? run.timeouts;
   const label = (attempt: number, current: boolean) =>
     t('Attempt ' + attempt, '第 ' + attempt + ' 次') + (current ? t(' · Current', ' · 当前') : t(' · Previous', ' · 历史'));
@@ -26,16 +27,23 @@ function Activity({ app, copy }: Panel) {
     // change uses captured responses, never the current state of the bus.
     const responded = new Set(source.filter(e => ['accepted', 'pending', 'ring', 'queued', 'retime',
       'refresh', 'on', 'opening', 'closing', 'timer', 'takeover', 'demand'].includes(e.kind)).map(e => e.command));
+    function activityText(e: VehicleEvent) {
+      // The pinned fleet3.1 phrase for retime describes feedback lamps only.
+      if (e.kind === 'retime' && groups.some(g => g.id === e.subject)) {
+        return copy.group(e.subject) + t(' · Request timer restarted · ', ' · 请求重新计时 · ') + copy.duration(Number(e.value));
+      }
+      return describeEvent(e, copy) +
+        (e.kind === 'repeat' && !responded.has(e.command) ? t(' · No new response', ' · 无新增响应') : '');
+    }
     const records: { key: string; at: number; kind: string; text: string }[] = source.filter(visibleEvent).map(e => ({
-      key: 'e' + e.id, at: e.at, kind: e.kind, text: describeEvent(e, copy) +
-        (e.kind === 'repeat' && !responded.has(e.command) ? t(' · No new response', ' · 无新增响应') : ''),
+      key: 'e' + e.id, at: e.at, kind: e.kind, text: activityText(e),
     }));
     for (const [i, item] of timeouts.entries()) {
       records.push({ key: 't' + i, at: item.at, kind: 'timeout',
         text: t('Timed out · ', '等待超时 · ') + byId(run.flow!.steps, item.step).name[language] });
     }
     return records.sort((a, b) => a.at - b.at);
-  }, [run, source, source.length, timeouts, timeouts.length, language]);
+  }, [run, source, source.length, timeouts, timeouts.length, language, groups]);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useEffect(() => {

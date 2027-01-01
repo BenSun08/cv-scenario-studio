@@ -2,10 +2,94 @@ import { expect, it } from 'vitest';
 import { byId, Simulation } from '@cv/core';
 import { replay } from '@cv/scenario';
 import {
-  affectedChecks, applyDelays, applyRulePreset, configureRule, equivalentButtons, previewOrder,
-  removeRule, reviewFlow, ruleSettings, setInstallation, splitButton,
+  addDevice, affectedChecks, applyDelays, applyRulePreset, configureRule, equivalentButtons, previewOrder,
+  referenceOrder, removeRule, reviewFlow, ruleSettings, setInstallation, splitButton,
 } from '@cv/project';
 import { orbit, quietStartup, reopen, sample, verify } from './m5-orders';
+
+it.each([0, 1])('M4-07 reference copies preserve button-specific acceptance counts of %i', async count => {
+  const p = await orbit();
+  const flow = byId(p.scenarios.flows, 'private-trip');
+  flow.steps[0]!.checks[0]!.expect = {
+    kind: 'count', scope: 'caused', within: 0, count,
+    target: { event: 'accepted', id: 'blue-rail-call', value: 'blue-rail' },
+  };
+  p.scenarios.selected = [flow.id];
+  const source = await reopen(p);
+  const before = structuredClone(source);
+  const original = reviewFlow(source, flow.id);
+  expect(original.rows[0]!.result).toBe(count ? 'pass' : 'difference');
+
+  const copy = referenceOrder(source, 'COPY-STOP', [flow.id]);
+  expect(source).toEqual(before);
+  const selected = copy.scenarios.flows[0]!.id;
+  copy.scenarios.selected = [selected];
+  const saved = await reopen(verify(copy));
+  const result = reviewFlow(saved, selected);
+  expect(result.trace.events.filter(e => e.kind === 'accepted')).toHaveLength(1);
+  expect(result.rows[0]!.result).toBe(original.rows[0]!.result);
+  expect(result.rows[0]!.checks[0]!.actual).toBe(1);
+});
+
+it('M4-07 copies typed sequence and duration filters in flows and independent cases, preserving literals', async () => {
+  const p = await orbit();
+  const flow = byId(p.scenarios.flows, 'private-trip');
+  flow.initial.open = ['entry'];
+  flow.steps[0]!.checks[0]!.expect = {
+    kind: 'duration', scope: 'caused', ms: 1600, tolerance: 0, within: 2000,
+    start: { event: 'demand', id: 'blue-rail-chime', value: 'chime' },
+    end: { event: 'withdraw', id: 'blue-rail-chime', value: 'chime' },
+  };
+  const sequence = p.verification.cases[0]!.sequence;
+  sequence.steps[0]!.checks[0]!.expect = {
+    kind: 'sequence', scope: 'caused', within: 0, targets: [
+      { event: 'intent', id: 'tail-permission', value: 'request:tail-pad-call' },
+      { event: 'accepted', id: 'tail-pad-call', value: 'tail-pad' },
+      { event: 'opening', id: 'tail', value: 'inside' },
+    ],
+  };
+  const copy = referenceOrder(p, 'COPY-CHANNEL', [flow.id]);
+  copy.scenarios.selected = [copy.scenarios.flows[0]!.id];
+  const saved = await reopen(verify(copy));
+  const demo = reviewFlow(saved, copy.scenarios.selected[0]!);
+  expect(demo.rows[0]!.checks[0]).toMatchObject({ reason: 'matched', actual: 1600 });
+  const test = saved.verification.cases[0]!.sequence;
+  const result = replay({ ...previewOrder(saved), flows: [test] }, test.id, 'batch');
+  expect(result.rows[0]!.checks[0]).toMatchObject({ reason: 'matched', actual: 3 });
+});
+
+it('M5-14 refuses to score a stale button filter as a successful prohibition', async () => {
+  const p = await orbit();
+  const flow = byId(p.scenarios.flows, 'private-trip');
+  p.scenarios.selected = [flow.id];
+  flow.steps[0]!.checks[0]!.expect = {
+    kind: 'count', scope: 'caused', within: 0, count: 0,
+    target: { event: 'accepted', id: 'blue-rail-call', value: 'old-button' },
+  };
+  expect(() => reviewFlow(p, flow.id)).toThrow(/private-lamp.*old-button/);
+});
+
+it('M4-07 copies a multi-switch rejection filter without exceeding the saved value limit', async () => {
+  const { project: p } = addDevice(await orbit(), {
+    role: 'switch', kind: 'enable', name: { en: 'Extra release', zh: '附加许可' }, doors: ['centre'],
+  });
+  const required = p.devices.switches.map(s => s.id);
+  byId(p.rules.groups, 'blue-rail-call').requires = required.map(id => ({ id, on: true }));
+  const flow = byId(p.scenarios.flows, 'private-trip');
+  flow.steps[0]!.checks[0]!.expect = {
+    kind: 'count', scope: 'caused', within: 0, count: 1,
+    target: { event: 'rejected', id: 'blue-rail-call', value: required.join(',') },
+  };
+  p.scenarios.selected = [flow.id];
+  const source = await reopen(verify(p));
+  expect(reviewFlow(source, flow.id).rows[0]!.result).toBe('pass');
+  // The new order already owns the first compact key.
+  const copy = referenceOrder(source, 's0', [flow.id]);
+  copy.scenarios.selected = [copy.scenarios.flows[0]!.id];
+  const saved = await reopen(verify(copy));
+  expect(saved.devices.switches.every(s => !required.includes(s.id))).toBe(true);
+  expect(reviewFlow(saved, saved.scenarios.selected[0]!).rows[0]!.result).toBe('pass');
+});
 
 it('W2-07 rechecks only a selected flow, keeps the independent thresholds and reports the early response with both events',async()=>{
   const p=await orbit();
