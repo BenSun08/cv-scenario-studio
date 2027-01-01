@@ -143,3 +143,55 @@ it('keeps disabled scene names outside the player and recovers their reviewed pa
   unowned.studio.wording![0]!.owner='removed';
   expect(()=>previewOrder(unowned)).toThrow(/引用失效/);
 });
+
+it('refreshes a retained editor pair after a two-sided rename while preserving manual text',async()=>{
+  const {buttonSettings,configureButton}=await import('@cv/project');
+  const p=sample();
+  const before=buttonSettings(p,'access');
+  const first=verify(configureButton(p,'access',{...before,name:{...before.name,zh:'新按键'}}));
+  const next={zh:'轮椅服务',en:'Wheelchair service'};
+  const key='access#name';
+  const row=(v:typeof p)=>wordCatalog(v).find(r=>r.key===key)!;
+  const q=await reopen(verify(configureButton(first,'access',{...before,name:next})));
+  expect(row(q).words).toEqual(next);
+  expect(row(q).issues).toContain('双语待核对');
+  const agreed=editWording(q,key,row(q).words,'confirm');
+  expect(previewOrder(agreed).buttons.find(b=>b.id==='access')!.name).toEqual(next);
+  const back=verify(configureButton(agreed,'access',before));
+  expect(row(back).words).toEqual(next);
+  expect(row(back).issues).toContain('引用已变更，待核对');
+});
+
+it('tracks the latest paired step rename when the one-sided draft is reopened',async()=>{
+  const p=sample();
+  const f=flow(previewOrder(p),[step('rename',pressStop,200,silent)]);
+  const q=editSequence(p,f);
+  f.steps[0]!.name.zh='按键';
+  const one=await reopen(editSequence(q,f));
+  const pair={zh:'按下下车按钮',en:'Request a stop'};
+  f.steps[0]!.name=pair;
+  const both=editSequence(one,f);
+  const key='rename#name';
+  const row=wordCatalog(both).find(r=>r.key===key)!;
+  expect(row.words).toEqual(pair);
+  expect(previewOrder(editWording(both,key,row.words,'confirm')).flows[0]!.steps[0]!.name).toEqual(pair);
+});
+
+it('suspends the reviewed timeout caption while its step uses a fixed delay and checks it on reactivation',()=>{
+  const p=sample();
+  const f=flow(previewOrder(p),[step('timed',pressStop,200,silent)]);
+  const wait={kind:'wait',test:{kind:'power',on:true},stableMs:0,limitMs:8000} as const;
+  f.steps[0]!.timing=wait;
+  const key='timed#timeout';
+  const words={zh:'等待 {limit} 毫秒后停止',en:'Stop waiting after {limit} ms'};
+  const q=editWording(editSequence(p,f),key,words,'confirm');
+  f.steps[0]!.timing={kind:'delay',ms:100};
+  const fixed=editSequence(q,f);
+  expect(previewOrder(fixed).captions).toBeUndefined();
+  expect(wordCatalog(fixed).some(r=>r.key===key)).toBe(false);
+  f.steps[0]!.timing=wait;
+  expect(previewOrder(editSequence(fixed,f)).captions?.[0]?.words.en).toBe('Stop waiting after 8000 ms');
+  f.steps[0]!.timing={...wait,limitMs:2000};
+  const changed=editSequence(fixed,f);
+  expect(wordCatalog(changed).find(r=>r.key===key)?.issues.join()).toMatch(/待核对/);
+});

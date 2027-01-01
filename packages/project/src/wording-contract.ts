@@ -23,7 +23,9 @@ export function storeWords(p:StudioProject,row:Wording) {
 // An edit made outside T1 should never mark the other language as reviewed.
 // Existing manual text is kept. Its dependency on the old name expires.
 export function changedName(p:StudioProject,owner:string,before:Words,next:Words) {
-  if((before.en===next.en)===(before.zh===next.zh)) return;
+  const zh=before.zh!==next.zh,en=before.en!==next.en;
+  if(!zh && !en) return;
   const old=p.studio.wording?.find(r=>r.owner===owner && r.field==='name');
-  if(!old || old.source==='editor') storeWords(p,{owner,field:'name',source:'editor',words:{...next},basis:null});
+  if(old ? old.source!=='editor' : zh && en) return;
+  storeWords(p,{owner,field:'name',source:'editor',words:{...next},basis:null});
 }

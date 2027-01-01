@@ -143,6 +143,10 @@ export function wordCatalog(p:EngineeringGraph) {
   // Disabled scenes keep their original wording and review basis. Recheck
   // that basis against the actual representatives when enabled again.
   for(const {id} of p.studio?.inactiveScenes??[]) changes.delete(wordKey({owner:id,field:'name'}));
+  // A delay has no waiting limit. Keep the text on the step just like
+  // a disabled scene, without suppressing errors for deleted owners.
+  if(changes.size) for(const f of p.scenarios.flows) for(const s of f.steps)
+    if(s.timing.kind==='delay') changes.delete(wordKey({owner:s.id,field:'timeout'}));
   for(const [key,r] of changes) {
     rows.push({...r,key,area:'失效引用',label:r.owner,template:r.words,params:{},context:null,missing:true,
       resolved:r.words,issues:['引用失效'],tips:[],source:'保留原文',custom:true});
