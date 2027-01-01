@@ -45,8 +45,13 @@ function checkPair(slot:Slot,words:Words) {
   if(left.join()!==right.join() || tokens(template.zh).some(k=>!left.includes(k)) ||
       /[{}]/.test(resolved.en+resolved.zh)) issues.push('动态参数不一致或缺少引用');
   if(resolved.en.length>512 || resolved.zh.length>512) issues.push('参数展开后超过 512 字');
-  if([template.en,template.zh,words.en,words.zh].some(s=>/\bSTOP\b/.test(s)) &&
-    ![words.zh,words.en].every(s=>/\bSTOP\b/.test(s))) issues.push('印字不符 · 两侧均须保留 STOP');
+  // Physical markings are shared across languages. A translated action
+  // can refer to a stop request without quoting a literal marking.
+  const stop=(s:string)=>/\bSTOP\b/.test(s);
+  const marked=stop(template.en)&&stop(template.zh);
+  if((marked || (slot.area==='设备'||slot.area==='反馈') &&
+    [template.en,template.zh,words.en,words.zh].some(stop)) &&
+    ![words.zh,words.en].every(stop)) issues.push('印字不符 · 两侧均须保留 STOP');
   if(/婴儿车/.test(words.zh) && !/\bstroller\b/i.test(words.en)) tips.push('术语建议 · Stroller');
   if(/轮椅/.test(words.zh) && !/\bwheelchair\b/i.test(words.en)) tips.push('术语建议 · Wheelchair');
   return {resolved,issues,tips};
@@ -61,7 +66,7 @@ function slots(p:EngineeringGraph,add:(slot:Slot)=>void) {
   add({owner:order.id,area:'车型',field:'name',label:'车型说明',template:source(order.id,order.model),
     params:{length},context:vehicle.layout});
   add({owner:order.id,area:'条件',field:'permission',label:'规则拒绝原因',
-    template:pair('当前条件下不可用','Unavailable in these conditions'),params:{},context:rules.logic.map(r=>r.id)});
+    template:pair('当前条件下不可用','Unavailable in these conditions'),params:{},context:rules.logic});
   const mounts=new Map(vehicle.mounts.map(m=>[m.id,m]));
   const doors=new Map(vehicle.doors.map((d,i)=>[d.id,{number:i+1,...d}]));
   const context=new Map<string,unknown>();

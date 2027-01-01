@@ -148,3 +148,22 @@ test('T3 switches both ways during playback, pause, difference and timeout witho
   await expect(page.getByRole('log')).toContainText('Exceeded 500 ms');
   await expect(page.locator('[data-event=pressed]')).toHaveCount(0);
 });
+
+test('T3 locates the visible bilingual button name while keeping the map pin available for reverse lookup',async({page})=>{
+  const p=editWording(sample(),'out2#name',{zh:'车外呼叫',en:'Exterior call'},'confirm');
+  await open(page,await pack(p));
+  await click(page,'双语校对');
+  await label(page,'搜索文案').fill('Exterior call');
+  await row(page,'out2#name').getByText('T3 预览').click();
+  const guest=player(page);
+  const text=guest.locator('[data-located=true]');
+  await expect(text).toContainText('车外呼叫');
+  await click(page,'窄屏');
+  await expect(text).toBeInViewport({ratio:.8});
+  await guest.getByText('EN',{exact:true}).click();
+  await expect(text).toContainText('Exterior call');
+  const pin=guest.locator('.device-pin[data-id="out2"]');
+  await expect(pin).toHaveAttribute('data-word','out2#name');
+  await pin.click();
+  await expect(page.getByRole('button',{name:/反查 · 设备/})).toBeEnabled();
+});

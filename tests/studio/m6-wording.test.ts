@@ -98,3 +98,31 @@ it('reveals pending location sources in T2 even when still using standard phrase
   expect(row?.issues.join()).toContain('待核对');
   expect(wordCatalog(verify(r)).find(r=>r.key==='out2#location')?.issues).toEqual([]);
 });
+
+it('expires a rule-rejection explanation after a rule with the same ID is edited and its sources verified',async()=>{
+  const {configureRule,ruleSettings}=await import('@cv/project');
+  const {orbit}=await import('./m5-orders');
+  const p=await orbit();
+  const key=p.order.id+'#permission';
+  const words={zh:'自助开门须先使能',en:'Enable self-service first'};
+  const approved=await reopen(editWording(p,key,words,'confirm'));
+  expect(wordCatalog(approved).find(r=>r.key===key)?.issues).toEqual([]);
+  const id='tail-permission';
+  const rule=ruleSettings(approved,id);
+  const revised=configureRule(approved,{...rule,when:{kind:'switch',id:'release-key',on:false}},id);
+  const q=await reopen(verify(revised.project));
+  const row=wordCatalog(q).find(r=>r.key===key)!;
+  expect(row.words).toEqual(words);
+  expect(row.issues.join()).toMatch(/引用已变更/);
+  expect(()=>previewOrder(q)).toThrow(/待核对/);
+  expect(previewOrder(editWording(q,key,{zh:'请核对使能状态',en:'Check enable state'},'confirm')).captions)
+    .toContainEqual({owner:p.order.id,field:'permission',words:{zh:'请核对使能状态',en:'Check enable state'}});
+});
+
+it('does not treat translated action prose in an unchanged ORBIT step as a damaged physical marking',async()=>{
+  const {orbit}=await import('./m5-orders');
+  const p=await orbit();
+  const q=editWording(p,p.order.id+'#permission',{en:'Not permitted',zh:'许可不足'},'confirm');
+  expect(previewOrder(q).flows).toEqual(previewOrder(p).flows);
+  expect(wordCatalog(q).find(r=>r.key==='call-front#name')?.issues).toEqual([]);
+});

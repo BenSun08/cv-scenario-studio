@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { byId, parseCustomerPayload, type Customer } from '@cv/core';
 import { PassengerVehicle } from '@cv/visuals';
@@ -55,7 +55,7 @@ function Player({ order }: { order: Customer }) {
     chooseScene(s.id);
     locateButton(key);
   }
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const point=reviewPoint();
     if(!point) return;
     const owner=point[1]!;
@@ -68,7 +68,9 @@ function Player({ order }: { order: Customer }) {
       frame=requestAnimationFrame(locateWord);
     };
     function locateWord() {
-      const find=(value:string)=>document.querySelector<HTMLElement>('[data-word="'+CSS.escape(value)+'"]');
+      // A pin points back to the same name, but its icon contains no
+      // translated text. Reveal the actual label when reviewing wording.
+      const find=(value:string)=>document.querySelector<HTMLElement>('[data-word="'+CSS.escape(value)+'"]:not(.device-pin)');
       const item=find(key)??find(owner+'#name');
       if (item) {
         item.dataset.located='true';
