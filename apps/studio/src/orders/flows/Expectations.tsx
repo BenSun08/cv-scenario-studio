@@ -57,7 +57,7 @@ function Match({p,title,match,change}:{
   const isButton=event==='accepted'||event==='repeat';
   const refs=isButton || event==='demand'||event==='withdraw' ? ruleTargets(p,isButton?'press':'light') : null;
   const binary=['manual','sensor','power','switched'].includes(event);
-  const number=['timer','cancel','ring','retime','expired','quiet','queued','stopped'].includes(event);
+  const number=['timer','cancel','ring','retime','refresh','expired','quiet','queued','stopped'].includes(event);
   return <div className="control-fields">
     <Choice label={title+' · 事件'} value={event} options={eventNames} set={key=>change(first(p,key))}/>
     <Choice label={title+' · 对象'} value={id} options={{...(!ids.includes(id)&&{[id]:'请重新选择对象'}),...optionsFor(p,ids)}}
