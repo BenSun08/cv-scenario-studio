@@ -145,6 +145,61 @@ it.each(['freeze','continue'] as const)('proves an immediate request through its
   expect((await validateProject(editCase(q,c),'all')).cases[0]!.status).toBe('missed');
 });
 
+it.each(['standard','lamp','tone','gap'] as const)('proves the original owner expired while its %s feedback was frozen',async mode=>{
+  const id='ordinary',p=sample(),g=requestSettings(p,id);
+  if(mode==='lamp') g.sound=null;
+  if(mode==='tone'||mode==='gap') {
+    g.lights=[];
+    g.sound={count:2,ms:300,gapMs:200,overlap:'restart'};
+  }
+  const q=verify(configurePower(configureRequest(p,id,g),[
+    {kind:'active',id,clock:'continue',resume:'restore'},
+    {kind:'feedback',id,clock:'freeze',resume:'restore'},
+  ]));
+  const feedback=q.rules.retention.find(r=>r.value.kind==='feedback')!;
+  const c=makeCase(q,{branch:'power',rule:feedback.id});
+  c.sequence.initial.open=['D1'];
+  const cut=mode==='gap'?400:100;
+  c.sequence.steps=[
+    step('start',pressStop,0,eventCount('accepted',id)),
+    step('cut',{kind:'power',on:false},cut,lamp('driver',false)),
+    step('return',{kind:'power',on:true},2100-cut,{kind:'state',test:{kind:'request',id,on:false},within:0}),
+  ];
+  const result=await validateProject(editCase(q,c),'all');
+  const item=result.cases[0]!;
+  expect(item.record!.rows.map(r=>r.result)).toEqual(['pass','pass','pass']);
+  expect(item.status).toBe('pass');
+  expect(item.record!.witness).toContainEqual(expect.objectContaining({
+    kind:'released',subject:id,at:1300,value:'elapsed',
+  }));
+  if(mode==='lamp') expect(item.record!.witness.map(e=>e.kind)).toEqual(['power','released','withdraw','power']);
+  expect((await validateProject(await reopen(result.project))).cases[0]!.status).toBe('pass');
+  c.sequence.steps.splice(2,0,step('forced',{kind:'clear'},100,lamp('driver',false)));
+  const cleared=(await validateProject(editCase(q,c),'all')).cases[0]!;
+  expect(cleared.record!.rows.every(r=>r.result==='pass')).toBe(true);
+  expect(cleared.status).toBe('missed');
+});
+
+it('cannot use an expired request as evidence for a residual lamp cleared after the expiry',async()=>{
+  const id='ordinary',p=sample();
+  const q=verify(configurePower(configureRequest(p,id,{...requestSettings(p,id),sound:null,
+    lights:[{channel:'driver',ms:5000,residual:true,retime:false}]}),[
+    {kind:'active',id,clock:'continue',resume:'restore'},
+    {kind:'feedback',id,clock:'freeze',resume:'restore'},
+  ]));
+  const c=makeCase(q,{branch:'power',rule:q.rules.retention.find(r=>r.value.kind==='feedback')!.id});
+  c.sequence.initial.open=['D1'];
+  c.sequence.steps=[
+    step('begin',pressStop,0,lamp('driver',true)),
+    step('cut',{kind:'power',on:false},100,lamp('driver',false)),
+    step('cancel',{kind:'clear'},1500,lamp('driver',false)),
+    step('return',{kind:'power',on:true},500,lamp('driver',false)),
+  ];
+  const item=(await validateProject(editCase(q,c),'all')).cases[0]!;
+  expect(item.record!.rows.every(r=>r.result==='pass')).toBe(true);
+  expect(item.status).toBe('missed');
+});
+
 it('requires only reachable signal branches and still demands a real hit with passing expectations',async()=>{
   const {id,project}=applyRulePreset(sample(),{code:'signal',title:'停车请求',trigger:'stop',target:'ordinary'});
   const p=verify(project);

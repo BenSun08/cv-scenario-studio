@@ -98,15 +98,20 @@ function instances(sim:Simulation,policy:Retention) {
   return ids;
 }
 
-function timedEnd(sim:Simulation,policy:Retention,e:Event) {
-  if(policy.clock!=='continue'||!e.task) return false;
-  if(policy.kind==='waiting') return e.kind==='expired';
-  if(policy.kind==='active') return e.kind==='released' && e.value==='elapsed';
-  if(policy.kind!=='feedback') return false;
-  if(lampExpiry(sim.events,e)) return true;
-  if(e.kind==='quiet' && e.value===byId(sim.order.groups,policy.id).sound?.count) return true;
-  const cause=sim.events[(e.parents[0]??0)-1];
-  return (e.kind==='withdraw'||e.kind==='quiet') && cause?.kind==='released' && cause.value==='elapsed';
+function expiryCause(sim:Simulation,policy:Retention,e:Event) {
+  if(!e.task) return;
+  if(policy.kind==='feedback') {
+    // A continuing request can expire even while its feedback clock is
+    // frozen. Tones share that request ID, including in a silent gap.
+    // A lamp has its own ID and must actually be withdrawn by the owner.
+    const owner=e.kind==='withdraw'?sim.events[(e.parents[0]??0)-1]:e;
+    if(owner?.kind==='released' && owner.subject===policy.id && owner.value==='elapsed') return owner;
+  }
+  if(policy.clock!=='continue') return;
+  if(policy.kind==='waiting' && e.kind==='expired') return e;
+  if(policy.kind==='active' && e.kind==='released' && e.value==='elapsed') return e;
+  if(policy.kind==='feedback' && (lampExpiry(sim.events,e) ||
+    e.kind==='quiet' && e.value===byId(sim.order.groups,policy.id).sound?.count)) return e;
 }
 
 // Use only the original instance, including when a power rule immediately
@@ -125,8 +130,10 @@ function powerEvidence(sim:Simulation,policy:Retention,held:Set<number>,down:Eve
     return resumed?[down,up,resumed]:[];
   }
   const same=(e:Event)=>e.instance!==null && held.has(e.instance);
-  const end=during.find(e=>same(e) && timedEnd(sim,policy,e));
-  if(end) return [down,end,up];
+  for(const e of during) if(same(e)) {
+    const cause=expiryCause(sim,policy,e);
+    if(cause) return cause===e?[down,e,up]:[down,cause,e,up];
+  }
   if(policy.kind==='feedback')
     return [...instances(sim,policy)].some(id=>held.has(id))?[down,up]:[];
   const resume=onReturn.find(e=>e.kind==='resumed' && e.subject===policy.id && same(e));
