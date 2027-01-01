@@ -81,52 +81,84 @@ function concurrent(p:StudioProject,events:readonly Event[],channel:string) {
   return [];
 }
 
-function subjectActive(sim:Simulation,r:Retention) {
-  switch(r.kind) {
-    case 'door': return ['open','opening','closing'].includes(sim.door(r.id).phase);
-    case 'switch':return sim.switches.includes(r.id);
-    case 'feedback':return sim.demands.some(d=>d.group===r.id)||sim.tones.some(t=>t.group===r.id);
-    case 'active':case 'waiting':return sim.requests.some(q=>q.group===r.id && q.pending===(r.kind==='waiting'));
+// Instance numbers come from the same per-run serial for requests and
+// lamp demands. A tone is owned by its originating request.
+function instances(sim:Simulation,policy:Retention) {
+  const ids=new Set<number>();
+  if(policy.kind==='feedback') {
+    for(const d of sim.demands) if(d.group===policy.id) ids.add(d.id);
+    for(const t of sim.tones) if(t.group===policy.id) ids.add(t.request);
+  } else if(policy.kind==='active' || policy.kind==='waiting') {
+    for(const r of sim.requests)
+      if(r.group===policy.id && r.pending===(policy.kind==='waiting')) ids.add(r.id);
   }
+  return ids;
 }
 
-// Observe the particular object at real power transitions. A power cycle
-// with no state to retain cannot exercise a non-default retention policy.
+function timedEnd(sim:Simulation,policy:Retention,e:Event) {
+  if(policy.clock!=='continue'||!e.task) return false;
+  if(policy.kind==='waiting') return e.kind==='expired';
+  if(policy.kind==='active') return e.kind==='released' && e.value==='elapsed';
+  if(policy.kind!=='feedback') return false;
+  if(lampExpiry(sim.events,e)) return true;
+  if(e.kind==='quiet' && e.value===byId(sim.order.groups,policy.id).sound?.count) return true;
+  const cause=sim.events[(e.parents[0]??0)-1];
+  return (e.kind==='withdraw'||e.kind==='quiet') && cause?.kind==='released' && cause.value==='elapsed';
+}
+
+// Use only the original instance, including when a power rule immediately
+// creates another request in the same group. A clear is never a timer expiry.
+function powerEvidence(sim:Simulation,policy:Retention,held:Set<number>,down:Event,up:Event) {
+  const during=sim.events.slice(down.id,up.id-1);
+  const onReturn=sim.events.slice(up.id);
+  if(policy.kind==='switch') {
+    const lost=during.some(e=>e.kind==='switched' && e.subject===policy.id && !e.value);
+    return !lost && sim.switches.includes(policy.id)?[down,up]:[];
+  }
+  if(policy.kind==='door') {
+    if(policy.resume==='wait') return [down,up];
+    const resumed=onReturn.find(e=>e.subject===policy.id && e.parents.includes(up.id) &&
+      (e.kind==='resumed'||e.kind==='rejected'));
+    return resumed?[down,up,resumed]:[];
+  }
+  const same=(e:Event)=>e.instance!==null && held.has(e.instance);
+  const end=during.find(e=>same(e) && timedEnd(sim,policy,e));
+  if(end) return [down,end,up];
+  if(policy.kind==='feedback')
+    return [...instances(sim,policy)].some(id=>held.has(id))?[down,up]:[];
+  const resume=onReturn.find(e=>e.kind==='resumed' && e.subject===policy.id && same(e));
+  return resume?[down,up,resume]:[];
+}
+
 function powerProbe(policy:Retention) {
   let down:Event|undefined;
   let found:Event[]=[];
-  let applies=false;
-  const retained=new Set<number>();
+  let transition=false;
+  let held=new Set<number>();
   const probe:CommandProbe=(sim,action,when)=>{
     if(found.length || action.kind!=='power') return;
     if(when==='before') {
-      applies=sim.power!==action.on && (action.on?!!down:subjectActive(sim,policy));
+      transition=sim.power!==action.on;
+      if(transition && !action.on) {
+        held=instances(sim,policy);
+        if(policy.kind==='door') transition=['open','opening','closing'].includes(sim.door(policy.id).phase);
+        else if(policy.kind==='switch') transition=sim.switches.includes(policy.id);
+      }
       return;
     }
-    if(!applies) return;
+    if(!transition) return;
     let index=sim.events.length-1;
     while(index>=0 && sim.events[index]!.kind!=='power') index--;
     const event=sim.events[index]!;
     if(!action.on) {
+      const after=instances(sim,policy);
+      for(const id of held) if(!after.has(id)) held.delete(id);
       const stored=policy.kind==='door'?
-        (policy.resume==='check'?!!sim.door(policy.id).resume:!sim.door(policy.id).auto):subjectActive(sim,policy);
+        (policy.resume==='check'?!!sim.door(policy.id).resume:!sim.door(policy.id).auto):
+        policy.kind==='switch'?sim.switches.includes(policy.id):held.size>0;
       down=stored?event:undefined;
-      retained.clear();
-      if(stored && policy.clock==='continue' && policy.kind==='feedback') {
-        for(const d of sim.demands) if(d.group===policy.id) retained.add(d.id);
-        for(const t of sim.tones) if(t.group===policy.id) retained.add(t.request);
-      }
     } else if(down) {
-      const resumed=sim.events.slice(event.id).filter(e=>e.subject===policy.id &&
-        ['resumed','rejected','on','accepted','released'].includes(e.kind));
-      const expired=sim.events.slice(down.id,event.id-1).find(e=>{
-        if(policy.kind==='waiting') return e.subject===policy.id && e.kind==='expired';
-        if(policy.kind==='active') return e.subject===policy.id && e.kind==='released' && e.value==='elapsed';
-        return e.instance!==null && retained.has(e.instance) &&
-          (lampExpiry(sim.events,e) || e.kind==='quiet' && e.task>0 && e.subject===policy.id);
-      });
-      if(subjectActive(sim,policy)||resumed.length || expired || policy.kind==='door' && policy.resume==='wait')
-        found=[down,...expired?[expired]:[],event,...resumed.slice(0,4)];
+      found=powerEvidence(sim,policy,held,down,event);
       down=undefined;
     }
   };

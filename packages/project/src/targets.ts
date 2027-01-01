@@ -40,15 +40,60 @@ function possibleBranches(rule:VehicleRule,policies:EventPolicies) {
   return available;
 }
 
-function projectPolicies(p:StudioProject) {
-  return eventPolicies(p.rules.groups,p.rules.retention.map(r=>r.value),
+function projectPolicies(p:StudioProject,groups=p.rules.groups) {
+  return eventPolicies(groups,p.rules.retention.map(r=>r.value),
     p.rules.policies.map(d=>({...d,id:d.door})));
+}
+
+// A power-down rule can run but request() rejects its new requests.
+// Keep both branches whenever the condition table is incomplete.
+function poweredBranches(rule:VehicleRule) {
+  if(rule.trigger!=='power') return;
+  const table=decisionTable(rule);
+  const index=table.dimensions.findIndex(d=>d.kind==='power');
+  if(table.unchecked || index<0) return;
+  return new Set(table.rows.filter(row=>row.values[index]===true).map(row=>row.branch));
+}
+
+// A button's default request has priority -1. Remove that route only
+// when a rule supersedes it on every possible branch. An explicit request
+// can still provide the same source, even from another button or event.
+function requestRoutes(p:StudioProject) {
+  const model=projectPolicies(p);
+  const buttons=new Map(p.rules.inputs.map(i=>[i.button,i.group]));
+  const callable=new Set<string>(),releases=new Set<string>();
+  const branches=new Map<string,Set<Branch>>();
+  for(const rule of p.rules.logic) {
+    const possible=possibleBranches(rule,model);
+    branches.set(rule.id,possible);
+    const powered=poweredBranches(rule);
+    const overrides:Set<string>[]=[];
+    for(const branch of possible) {
+      if(branch==='unchanged') continue;
+      const targets=new Set<string>();
+      for(const op of rule[branch]) {
+        targets.add(op.id);
+        if(op.kind==='release') releases.add(op.id);
+        if(op.kind==='request' && (!powered||powered.has(branch))) callable.add(op.id);
+      }
+      overrides.push(targets);
+    }
+    if(rule.trigger!=='press'||!overrides.length||possible.has('unchanged')) continue;
+    for(const id of rule.scope) {
+      const group=buttons.get(id);
+      if(group && overrides.every(s=>s.has(group))) buttons.delete(id);
+    }
+  }
+  for(const id of buttons.values()) callable.add(id);
+  const groups=p.rules.groups.filter(g=>callable.has(g.id));
+  const policies=groups.length===p.rules.groups.length?model:projectPolicies(p,groups);
+  return {policies,releases,branches};
 }
 
 // The same suppliers must qualify for a target and its replay. Immediate
 // door requests release all but their residual lights before the next input.
 export function concurrentBindings(p:StudioProject,policies=projectPolicies(p)) {
-  return p.rules.groups.map(group=>({group,lights:policies.active.has(group.id)
+  return [...policies.groups.values()].map(group=>({group,lights:policies.active.has(group.id)
     ?group.lights:group.lights.filter(l=>l.residual)}));
 }
 
@@ -65,11 +110,11 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
     if(list.size>=16384 && !list.has(key)) throw Error('待证分支超过 16384，未完成覆盖检查');
     list.set(key,{goal,label:title,key,device,revision});
   };
-  const policies=projectPolicies(p);
+  const {policies,releases,branches}=requestRoutes(p);
   for(const [i,r] of p.rules.logic.entries()) {
     const meta=info.get(r.id);
     const title=meta?.title??'规则 '+(i+1);
-    const possible=possibleBranches(r,policies);
+    const possible=branches.get(r.id)!;
     const branch=(b:Branch,text:string)=>{
       if(possible.has(b)) add({rule:r.id,branch:b},title+' · '+text,r.id,meta?.revision??1);
     };
@@ -77,11 +122,17 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
     branch('miss',r.miss.length?'未命中':'未命中时不动作');
     if (r.mode==='enter') branch('unchanged','保持满足，不重复触发');
   }
+  const sources=new Set<string>();
+  for(const {operate} of policies.groups.values()) if(operate) sources.add(operate.door+'/'+operate.source);
   for(const d of p.rules.policies) {
-    for(const {from,to} of d.takeover)
+    // Initial open doors and manual commands can always supply manual.
+    const available=(key:keyof typeof source)=>key==='manual'||sources.has(d.door+'/'+key);
+    for(const {from,to} of d.takeover) if(available(from) && available(to))
       add({rule:d.id,branch:'takeover',from,to},label(d.door)+' · '+source[from]+' → '+source[to]+'接管',d.door);
     if(!d.sensor) continue;
-    for(const policy of [d.manual,d.inside,d.outside]) {
+    for(const key of ['manual','inside','outside'] as const) {
+      if(!available(key)) continue;
+      const policy=d[key];
       if(!policy.close) continue;
       const keys=new Set([...d.holds,...policy.close.requires.map(r=>r.id)]);
       const holds:Hold[]=[...keys].map(id=>({kind:'switch',id}));
@@ -94,11 +145,9 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
   // Two steady demands that can only be released by the exact same
   // door transition are statically inseparable. Timed release, an explicit
   // rule, or separate transitions require a real concurrent trial.
-  const releases=new Set(p.rules.logic.flatMap(r=>[...r.hit,...r.miss])
-    .filter(a=>a.kind==='release').map(a=>a.id));
   const bindings=new Map<string,Map<string,string>>();
   for(const {group:g,lights} of concurrentBindings(p,policies)) {
-    const group=g.operate || g.whenOpenMs!==null || releases.has(g.id)?
+    const group=(g.whenOpenMs!==null && g.clear.length>0) || releases.has(g.id)?
       'dynamic:'+g.id:g.at+':'+[...g.clear].sort().join(',');
     for(const l of lights) {
       const owners=bindings.get(l.channel)??new Map<string,string>();
@@ -112,6 +161,7 @@ export function validationTargets(p:StudioProject):ValidationTarget[] {
     // Immediate door requests end in the accepting transaction. Their
     // active entry is only a dependency of the surviving feedback policy.
     if(value.kind==='active' && !policies.active.has(value.id)) continue;
+    if(value.kind==='feedback' && !policies.groups.has(value.id)) continue;
     // Memory alone cannot queue a request with no missing permission.
     if(value.kind==='waiting' && !policies.waiting.has(value.id)) continue;
     add({rule:id,branch:'power'},label(value.id)+' · '+power[value.kind]+'断电保持与恢复',id);
