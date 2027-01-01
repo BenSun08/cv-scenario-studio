@@ -62,7 +62,7 @@ function names(flow?:DemoFlow) {
 
 // Stable identities own review records, independent of the row number.
 // Keep the other translation and every unrelated engineering case intact.
-function reconcileSequence(p:StudioProject, q:StudioProject, before?:DemoFlow, next?:DemoFlow) {
+export function reconcileSequence(p:StudioProject, q:StudioProject, before?:DemoFlow, next?:DemoFlow, internal=false) {
   const old = names(before), current = names(next);
   const changed = new Set(q.studio.recheck);
   if (next) changed.add(next.id);
@@ -89,7 +89,7 @@ function reconcileSequence(p:StudioProject, q:StudioProject, before?:DemoFlow, n
     }
     return true;
   });
-  trackSequenceWords(q,old,current);
+  if(!internal) trackSequenceWords(q,old,current);
   q.studio.recheck = [...changed];
   return reconcile(p,q,[],'步骤已修改，请核对关联');
 }
@@ -154,6 +154,7 @@ export function removeSequence(p:StudioProject,id:string) {
   if (!before) throw Error('流程已变更');
   const q=structuredClone(p);
   q.scenarios.flows=q.scenarios.flows.filter(f=>f.id!==id);
+  if(q.verification.records) q.verification.records=q.verification.records.filter(r=>r.owner!==id);
   q.scenarios.selected=q.scenarios.selected.filter(key=>key!==id);
   reindexLinks(q,q.scenarios.id,'/selected',p.scenarios.selected,q.scenarios.selected);
   reindexLinks(q,q.scenarios.id,'/flows',p.scenarios.flows.map(f=>f.id),q.scenarios.flows.map(f=>f.id));

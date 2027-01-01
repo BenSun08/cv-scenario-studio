@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
+import type { DemoFlow } from '@cv/core';
 import { DemoRun } from '@cv/scenario';
 import { liveState, sequenceOrder, type StudioProject } from '@cv/project';
 import { Choice } from '../Fields';
@@ -9,7 +10,7 @@ type Action = 'start'|'step'|'event'|'fast'|'retry'|'continue'|'skip'|'wait'|'or
 const states={free:'订单已复位',running:'就绪',timeout:'等待超时 · 未执行',done:'本轮结束',difference:'响应差异',
   paused:'已暂停',interval:'轮间等待'};
 
-export function useTransport(source:()=>ReturnType<typeof sequenceOrder>,id:string) {
+export function useTransport(source:()=>ReturnType<typeof sequenceOrder>,id:string|DemoFlow) {
   const [run,show]=useState<DemoRun>();
   const [speed,rate]=useState('1');
   const [playing,play]=useState(false);
@@ -47,12 +48,12 @@ export function useTransport(source:()=>ReturnType<typeof sequenceOrder>,id:stri
   return {run,act,playing,play,speed,rate,error};
 }
 
-export function Transport({p,controls,disabled}:{p:StudioProject;controls:ReturnType<typeof useTransport>;disabled:boolean}) {
+export function Transport({p,controls,disabled,internal}:{p:StudioProject;controls:ReturnType<typeof useTransport>;disabled:boolean;internal?:boolean}) {
   const {run,act,playing,play,speed,rate,error}=controls;
   const stopped=!!run?.flow && run.status!=='running';
   return <div className="pane-body flow-transport">
     <div className="row">
-      <button className="primary" disabled={disabled} onClick={()=>act('start')}>{run?.flow?'从头复验':'开始流程'}</button>
+      <button className="primary" disabled={disabled} onClick={()=>act('start')}>{run?.flow?'从头复验':internal?'试跑用例':'开始流程'}</button>
       <button disabled={disabled||stopped} onClick={()=>act('step')}>单步</button>
       <button disabled={disabled||stopped} onClick={()=>act('event')}>下一事件</button>
       <button disabled={disabled||stopped} onClick={()=>act('fast')}>快速验证</button>

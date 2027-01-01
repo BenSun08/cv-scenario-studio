@@ -1,4 +1,4 @@
-import { byId, copyState, Simulation, type Customer, type DemoFlow, type DemoStep, type Operation } from '@cv/core';
+import { byId, checkFlow, demoSchema, copyState, Simulation, type Customer, type DemoFlow, type DemoStep, type Operation } from '@cv/core';
 import { durationStart, inspect, type ObservationPoint, type Outcome } from './judge';
 
 type Policy = 'auto' | 'guided' | 'batch' | 'free';
@@ -14,6 +14,7 @@ const same = (a: Operation, b: Operation) => a.kind === b.kind &&
   (!('open' in a) || ('open' in b && a.open === b.open)) &&
   (!('on' in a) || ('on' in b && a.on === b.on));
 
+export type CommandProbe=(engine:Simulation,action:Operation,when:'before'|'after')=>void;
 export class DemoRun {
   engine: Simulation;
   readonly flow: DemoFlow | null;
@@ -29,12 +30,17 @@ export class DemoRun {
   private failure: number | null = null;
   private restartAt: number | null = null;
 
-  constructor(order: Customer, id?: string, mode: Exclude<Policy, 'free'> = 'auto') {
-    this.mode = id ? mode : 'free';
-    this.status = id ? 'running' : 'free';
-    const flow = id ? byId(order.flows, id) : null;
-    this.engine = new Simulation(order, flow?.initial, id);
-    this.flow = id ? byId(this.engine.order.flows, id) : null;
+  constructor(order: Customer, source?: string|DemoFlow, mode: Exclude<Policy, 'free'> = 'auto',
+    private readonly probe?:CommandProbe) {
+    // A case is an external program. It cannot add a configuration,
+    // control or flow to the public order under test.
+    const external=typeof source==='object'?demoSchema.parse(source):null;
+    const flow=typeof source==='string'?byId(order.flows,source):external;
+    this.mode = flow ? mode : 'free';
+    this.status = flow ? 'running' : 'free';
+    this.engine = new Simulation(order,flow?.initial,flow?.id);
+    if (external) checkFlow(this.engine.order,external);
+    this.flow = typeof source==='string'?byId(this.engine.order.flows,source):external;
     this.beginWait();
   }
 
@@ -93,7 +99,9 @@ export class DemoRun {
     const s = this.state;
     if (this.mode !== 'batch') this.saved.set(this.cursor, { state: copyState(s), simulation: this.engine.snapshot() });
     const start = this.engine.events.length;
+    if(command) this.probe?.(this.engine,command,'before');
     const input = command ? this.engine.input(command, step.id) : null;
+    if(command) this.probe?.(this.engine,command,'after');
     const row = s.rows.length;
     s.rows.push({ step: step.id, at: this.now, start, command: input?.command ?? null, result: 'pending', checks: [] });
     step.checks.forEach(({ expect }, check) => s.pending.push({ row, check, end: this.now + expect.within }));

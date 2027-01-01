@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DemoFlow, DemoStep } from '@cv/core';
 import { copySequence, copyStep, editSequence, moveStep, newSequence, removeSequence, sequenceOrder, type StudioProject } from '@cv/project';
 import type { Edit } from '../InitialPanel';
@@ -16,7 +16,7 @@ export type FlowProps = {
   wording?:(target:string,preview?:boolean)=>void;
   p:StudioProject;version:number;selected:string;select:(id:string)=>void;apply:Edit;pending:boolean;sources:(id:string)=>void;
 };
-type Editing = {mode:'record'|'settings';flow:DemoFlow}|{mode:'step'|'time';flow:DemoFlow;step:DemoStep};
+export type Editing = {mode:'record'|'settings';flow:DemoFlow}|{mode:'step'|'time';flow:DemoFlow;step:DemoStep};
 const needsChecks=(f:DemoFlow)=>!f.steps.length || f.steps.some(s=>!s.checks.length);
 export function contains(f:DemoFlow,id:string) {
   return f.id===id || f.steps.some(s=>s.id===id || s.checks.some(c=>c.id===id));
@@ -28,10 +28,15 @@ function blankStep(p:StudioProject,n:number):DemoStep {
 }
 
 type SequenceProps=Pick<FlowProps,'p'|'pending'|'sources'|'wording'> & {
+  internal?:boolean;selected?:string;
   flow:DemoFlow;editing:(v:Editing)=>void;commit:Commit;remove:()=>void;timeline:boolean;switchView:(v:boolean)=>void;
 };
-export function SequenceEditor({p,flow,wording,editing,commit,remove,timeline,switchView,sources,pending}:SequenceProps) {
-  const controls=useTransport(()=>sequenceOrder(p,flow.id),flow.id);
+export function SequenceEditor({p,flow,wording,editing,commit,remove,timeline,switchView,sources,pending,internal=false,selected}:SequenceProps) {
+  const controls=useTransport(()=>sequenceOrder(p,internal?'':flow.id),internal?flow:flow.id);
+  const pointed=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(!timeline) pointed.current?.scrollIntoView({block:'center'});
+  },[selected,timeline]);
   const [warning,warn]=useState('');
   const drag=useRef<number|undefined>(undefined);
   const steps=flow.steps;
@@ -45,11 +50,11 @@ export function SequenceEditor({p,flow,wording,editing,commit,remove,timeline,sw
   const run=pending?undefined:controls.run;
   return <section className="panel">
     <div className="section-title">
-      <div className="grow"><h2>{flow.name.zh}</h2><small>{flow.name.en} · {steps.length} 步 · 循环间隔 {flow.intervalMs} ms</small></div>
+      <div className="grow"><h2>{flow.name.zh}</h2><small>{flow.name.en} · {steps.length} 步 · {internal?'独立用例，仅工程侧可见':'循环间隔 '+flow.intervalMs+' ms'}</small></div>
       {wording && <button onClick={()=>wording(flow.id)}>流程文案</button>}
-      <button onClick={()=>editing({mode:'settings',flow})}>流程设置</button>
-      <button onClick={()=>change(copySequence(flow),flow)}>复制流程</button>
-      <button onClick={()=>{if (window.confirm('删除此流程及全部步骤？可撤销。')) remove();}}>删除流程</button>
+      <button onClick={()=>editing({mode:'settings',flow})}>{internal?'用例设置':'流程设置'}</button>
+      <button onClick={()=>change(copySequence(flow),flow)}>{internal?'复制用例':'复制流程'}</button>
+      <button onClick={()=>{if (window.confirm(internal?'删除此独立用例和验证记录？可撤销。':'删除此流程及全部步骤？可撤销。')) remove();}}>{internal?'删除用例':'删除流程'}</button>
     </div>
     <div className="flow-meta pane-body">
       <div>场景 · {flow.related.map(id=>objectName(p,id)).join('、')||'未关联'}</div>
@@ -62,7 +67,8 @@ export function SequenceEditor({p,flow,wording,editing,commit,remove,timeline,sw
       {pending && <p className="order-issue">请先应用或清除其他页面的输入。</p>}
       {needsChecks(flow) && <p className="order-issue">草稿 · 补齐每一步的独立预期后才能验证。</p>}
     </div>
-    <Transport p={p} controls={controls} disabled={pending||needsChecks(flow)||!!gaps.length}/>
+    {internal && <small className="case-help">试跑仅看步骤。请用“验证此用例”记录实际分支命中与结果。</small>}
+    <Transport p={p} internal={internal} controls={controls} disabled={pending||needsChecks(flow)||!!gaps.length}/>
     <div className="section-title">
       <div className="row">
         <button aria-pressed={!timeline} onClick={()=>switchView(false)}>F1 步骤列表</button>
@@ -75,7 +81,8 @@ export function SequenceEditor({p,flow,wording,editing,commit,remove,timeline,sw
         <p className="muted">拖动步骤或用上下移排序。位置改变会影响后续操作时刻与观察区间，请从头复验。</p>
         {steps.map((step,i)=>{
           const result=run?.rows[i];
-          return <article key={step.id} draggable data-testid="step-row"
+          const active=step.id===selected||step.checks.some(c=>c.id===selected);
+          return <article key={step.id} draggable data-testid="step-row" aria-current={active?'step':undefined} ref={active?pointed:undefined}
             onDragStart={e=>{e.dataTransfer.setData('text/plain',String(i));drag.current=i;}}
             onDragOver={e=>e.preventDefault()} onDragEnd={()=>{drag.current=undefined;}}
             onDrop={e=>{e.preventDefault();if(drag.current!==undefined) move(drag.current,i);drag.current=undefined;}}>
@@ -133,7 +140,7 @@ export function FlowPanel({p,version,wording,selected,select,apply,pending,sourc
         </button>)}
       </div>
     </aside>
-    {flow?<SequenceEditor key={version+flow.id} {...(wording?{wording}:{})} {...{p,flow,commit,timeline,switchView,pending,sources}}
+    {flow?<SequenceEditor selected={selected} key={version+flow.id} {...(wording?{wording}:{})} {...{p,flow,commit,timeline,switchView,pending,sources}}
       editing={edit} remove={()=>apply(()=>removeSequence(p,flow.id))}/>:
       <section className="panel pane-body flow-empty"><h2>从一次操作开始</h2>
         <p>录下按键、条件切换和门动作，再填写预期。也可以直接编排步骤。</p>

@@ -130,6 +130,7 @@ export function referenceOrder(p: StudioProject, raw: string, flows = p.scenario
   copy.studio = { ...copy.studio, number, history: [], savedAt: null, reference: parentOf(p),
     mapping: [...map].map(([from, to]) => ({ from, to })) };
   delete copy.studio.referenceDigest;
+  delete copy.verification.records;
   for (const row of copy.studio.wording ?? []) {
     row.owner=mapped(row.owner);
     row.basis=null;

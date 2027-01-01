@@ -203,3 +203,21 @@ it('rejects an existing object used as the wrong kind of mounting target', async
   frame.vehicle.mounts.find(m => m.id === 'mount-centre-rail')!.door = 'centre-leaf-1';
   await expect(openEngineering(await packageSample(frame), sampleResources())).rejects.toThrow(/门区/);
 });
+
+it('M6 repairs case targets only when the rule can still establish that specific release order',async()=>{
+  const {editCase,makeCase,validationTargets,validateProject}=await import('@cv/project');
+  const {zeroDemo}=await import('../../tools/m6-examples');
+  const p=zeroDemo();
+  const target=validationTargets(p).find(t=>t.goal.branch==='holds'&&t.goal.first.kind==='switch')!;
+  const c=makeCase(p,target.goal);
+  const copy=editCase(p,c);
+  const policy=lose(copy,c.id,'/rule','DoorPolicy');
+  const key=lose(copy,c.id,'/first/id','Switch');
+  expect.soft(replacements(copy,policy.gap).map(r=>r.id)).toEqual([policy.id]);
+  const q=reconnect(copy,policy.gap,policy.id);
+  expect.soft(replacements(q,key.gap).map(r=>r.id)).toEqual([key.id]);
+  expect(()=>reconnect(q,key.gap,'enable')).toThrow(/不兼容/);
+  const ready=reconnect(q,key.gap,key.id);
+  expect(ready.verification.cases).toEqual([c]);
+  expect((await validateProject(ready)).covered).toBe(false);
+});
